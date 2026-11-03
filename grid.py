@@ -1042,6 +1042,8 @@ def main():
                         help="Save learning curve plot to this path (PNG)")
     parser.add_argument("--render-agent", action="store_true",
                         help="Render a trained agent playing (requires --load)")
+    parser.add_argument("--explore", type=float, default=0.0,
+                        help="Fraction of random actions (0=deterministic)")
     args = parser.parse_args()
 
     if args.headless:
@@ -1107,7 +1109,8 @@ def main():
     if args.render_agent:
         if not args.load:
             raise SystemExit("--render-agent requires --load <qtable.pkl>")
-        render_agent_mode(screen, assets, clock, args.level, args.load, args.seed)
+        render_agent_mode(screen, assets, clock, args.level, args.load, args.seed,
+                          explore=args.explore)
     else:
         play_keyboard_mode(screen, assets, clock)
 

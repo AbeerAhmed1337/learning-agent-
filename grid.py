@@ -12,7 +12,6 @@ from game_config import *
 from gameplay import *
 from rendering import *
 
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--headless", action="store_true")
@@ -29,8 +28,29 @@ def main():
     parser.add_argument("--render-agent", action="store_true")
     parser.add_argument("--render-astar", action="store_true")
     parser.add_argument("--explore", type=float, default=0.0)
+
+    # --- Day 6: World Model Arguments ---
+    parser.add_argument("--train-wm", action="store_true", help="Train World Model")
+    parser.add_argument("--eval-wm", action="store_true", help="Evaluate World Model")
+    parser.add_argument("--wm-steps", type=int, default=1, help="Steps to predict ahead")
+    parser.add_argument("--model-path", type=str, default="world_model.pth")
+    parser.add_argument("--wm-episodes", type=int, default=1000)
+    parser.add_argument("--wm-epochs", type=int, default=5)
+
     args = parser.parse_args()
 
+    # --- Day 6 Execution ---
+    if args.train_wm:
+        from world_model import train_world_model
+        train_world_model(args.level, episodes=args.wm_episodes, epochs=args.wm_epochs, save_path=args.model_path)
+        return
+
+    if args.eval_wm:
+        from world_model import evaluate_world_model
+        evaluate_world_model(args.level, args.model_path, steps=args.wm_steps)
+        return
+
+    # --- Day 5 Execution ---
     if args.headless:
         results = run_random_baseline(args.level, args.episodes, seed=args.seed)
         n = len(results)
@@ -101,7 +121,6 @@ def main():
     else:
         play_keyboard_mode(screen, assets, clock)
     pygame.quit()
-
 
 if __name__ == "__main__":
     main()

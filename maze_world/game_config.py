@@ -1,4 +1,63 @@
-"""Configuration and level definitions for Maze World."""
+"""Configuration and level definitions for Maze World.
+
+=====================================================================
+FORMAL ENVIRONMENT DEFINITION
+=====================================================================
+
+TIME MODEL
+    The simulation runs on a fixed clock: 1 tick = TICK_MS (100 ms).
+    One call to env.step(action) advances exactly one tick, whether the
+    action is a move or WAIT. The world keeps moving when the player
+    stands still:
+        * patrol guards move one cell every PATROL_MOVE_EVERY ticks
+        * chasers sense every tick and move every CHASER_MOVE_EVERY ticks
+    The environment never reads the wall clock, so transitions are
+    reproducible. The Pygame front-end only decides *when* to call step().
+
+STATE  (what env.reset() / env.step() return as `observation`)
+    A hashable tuple, usable directly as a Q-table key:
+        (
+            player_pos,                 # (row, col)
+            coins_remaining,            # sorted tuple of (row, col)
+            enemy_states,               # one tuple per enemy, see below
+            tick_phase,                 # steps % TICK_PERIOD
+        )
+    enemy state = (type, pos, path_index, direction, last_seen, memory_left)
+        type        "patrol" | "chaser"
+        pos         (row, col)
+        path_index  index of the last waypoint a patrol reached (0 for chasers)
+        direction   +1 / -1 patrol direction along its route (+1 for chasers)
+        last_seen   (row, col) the chaser is heading to, or None
+        memory_left ticks the chaser still remembers the player
+    tick_phase is the minimum clock information needed to know *when* each
+    enemy will next move. The absolute tick count is not part of the state
+    (it is in info["steps"]), which keeps the state space finite.
+
+ACTION  (discrete, 5 actions)
+    0 = UP, 1 = DOWN, 2 = LEFT, 3 = RIGHT, 4 = WAIT
+    Walking into a wall leaves the player in place and is penalised.
+
+REWARD  (per tick, summed; see REWARDS below)
+    step          every tick (time pressure, including WAIT)
+    invalid_move  walking into a wall
+    coin          collecting a coin
+    exit          reaching the exit
+    caught        touching a patrol guard or chaser
+    timeout       running out of ticks
+
+TERMINATION
+    terminated=True  -> reached exit ("success") or caught ("caught")
+    truncated=True   -> steps >= max_steps ("timeout")
+
+RESET AND REPRODUCIBILITY
+    env.reset(seed=s) reseeds a private random.Random(s). The RNG is used
+    ONLY at reset, to pick each patrol's starting waypoint and direction.
+    After that the dynamics are fully deterministic, so the same level +
+    same seed + same action sequence always gives identical observations,
+    rewards and outcomes (checked in test_environment.py).
+"""
+
+from math import gcd
 
 GRID_SIZE = 10
 CELL_SIZE = 64
@@ -6,16 +65,46 @@ HUD_HEIGHT = 92
 WINDOW_WIDTH = GRID_SIZE * CELL_SIZE
 WINDOW_HEIGHT = GRID_SIZE * CELL_SIZE + HUD_HEIGHT
 FPS = 60
-DEFAULT_MAX_STEPS = 300
 
-# Actions: 0=up, 1=down, 2=left, 3=right
+# ---------------------------------------------------------------------
+# Fixed-timestep simulation
+# ---------------------------------------------------------------------
+TICK_MS = 100                 # one simulation tick = 100 ms
+DEFAULT_MAX_STEPS = 300       # in ticks -> 30 seconds of game time
+
+PATROL_MOVE_EVERY = 5         # patrol guard moves once every 5 ticks (500 ms)
+CHASER_MOVE_EVERY = 3         # chaser moves once every 3 ticks (300 ms)
+CHASER_DETECTION_RANGE = 5    # Manhattan distance at which a chaser notices the player
+CHASER_MEMORY_TICKS = 12      # ticks a chaser remembers the last seen position
+MIN_PATROL_SPAWN_DISTANCE = 4 # a patrol never starts this close to the player
+
+# Number of ticks after which every enemy's move schedule repeats.
+TICK_PERIOD = PATROL_MOVE_EVERY * CHASER_MOVE_EVERY // gcd(
+    PATROL_MOVE_EVERY, CHASER_MOVE_EVERY
+)
+
+# Human input only (game.py): minimum ticks between two player moves.
+# The AI environment is not limited by this; it can act every tick.
+HUMAN_MOVE_COOLDOWN_TICKS = 2
+
+# ---------------------------------------------------------------------
+# Actions
+# ---------------------------------------------------------------------
+# Actions: 0=up, 1=down, 2=left, 3=right, 4=wait
+UP, DOWN, LEFT, RIGHT, WAIT = 0, 1, 2, 3, 4
+NUM_ACTIONS = 5
+
 ACTIONS = {
-    0: (-1, 0),
-    1: (1, 0),
-    2: (0, -1),
-    3: (0, 1),
+    UP: (-1, 0),
+    DOWN: (1, 0),
+    LEFT: (0, -1),
+    RIGHT: (0, 1),
+    WAIT: (0, 0),
 }
-ACTION_NAMES = {0: "UP", 1: "DOWN", 2: "LEFT", 3: "RIGHT"}
+ACTION_NAMES = {UP: "UP", DOWN: "DOWN", LEFT: "LEFT", RIGHT: "RIGHT", WAIT: "WAIT"}
+
+# The four directions used for movement and BFS (excludes WAIT).
+MOVE_DELTAS = [ACTIONS[a] for a in (UP, DOWN, LEFT, RIGHT)]
 
 REWARDS = {
     "step": -0.02,
@@ -43,7 +132,8 @@ COLORS = {
 }
 
 # '#' is a wall and '.' is walkable floor.
-# Each level has a fixed layout, but enemy initial route direction is seedable.
+# Each level has a fixed layout. Patrol routes are fixed rectangles; the seed
+# picks which waypoint a patrol starts at and which way round it walks.
 LEVELS = [
     {
         "name": "The Courtyard",

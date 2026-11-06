@@ -1,4 +1,3 @@
-
 import math
 import random
 import sys
@@ -6,22 +5,28 @@ import pygame
 
 from environment import MazeEnv
 from game_config import (
-    CELL_SIZE, FPS, HUD_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH
+    CELL_SIZE, FPS, HUD_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH,
+    HUMAN_MOVE_COOLDOWN_TICKS, TICK_MS, WAIT,
 )
 
 # ---------------------------------------------------------
 # SETTINGS
 # ---------------------------------------------------------
 
+# Movement keys come first so a held movement key wins over a held WAIT key.
 KEY_TO_ACTION = {
     pygame.K_UP: 0, pygame.K_w: 0,
     pygame.K_DOWN: 1, pygame.K_s: 1,
     pygame.K_LEFT: 2, pygame.K_a: 2,
     pygame.K_RIGHT: 3, pygame.K_d: 3,
+    pygame.K_SPACE: WAIT, pygame.K_x: WAIT,
 }
 
 SIZE = CELL_SIZE
 GRID = 10
+
+# Largest frame time we will simulate in one go (e.g. after dragging the window)
+MAX_FRAME_MS = 250
 
 CREAM = (244, 237, 214)
 INK = (29, 35, 32)
@@ -94,6 +99,16 @@ class MazeGame:
         self.running = True
         self.time = 0
 
+        # Fixed-timestep clock state
+        self.accumulator = 0.0        # real ms not yet turned into ticks
+        self.alpha = 1.0              # 0..1 progress between two ticks (rendering only)
+        self.paused = True
+        self.awaiting_start = True    # clock starts on the first key press
+        self.queued_action = None     # latest key press waiting for the next tick
+        self.move_cooldown = 0        # human move rate limiter (in ticks)
+        self.prev_player = self.env.player
+        self.prev_enemies = [e["pos"] for e in self.env.enemies]
+
         self.grass_details = self.make_grass_details()
 
     # -----------------------------------------------------
@@ -117,6 +132,14 @@ class MazeGame:
             col * SIZE + SIZE // 2,
             HUD_HEIGHT + row * SIZE + SIZE // 2
         )
+
+    def visual_center(self, prev, current):
+        """Pixel centre between the previous and current tile (smooth sliding)."""
+        a = self.alpha
+        row = prev[0] + (current[0] - prev[0]) * a
+        col = prev[1] + (current[1] - prev[1]) * a
+        x, y = self.center_position(row, col)
+        return round(x), round(y)
 
     def palette(self):
         return THEMES[self.level_index % len(THEMES)]
@@ -998,6 +1021,13 @@ class MazeGame:
         )
 
         self.text(
+            f"SEED {self.seed}   TICK {self.env.steps}",
+            WINDOW_WIDTH - 170, 8,
+            (187, 202, 178),
+            self.small_font
+        )
+
+        self.text(
             self.env.level["name"],
             16, 27,
             CREAM,
@@ -1018,25 +1048,72 @@ class MazeGame:
             self.small_font
         )
 
+        elapsed = self.env.steps * TICK_MS / 1000
+        limit = self.env.max_steps * TICK_MS / 1000
         self.text(
-            f"STEPS  {self.env.steps}/{self.env.max_steps}",
+            f"TIME  {elapsed:.1f}/{limit:.0f}s",
             280, 58,
             (217, 227, 210),
             self.small_font
         )
 
         self.text(
-            "WASD / ARROWS: MOVE",
+            "WASD / ARROWS: MOVE     SPACE: WAIT",
             16, 77,
             (178, 194, 177),
             self.small_font
         )
 
         self.text(
-            "R: RESTART     1-3: LEVEL     ESC: QUIT",
-            240, 77,
+            "R: RESTART  N: NEW SEED  P: PAUSE  1-3: LEVEL  ESC: QUIT",
+            250, 77,
             (178, 194, 177),
             self.small_font
+        )
+
+    # -----------------------------------------------------
+    # OVERLAY
+    # -----------------------------------------------------
+
+    def draw_overlay(self, title, hint):
+
+        overlay = pygame.Surface(
+            (WINDOW_WIDTH, WINDOW_HEIGHT),
+            pygame.SRCALPHA
+        )
+
+        overlay.fill((10, 15, 19, 190))
+
+        self.screen.blit(overlay, (0, 0))
+
+        title_surface = self.title_font.render(
+            title, True, CREAM
+        )
+
+        self.screen.blit(
+            title_surface,
+            title_surface.get_rect(
+                center=(
+                    WINDOW_WIDTH // 2,
+                    WINDOW_HEIGHT // 2
+                )
+            )
+        )
+
+        hint_surface = self.small_font.render(
+            hint,
+            True,
+            (210, 224, 202)
+        )
+
+        self.screen.blit(
+            hint_surface,
+            hint_surface.get_rect(
+                center=(
+                    WINDOW_WIDTH // 2,
+                    WINDOW_HEIGHT // 2 + 35
+                )
+            )
         )
 
     # -----------------------------------------------------
@@ -1072,11 +1149,10 @@ class MazeGame:
                 self.center_position(row, col)
             )
 
-        # Enemies
-        for enemy in self.env.enemies:
+        # Enemies (slide smoothly from their previous tile)
+        for enemy, prev_pos in zip(self.env.enemies, self.prev_enemies):
 
-            row, col = enemy["pos"]
-            center = self.center_position(row, col)
+            center = self.visual_center(prev_pos, enemy["pos"])
 
             if enemy["type"] == "patrol":
                 self.draw_patrol(center)
@@ -1084,23 +1160,12 @@ class MazeGame:
                 self.draw_chaser(center)
 
         # Player
-        row, col = self.env.player
-
         self.draw_player(
-            self.center_position(row, col)
+            self.visual_center(self.prev_player, self.env.player)
         )
 
-        # Result overlay
+        # Overlays
         if self.env.terminated or self.env.truncated:
-
-            overlay = pygame.Surface(
-                (WINDOW_WIDTH, WINDOW_HEIGHT),
-                pygame.SRCALPHA
-            )
-
-            overlay.fill((10, 15, 19, 190))
-
-            self.screen.blit(overlay, (0, 0))
 
             result = {
                 "success": "LEVEL COMPLETE!",
@@ -1108,37 +1173,100 @@ class MazeGame:
                 "timeout": "TIME LIMIT REACHED",
             }.get(self.env.outcome, "GAME OVER")
 
-            title = self.title_font.render(
-                result, True, CREAM
+            self.draw_overlay(
+                result,
+                "Press R to restart, N for a new seed, or 1-3 to change level"
             )
 
-            self.screen.blit(
-                title,
-                title.get_rect(
-                    center=(
-                        WINDOW_WIDTH // 2,
-                        WINDOW_HEIGHT // 2
-                    )
-                )
+        elif self.awaiting_start:
+
+            self.draw_overlay(
+                "GET READY",
+                "Press a move key or SPACE to start - the clock keeps running even if you stand still"
             )
 
-            hint = self.small_font.render(
-                "Press R to restart or 1-3 to change level",
-                True,
-                (210, 224, 202)
-            )
+        elif self.paused:
 
-            self.screen.blit(
-                hint,
-                hint.get_rect(
-                    center=(
-                        WINDOW_WIDTH // 2,
-                        WINDOW_HEIGHT // 2 + 35
-                    )
-                )
-            )
+            self.draw_overlay("PAUSED", "Press P to resume")
 
         pygame.display.flip()
+
+    # -----------------------------------------------------
+    # SIMULATION CLOCK
+    # -----------------------------------------------------
+
+    def sync_visuals(self):
+        """Snap drawing positions to the current simulation state."""
+        self.prev_player = self.env.player
+        self.prev_enemies = [e["pos"] for e in self.env.enemies]
+        self.alpha = 1.0
+
+    def reset_clock(self):
+        """Back to the 'get ready' state after a restart or level change."""
+        self.accumulator = 0.0
+        self.paused = True
+        self.awaiting_start = True
+        self.queued_action = None
+        self.move_cooldown = 0
+        self.sync_visuals()
+
+    def start_clock(self):
+        if self.awaiting_start:
+            self.awaiting_start = False
+            self.paused = False
+
+    def held_action(self):
+        pressed = pygame.key.get_pressed()
+        for key, action in KEY_TO_ACTION.items():
+            if pressed[key]:
+                return action
+        return None
+
+    def next_action(self):
+        """Choose the action for this tick: queued press, held key, or WAIT."""
+        if self.move_cooldown > 0:
+            # Human move rate limit. A key pressed meanwhile stays queued.
+            self.move_cooldown -= 1
+            return WAIT
+
+        action = self.queued_action
+        self.queued_action = None
+
+        if action is None:
+            action = self.held_action()
+        if action is None:
+            action = WAIT
+
+        if action != WAIT:
+            self.move_cooldown = HUMAN_MOVE_COOLDOWN_TICKS - 1
+        return action
+
+    def tick(self):
+        """Advance the simulation by exactly one tick."""
+        self.prev_player = self.env.player
+        self.prev_enemies = [e["pos"] for e in self.env.enemies]
+        self.env.step(self.next_action())
+
+    def update(self, dt_ms):
+        """Turn real elapsed time into fixed 100 ms simulation ticks."""
+        finished = self.env.terminated or self.env.truncated
+
+        if self.paused or finished:
+            self.accumulator = 0.0
+            self.alpha = 1.0
+            return
+
+        self.accumulator += min(dt_ms, MAX_FRAME_MS)
+
+        while self.accumulator >= TICK_MS:
+            self.accumulator -= TICK_MS
+            self.tick()
+            if self.env.terminated or self.env.truncated:
+                self.accumulator = 0.0
+                self.alpha = 1.0
+                return
+
+        self.alpha = self.accumulator / TICK_MS
 
     # -----------------------------------------------------
     # GAME CONTROLS
@@ -1147,6 +1275,12 @@ class MazeGame:
     def restart(self):
 
         self.env.reset(seed=self.seed)
+        self.reset_clock()
+
+    def new_seed(self):
+
+        self.seed = random.randrange(1, 10_000)
+        self.restart()
 
     def change_level(self, index):
 
@@ -1156,47 +1290,56 @@ class MazeGame:
             index,
             seed=self.seed
         )
+        self.reset_clock()
+
+    def handle_events(self):
+
+        for event in pygame.event.get():
+
+            if event.type == pygame.QUIT:
+                self.running = False
+
+            elif event.type == pygame.KEYDOWN:
+
+                if event.key == pygame.K_ESCAPE:
+                    self.running = False
+
+                elif event.key == pygame.K_r:
+                    self.restart()
+
+                elif event.key == pygame.K_n:
+                    self.new_seed()
+
+                elif event.key == pygame.K_p:
+                    if not self.awaiting_start:
+                        self.paused = not self.paused
+
+                elif event.key in (
+                    pygame.K_1,
+                    pygame.K_2,
+                    pygame.K_3
+                ):
+                    self.change_level(event.key - pygame.K_1)
+
+                elif event.key in KEY_TO_ACTION:
+
+                    if not (
+                        self.env.terminated
+                        or self.env.truncated
+                        or (self.paused and not self.awaiting_start)
+                    ):
+                        self.queued_action = KEY_TO_ACTION[event.key]
+                        self.start_clock()
 
     def run(self):
 
         while self.running:
 
-            for event in pygame.event.get():
+            dt_ms = self.clock.tick(FPS)
 
-                if event.type == pygame.QUIT:
-                    self.running = False
-
-                elif event.type == pygame.KEYDOWN:
-
-                    if event.key == pygame.K_ESCAPE:
-                        self.running = False
-
-                    elif event.key == pygame.K_r:
-                        self.restart()
-
-                    elif event.key in (
-                        pygame.K_1,
-                        pygame.K_2,
-                        pygame.K_3
-                    ):
-                        self.change_level(
-                            int(event.unicode) - 1
-                        )
-
-                    elif event.key in KEY_TO_ACTION:
-
-                        if not (
-                            self.env.terminated
-                            or self.env.truncated
-                        ):
-
-                            self.env.step(
-                                KEY_TO_ACTION[event.key]
-                            )
-
+            self.handle_events()
+            self.update(dt_ms)
             self.draw()
-
-            self.clock.tick(FPS)
 
         pygame.quit()
         sys.exit()

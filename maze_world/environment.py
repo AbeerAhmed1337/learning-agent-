@@ -1,20 +1,44 @@
-"""Turn-based Maze World environment.
+"""Fixed-timestep Maze World environment.
+
+One call to step() advances exactly ONE simulation tick (TICK_MS = 100 ms of
+game time). The world keeps moving when the player chooses WAIT:
+patrol guards and chasers move on their own schedules.
 
 The API intentionally resembles Gymnasium:
     observation, info = env.reset(seed=...)
     observation, reward, terminated, truncated, info = env.step(action)
 
-No Gymnasium dependency is required.
+No Gymnasium dependency is required. The formal definition of state, action,
+reward, termination and reproducibility lives in the docstring of
+game_config.py.
 """
 
 from collections import deque
 import random
 
-from game_config import ACTIONS, DEFAULT_MAX_STEPS, LEVELS, REWARDS
+from game_config import (
+    ACTIONS,
+    CHASER_DETECTION_RANGE,
+    CHASER_MEMORY_TICKS,
+    CHASER_MOVE_EVERY,
+    DEFAULT_MAX_STEPS,
+    LEVELS,
+    MIN_PATROL_SPAWN_DISTANCE,
+    MOVE_DELTAS,
+    PATROL_MOVE_EVERY,
+    REWARDS,
+    TICK_MS,
+    TICK_PERIOD,
+    WAIT,
+)
+
+
+def manhattan(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
 
 class MazeEnv:
-    """Deterministic maze dynamics with seedable enemy initialization."""
+    """Deterministic maze dynamics; randomness is used only inside reset()."""
 
     def __init__(self, level_index=0, max_steps=DEFAULT_MAX_STEPS, seed=None):
         if not 0 <= level_index < len(LEVELS):
@@ -25,38 +49,69 @@ class MazeEnv:
         self.level_index = level_index
         self.level = LEVELS[level_index]
         self.max_steps = max_steps
+
+        # Always record a concrete seed so any episode can be replayed later.
+        if seed is None:
+            seed = random.SystemRandom().randrange(2**31)
         self.rng = random.Random(seed)
         self.initial_seed = seed
         self.reset(seed=seed)
 
+    # ------------------------------------------------------------------
+    # Reset
+    # ------------------------------------------------------------------
+
     def reset(self, seed=None):
-        """Reset the episode. Passing the same seed reproduces enemy setup."""
+        """Reset the episode.
+
+        Passing a seed reseeds the RNG, so the same seed always reproduces the
+        same patrol start waypoints and directions. Passing seed=None keeps the
+        current RNG stream (Gymnasium behaviour), so consecutive resets differ.
+        """
         if seed is not None:
             self.rng = random.Random(seed)
             self.initial_seed = seed
 
         self.player = tuple(self.level["player_start"])
         self.coins_remaining = set(tuple(c) for c in self.level["coins"])
-        self.steps = 0
+        self.steps = 0                      # ticks elapsed
         self.total_reward = 0.0
         self.terminated = False
         self.truncated = False
         self.outcome = "playing"
+        self.events = []
+
+        # Tiles already taken by enemies that do not patrol (chasers).
+        occupied = {
+            tuple(d["spawn"]) for d in self.level["enemies"] if not d.get("path")
+        }
 
         self.enemies = []
         for definition in self.level["enemies"]:
+            spawn = tuple(definition["spawn"])
             path = [tuple(p) for p in definition.get("path", [])]
+            pos = spawn
             start_index = 0
             direction = 1
-            if path:
-                # The spawn is the route's first waypoint in the supplied maps.
-                start_index = path.index(tuple(definition["spawn"])) \
-                    if tuple(definition["spawn"]) in path else 0
-                direction = self.rng.choice((-1, 1))
 
+            if path:
+                # Seed picks the starting waypoint and walking direction, but
+                # never a waypoint that is on top of the player or another enemy.
+                candidates = [
+                    i for i, waypoint in enumerate(path)
+                    if waypoint not in occupied
+                    and manhattan(waypoint, self.player) >= MIN_PATROL_SPAWN_DISTANCE
+                ]
+                if not candidates:
+                    candidates = [path.index(spawn) if spawn in path else 0]
+                start_index = self.rng.choice(candidates)
+                direction = self.rng.choice((-1, 1))
+                pos = path[start_index]
+
+            occupied.add(pos)
             self.enemies.append({
                 "type": definition["type"],
-                "pos": tuple(definition["spawn"]),
+                "pos": pos,
                 "path": path,
                 "path_index": start_index,
                 "direction": direction,
@@ -65,6 +120,10 @@ class MazeEnv:
             })
 
         return self._observation(), self._info()
+
+    # ------------------------------------------------------------------
+    # Grid helpers
+    # ------------------------------------------------------------------
 
     def _is_wall(self, cell):
         row, col = cell
@@ -77,7 +136,7 @@ class MazeEnv:
 
     def _neighbors(self, cell):
         row, col = cell
-        for dr, dc in ACTIONS.values():
+        for dr, dc in MOVE_DELTAS:
             nxt = (row + dr, col + dc)
             if not self._is_wall(nxt):
                 yield nxt
@@ -106,7 +165,12 @@ class MazeEnv:
                 queue.append(nxt)
         return []
 
+    # ------------------------------------------------------------------
+    # Enemy behaviour
+    # ------------------------------------------------------------------
+
     def _move_patrol(self, enemy):
+        """Advance one cell along a fixed route (BFS between waypoints)."""
         path = enemy["path"]
         if len(path) < 2:
             return
@@ -122,47 +186,50 @@ class MazeEnv:
         if enemy["pos"] == target:
             enemy["path_index"] = target_index
 
-    def _move_chaser(self, enemy):
-    # Calculate Manhattan distance
-        distance = abs(enemy["pos"][0] - self.player[0]) + \
-                abs(enemy["pos"][1] - self.player[1])
-
-        # Detect player
-        if distance <= 5:
+    def _update_chaser_perception(self, enemy):
+        """Detect / remember / forget the player. Runs every tick."""
+        if manhattan(enemy["pos"], self.player) <= CHASER_DETECTION_RANGE:
+            if enemy["last_seen"] is None:
+                self.events.append("chaser_detected")
             enemy["last_seen"] = self.player
-            enemy["memory_left"] = 3
-
-        # Remember player temporarily
+            enemy["memory_left"] = CHASER_MEMORY_TICKS
         elif enemy["memory_left"] > 0:
             enemy["memory_left"] -= 1
-
-        # Forget player
+            if enemy["memory_left"] == 0:
+                enemy["last_seen"] = None
         else:
             enemy["last_seen"] = None
 
-        # Find target
+    def _move_chaser(self, enemy):
+        """Step one cell toward the last known player position (BFS)."""
         target = enemy["last_seen"]
-
         if target is None:
             return
 
-        # Find shortest path using BFS
         path = self._shortest_path(enemy["pos"], target)
-
-        # Move one cell towards target
         if len(path) > 1:
             enemy["pos"] = path[1]
 
-            
-    def _move_enemies(self):
+    def _advance_enemies(self):
+        """Move enemies according to the fixed simulation clock."""
         for enemy in self.enemies:
             if enemy["type"] == "patrol":
-                self._move_patrol(enemy)
+                if self.steps % PATROL_MOVE_EVERY == 0:
+                    self._move_patrol(enemy)
             elif enemy["type"] == "chaser":
-                self._move_chaser(enemy)
+                self._update_chaser_perception(enemy)
+                if self.steps % CHASER_MOVE_EVERY == 0:
+                    self._move_chaser(enemy)
+
+    def _player_caught(self):
+        return any(e["pos"] == self.player for e in self.enemies)
+
+    # ------------------------------------------------------------------
+    # Observation / info
+    # ------------------------------------------------------------------
 
     def _observation(self):
-        """Hashable, complete-enough state for tabular agents and logging."""
+        """Hashable state for tabular agents and logging (see game_config.py)."""
         enemy_state = tuple(
             (
                 e["type"], e["pos"], e["path_index"], e["direction"],
@@ -174,7 +241,7 @@ class MazeEnv:
             self.player,
             tuple(sorted(self.coins_remaining)),
             enemy_state,
-            self.steps,
+            self.steps % TICK_PERIOD,
         )
 
     def _info(self):
@@ -182,49 +249,86 @@ class MazeEnv:
             "level": self.level_index,
             "level_name": self.level["name"],
             "steps": self.steps,
+            "time_ms": self.steps * TICK_MS,
             "coins_collected": len(self.level["coins"]) - len(self.coins_remaining),
             "coins_remaining": len(self.coins_remaining),
             "outcome": self.outcome,
             "seed": self.initial_seed,
+            "events": list(self.events),
         }
 
+    # ------------------------------------------------------------------
+    # Step
+    # ------------------------------------------------------------------
+
     def step(self, action):
+        """Advance the world by one tick.
+
+        Order inside a tick:
+          1. player acts (move or WAIT)
+          2. coin pickup
+          3. collision check (player walked into an enemy)
+          4. exit check
+          5. enemies move on their schedule
+          6. collision check (an enemy walked into the player)
+          7. timeout check
+        """
         if self.terminated or self.truncated:
             raise RuntimeError("Episode is finished. Call reset() before step().")
         if action not in ACTIONS:
-            raise ValueError("action must be 0, 1, 2, or 3")
+            raise ValueError("action must be 0 (up), 1 (down), 2 (left), 3 (right) or 4 (wait)")
 
+        self.events = []
         reward = REWARDS["step"]
         self.steps += 1
 
-        dr, dc = ACTIONS[action]
-        candidate = (self.player[0] + dr, self.player[1] + dc)
-
-        if self._is_wall(candidate):
-            reward += REWARDS["invalid_move"]
+        # 1. Player action
+        if action == WAIT:
+            self.events.append("wait")
         else:
-            self.player = candidate
+            dr, dc = ACTIONS[action]
+            candidate = (self.player[0] + dr, self.player[1] + dc)
+            if self._is_wall(candidate):
+                reward += REWARDS["invalid_move"]
+                self.events.append("wall_bump")
+            else:
+                self.player = candidate
 
+        # 2. Coins
         if self.player in self.coins_remaining:
             self.coins_remaining.remove(self.player)
             reward += REWARDS["coin"]
+            self.events.append("coin_collected")
 
-        # Exit is always usable; coins are optional objectives.
-        if self.player == tuple(self.level["exit"]):
+        exit_cell = tuple(self.level["exit"])
+
+        if self._player_caught():
+            # 3. Player walked onto an enemy tile.
+            reward += REWARDS["caught"]
+            self.terminated = True
+            self.outcome = "caught"
+            self.events.append("player_caught")
+        elif self.player == exit_cell:
+            # 4. Exit is always usable; coins are optional objectives.
             reward += REWARDS["exit"]
             self.terminated = True
             self.outcome = "success"
+            self.events.append("exit_reached")
         else:
-            self._move_enemies()
-            if any(e["pos"] == self.player for e in self.enemies):
+            # 5-6. The world advances even if the player chose WAIT.
+            self._advance_enemies()
+            if self._player_caught():
                 reward += REWARDS["caught"]
                 self.terminated = True
                 self.outcome = "caught"
+                self.events.append("player_caught")
 
+        # 7. Timeout
         if not self.terminated and self.steps >= self.max_steps:
             reward += REWARDS["timeout"]
             self.truncated = True
             self.outcome = "timeout"
+            self.events.append("timeout")
 
         self.total_reward += reward
         return (
@@ -234,6 +338,10 @@ class MazeEnv:
             self.truncated,
             self._info(),
         )
+
+    # ------------------------------------------------------------------
+    # Debug rendering
+    # ------------------------------------------------------------------
 
     def render_ascii(self):
         """Simple terminal renderer useful for debugging without Pygame."""

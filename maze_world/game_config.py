@@ -1,5 +1,4 @@
 """Configuration and level definitions for Maze World.
-
 =====================================================================
 FORMAL ENVIRONMENT DEFINITION
 =====================================================================
@@ -50,6 +49,7 @@ TERMINATION
     truncated=True   -> steps >= max_steps ("timeout")
 
 RESET AND REPRODUCIBILITY
+    RANDOM_SEED is the default seed for a new environment and the game.
     env.reset(seed=s) reseeds a private random.Random(s). The RNG is used
     ONLY at reset, to pick each patrol's starting waypoint and direction.
     After that the dynamics are fully deterministic, so the same level +
@@ -71,6 +71,7 @@ FPS = 60
 # ---------------------------------------------------------------------
 TICK_MS = 100                 # one simulation tick = 100 ms
 DEFAULT_MAX_STEPS = 300       # in ticks -> 30 seconds of game time
+RANDOM_SEED = 42              # reproducible environment seed
 
 PATROL_MOVE_EVERY = 5         # patrol guard moves once every 5 ticks (500 ms)
 CHASER_MOVE_EVERY = 3         # chaser moves once every 3 ticks (300 ms)

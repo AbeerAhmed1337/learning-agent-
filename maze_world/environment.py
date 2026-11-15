@@ -26,6 +26,7 @@ from game_config import (
     MIN_PATROL_SPAWN_DISTANCE,
     MOVE_DELTAS,
     PATROL_MOVE_EVERY,
+    RANDOM_SEED,
     REWARDS,
     TICK_MS,
     TICK_PERIOD,
@@ -40,7 +41,9 @@ def manhattan(a, b):
 class MazeEnv:
     """Deterministic maze dynamics; randomness is used only inside reset()."""
 
-    def __init__(self, level_index=0, max_steps=DEFAULT_MAX_STEPS, seed=None):
+    def __init__(
+        self, level_index=0, max_steps=DEFAULT_MAX_STEPS, seed=RANDOM_SEED
+    ):
         if not 0 <= level_index < len(LEVELS):
             raise ValueError(f"level_index must be between 0 and {len(LEVELS)-1}")
         if max_steps <= 0:
@@ -50,7 +53,8 @@ class MazeEnv:
         self.level = LEVELS[level_index]
         self.max_steps = max_steps
 
-        # Always record a concrete seed so any episode can be replayed later.
+        # An explicit None requests a non-reproducible seed; otherwise the
+        # configured default makes new environments reproducible.
         if seed is None:
             seed = random.SystemRandom().randrange(2**31)
         self.rng = random.Random(seed)
@@ -339,6 +343,7 @@ class MazeEnv:
             self._info(),
         )
 
+
     # ------------------------------------------------------------------
     # Debug rendering
     # ------------------------------------------------------------------
@@ -356,3 +361,25 @@ class MazeEnv:
         r, c = self.player
         grid[r][c] = "P"
         return "\n".join("".join(row) for row in grid)
+
+    def clone(self):
+        """Return an independent copy of the current environment state."""
+        new = MazeEnv.__new__(MazeEnv)
+        new.level_index = self.level_index
+        new.level = self.level
+        new.max_steps = self.max_steps
+        new.rng = random.Random()
+        new.rng.setstate(self.rng.getstate())
+        new.initial_seed = self.initial_seed
+        new.player = self.player
+        new.coins_remaining = set(self.coins_remaining)
+        new.steps = self.steps
+        new.total_reward = self.total_reward
+        new.terminated = self.terminated
+        new.truncated = self.truncated
+        new.outcome = self.outcome
+        new.events = list(self.events)
+        new.enemies = [
+            {**enemy, "path": list(enemy["path"])} for enemy in self.enemies
+        ]
+        return new

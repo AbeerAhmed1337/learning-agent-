@@ -6,7 +6,7 @@ import pygame
 from environment import MazeEnv
 from game_config import (
     CELL_SIZE, FPS, HUD_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH,
-    HUMAN_MOVE_COOLDOWN_TICKS, TICK_MS, WAIT,
+    HUMAN_MOVE_COOLDOWN_TICKS, RANDOM_SEED, TICK_MS, WAIT,
 )
 
 # ---------------------------------------------------------
@@ -92,7 +92,7 @@ class MazeGame:
         )
 
         self.level_index = 0
-        self.seed = 7
+        self.seed = RANDOM_SEED
 
         self.env = MazeEnv(self.level_index, seed=self.seed)
 
@@ -155,7 +155,7 @@ class MazeGame:
             for col in range(GRID):
 
                 rng = random.Random(
-                    row * 1009 + col * 917 + 42
+                    row * 1009 + col * 917 + RANDOM_SEED
                 )
 
                 marks = []

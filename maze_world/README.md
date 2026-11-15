@@ -11,7 +11,7 @@ world-model experiments.
 - Cyclic patrol guards
 - Chaser guards with detection radius and last-seen memory
 - Turn-based enemy updates
-- Seedable resets for reproducible experiments
+- Reproducible gameplay with a configurable default random seed
 - Gymnasium-style `reset()` and `step()` API (without requiring Gymnasium)
 - ASCII renderer for debugging
 - Basic unit tests
@@ -37,6 +37,11 @@ pip install -r requirements.txt
 python game.py
 ```
 
+The game starts with the seed in `game_config.py` (`RANDOM_SEED`, default
+`42`). Restarting with **R** reuses that seed; **N** chooses a new seed, which
+is shown in the game HUD so the run can be reproduced by setting
+`RANDOM_SEED` to that value.
+
 ## Controls
 
 - Arrow keys or WASD: move
@@ -49,9 +54,9 @@ python game.py
 ```python
 from environment import MazeEnv
 
-env = MazeEnv(level_index=0, max_steps=300, seed=42)
+env = MazeEnv(level_index=0, max_steps=300)  # uses RANDOM_SEED by default
 
-observation, info = env.reset(seed=42)
+observation, info = env.reset()  # initial environment uses the same seed
 
 observation, reward, terminated, truncated, info = env.step(3)
 ```

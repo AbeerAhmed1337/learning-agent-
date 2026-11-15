@@ -1,9 +1,17 @@
 import unittest
 
 from environment import MazeEnv
+from game_config import RANDOM_SEED
 
 
 class TestMazeEnv(unittest.TestCase):
+    def test_default_seed_is_reproducible(self):
+        env_a = MazeEnv(0)
+        env_b = MazeEnv(0)
+        self.assertEqual(env_a.initial_seed, RANDOM_SEED)
+        self.assertEqual(env_b.initial_seed, RANDOM_SEED)
+        self.assertEqual(env_a._observation(), env_b._observation())
+
     def test_reset_is_reproducible(self):
         env_a = MazeEnv(0)
         env_b = MazeEnv(0)

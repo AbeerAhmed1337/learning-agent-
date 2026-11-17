@@ -1,0 +1,43 @@
+{
+  "variant": "uniform_mse",
+  "backfilled": true,
+  "note": "Backfilled by hand from earlier console output; this run was made before result logging existed. Weights were overwritten by the uniform_ce run, so no weights file exists. Per-level baselines were rounded to one decimal; the overall stay-put baseline was not recorded. Evaluation was on the TRAINING set, not held-out data.",
+  "date": "2026-11-17",
+  "hyperparameters": {
+    "epochs": 10,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "hidden_size": 256,
+    "loss_type": "mse",
+    "sample_weights": "uniform"
+  },
+  "dataset": {
+    "file": "transitions_uniform.pkl",
+    "train_transitions": 150445,
+    "train_seed_range": [0, 1499],
+    "critical_fraction": 0.118
+  },
+  "training": {
+    "final_train_loss": 0.0012,
+    "first_epoch_loss": 0.00385,
+    "weights_file": null
+  },
+  "evaluation": {
+    "eval_set": "training set (not held-out)",
+    "eval_file": "transitions_uniform.pkl",
+    "eval_transitions": 150445,
+    "eval_seed_range": [0, 1499],
+    "metrics": {
+      "overall": {
+        "n": 150445,
+        "player_accuracy": 0.473,
+        "stay_put_baseline": null
+      },
+      "by_level": {
+        "0": {"n": 77883, "player_accuracy": 0.420, "stay_put_baseline": 0.418},
+        "1": {"n": 35700, "player_accuracy": 0.528, "stay_put_baseline": 0.528},
+        "2": {"n": 36862, "player_accuracy": 0.533, "stay_put_baseline": 0.533}
+      }
+    }
+  }
+}

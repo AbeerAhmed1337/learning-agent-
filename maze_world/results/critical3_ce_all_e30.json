@@ -1,0 +1,62 @@
+{
+  "variant": "critical3_ce_all_e30",
+  "hyperparameters": {
+    "epochs": 30,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "hidden_size": 256,
+    "loss_type": "ce_all",
+    "torch_seed": 0,
+    "critical_weight": 3.0,
+    "weight_application": "loss = mean over the batch of (per_sample_loss * weight); not normalised by the sum of the weights",
+    "sample_weights": "critical x3.0, others x1.0"
+  },
+  "dataset": {
+    "file": "transitions_uniform.pkl",
+    "train_transitions": 150445,
+    "train_seed_range": [
+      0,
+      1499
+    ],
+    "critical_fraction": 0.11800325700422082,
+    "critical_records": 17753,
+    "mean_sample_weight": 1.236006498336792
+  },
+  "training": {
+    "final_train_loss": 0.5888549717482353,
+    "epoch_losses": [
+      24.870218053812234,
+      11.263711037775737,
+      7.137300073325153,
+      5.6220931420824956,
+      4.878792573549189,
+      4.292221929859895,
+      3.6048826745089775,
+      2.904692220963614,
+      2.3714946956980634,
+      1.9757601957353812,
+      1.6840359170945012,
+      1.4782189984403844,
+      1.328797945066132,
+      1.202487823310959,
+      1.1081768584808445,
+      1.0323585648420837,
+      0.9585634037712135,
+      0.9105527499185697,
+      0.8638683303981151,
+      0.8204184809267995,
+      0.7841290293117357,
+      0.7548432758787962,
+      0.7244189732099856,
+      0.7023872791835313,
+      0.6685539528276371,
+      0.652540037977386,
+      0.6361973847023269,
+      0.6142503939675225,
+      0.6018291444910611,
+      0.5888549717482353
+    ],
+    "weights_file": "world_model_critical3_ce_all_e30.pth"
+  },
+  "last_updated": "2026-11-18"
+}

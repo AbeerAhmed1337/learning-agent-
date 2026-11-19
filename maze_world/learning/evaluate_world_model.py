@@ -1,3 +1,4 @@
+import math
 import os
 
 import torch
@@ -283,18 +284,218 @@ def print_guard_report(report):
 def print_comparison(report, label, cmp_report, cmp_label):
     """One block per channel: new model, comparison model and baseline side by
     side, all transitions, overall and per level."""
-    print(f"\nSIDE BY SIDE (all transitions): {label} | {cmp_label} | no-change baseline")
-    for name in CHANNEL_ORDER:
-        print(f"\n{name}")
-        print(f"  {'scope':<9}{'n':>8}{label:>14}{cmp_label:>14}{'baseline':>12}   {label} errors")
-        for scope, splits in report[name].items():
-            d = splits["all"]
-            c = cmp_report[name][scope]["all"] if cmp_report else None
-            errors = ("" if d["model_correct"] is None or d["model_accuracy"] is None
-                      else f"{d['n'] - d['model_correct']} of {d['n']}")
-            print(f"  {_scope_label(scope):<9}{d['n']:>8}{_pct(d['model_accuracy']):>14}"
-                  f"{_pct(c['model_accuracy']) if c else '   n/a':>14}"
-                  f"{_pct(d['baseline_accuracy']):>12}   {errors}")
+    def acc_err(d):
+        if d is None or d["model_accuracy"] is None:
+            return "n/a"
+        text = _pct(d["model_accuracy"]).strip()
+        if d["model_correct"] is not None:
+            text += f" (err {d['n'] - d['model_correct']})"
+        return text
+
+    def base_err(d):
+        if d["baseline_accuracy"] is None:
+            return "n/a"
+        text = _pct(d["baseline_accuracy"]).strip()
+        if d["baseline_correct"] is not None:
+            text += f" (err {d['n'] - d['baseline_correct']})"
+        return text
+
+    w = max(len(label), len(cmp_label), 8) + 14
+    print(f"\nSIDE BY SIDE: {label} | {cmp_label} | no-change baseline "
+          "(accuracy % and number of errors)")
+    for split in SPLITS:
+        print(f"\n=== split: {split} ===")
+        for name in CHANNEL_ORDER:
+            print(f"\n{name}")
+            print(f"  {'scope':<7}{'n':>8}  {label:<{w}}{cmp_label:<{w}}baseline")
+            for scope, splits in report[name].items():
+                d = splits[split]
+                c = cmp_report[name][scope][split] if cmp_report else None
+                print(f"  {_scope_label(scope):<7}{d['n']:>8}  {acc_err(d):<{w}}"
+                      f"{acc_err(c):<{w}}{base_err(d)}")
+
+
+def _scopes(levels, valid_levels, applicable):
+    scopes = {"overall": torch.isin(levels, torch.tensor(valid_levels)) & applicable}
+    for lvl in valid_levels:
+        scopes[f"level_{lvl}"] = (levels == lvl) & applicable
+    return scopes
+
+
+def paired_comparison(model_a, model_b, X, Y, records):
+    """Per-transition comparison of two models on the SAME eval transitions.
+
+    For every channel, scope and split it counts: both correct, only A correct,
+    only B correct, neither correct. This uses one trained model per variant, so
+    it does NOT capture variation between training seeds."""
+    for m in (model_a, model_b):
+        m.eval()
+    with torch.no_grad():
+        pred_a, pred_b = model_a(X), model_b(X)
+    levels = torch.tensor([r["level"] for r in records])
+    critical = torch.tensor([bool(r["critical"]) for r in records])
+    split_masks = {"all": torch.ones_like(critical), "critical": critical,
+                   "non_critical": ~critical}
+
+    out = {}
+    for name, (ch, method, valid_levels) in CHANNELS_TO_EVALUATE.items():
+        cur, true = _cells(X, ch, from_input=True), _cells(Y, ch)
+        a_ok, base_ok, applicable = _exact_match(method, _cells(pred_a, ch), true, cur)
+        b_ok, _, _ = _exact_match(method, _cells(pred_b, ch), true, cur)
+        out[name] = {}
+        for scope, scope_mask in _scopes(levels, valid_levels, applicable).items():
+            out[name][scope] = {}
+            for split in SPLITS:
+                mask = scope_mask & split_masks[split]
+                out[name][scope][split] = {
+                    "n": int(mask.sum()),
+                    "a_correct": int(a_ok[mask].sum()),
+                    "b_correct": int(b_ok[mask].sum()),
+                    "baseline_correct": int(base_ok[mask].sum()),
+                    "both_correct": int((a_ok & b_ok)[mask].sum()),
+                    "only_a_correct": int((a_ok & ~b_ok)[mask].sum()),
+                    "only_b_correct": int((~a_ok & b_ok)[mask].sum()),
+                    "neither_correct": int((~a_ok & ~b_ok)[mask].sum()),
+                    "a_only_vs_baseline": int((a_ok & ~base_ok)[mask].sum()),
+                    "baseline_only_vs_a": int((~a_ok & base_ok)[mask].sum()),
+                    "b_only_vs_baseline": int((b_ok & ~base_ok)[mask].sum()),
+                    "baseline_only_vs_b": int((~b_ok & base_ok)[mask].sum()),
+                }
+    return out
+
+
+PAIRED_NOTE = ("Paired counts use the same eval transitions for both models, but only ONE "
+               "training seed per variant was run. They do not capture variation between "
+               "training seeds, so a small difference may be seed noise.")
+
+
+def print_paired_summary(paired, label_a, label_b):
+    """A = first model (e.g. weighted), B = second model (e.g. uniform)."""
+    print("\nPAIRED COMPARISON on the same eval transitions")
+    print(f"  A = {label_a}   B = {label_b}")
+    print("  correct counts out of n; 'only A' = transitions only A got right, "
+          "'only B' = only B got right")
+    for split in ("critical", "non_critical"):
+        print(f"\n=== split: {split} ===")
+        print(f"{'channel':<26}{'scope':<8}{'n':>7}{'A correct':>11}{'B correct':>11}"
+              f"{'A-B':>6}{'baseline':>10}{'only A':>8}{'only B':>8}")
+        for name in CHANNEL_ORDER:
+            if name == "chaser_target_balanced":
+                continue    # derived metric, no per-transition correctness
+            for scope, splits in paired[name].items():
+                d = splits[split]
+                print(f"{name:<26}{_scope_label(scope):<8}{d['n']:>7}{d['a_correct']:>11}"
+                      f"{d['b_correct']:>11}{d['a_correct'] - d['b_correct']:>+6}"
+                      f"{d['baseline_correct']:>10}{d['only_a_correct']:>8}{d['only_b_correct']:>8}")
+            print()
+    print("NOTE:", PAIRED_NOTE)
+
+
+# ----------------------------------------------------------------------
+# Final written report (printed and saved in the JSON)
+# ----------------------------------------------------------------------
+HANDFUL = 10    # a net difference of this many transitions or fewer is called "a handful"
+REPORT_CHANNELS = ("player", "patrol", "patrol_target", "chaser")
+
+
+def _sign_test_p(count_a, count_b):
+    """Two-sided exact sign test: if the two models were equally good, each
+    disagreement would favour either one with probability 0.5. This measures
+    only the sampling noise of the finite eval set, NOT training-seed variation."""
+    n = count_a + count_b
+    if n == 0:
+        return 1.0
+    k = min(count_a, count_b)
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
+
+
+def _compare_verdict(net, p, name_hi, name_lo):
+    if abs(net) <= HANDFUL:
+        return f"difference of only {net:+d} transitions: a handful"
+    if p >= 0.05:
+        return f"{net:+d} transitions, not distinguishable from eval-set noise (sign test p={p:.3f})"
+    direction = "higher" if net > 0 else "lower"
+    return (f"{net:+d} transitions, {direction}; larger than eval-set noise (sign test "
+            f"p={p:.3f}), but training-seed variation was NOT measured, so this is "
+            "not shown to be a real improvement or loss")
+
+
+def build_final_report(paired, label_a, label_b):
+    """Returns (lines, details). A = first model (weighted), B = second (uniform)."""
+    lines, details = [], {"weighted_vs_uniform": {}, "chaser_critical_vs_baseline": {}}
+
+    for split, title in (("critical", "CRITICAL transitions"),
+                         ("non_critical", "NON-CRITICAL transitions")):
+        lines.append(f"{title}: {label_a} (A) vs {label_b} (B), correct counts")
+        for name in REPORT_CHANNELS:
+            for scope, splits in paired[name].items():
+                d = splits[split]
+                net = d["a_correct"] - d["b_correct"]
+                p = _sign_test_p(d["only_a_correct"], d["only_b_correct"])
+                verdict = _compare_verdict(net, p, label_a, label_b)
+                lines.append(
+                    f"  {name:<14}{_scope_label(scope):<9} n={d['n']:<6} "
+                    f"A {d['a_correct']} ({d['a_correct'] / d['n'] * 100:.2f}%)  "
+                    f"B {d['b_correct']} ({d['b_correct'] / d['n'] * 100:.2f}%)  "
+                    f"only A {d['only_a_correct']}, only B {d['only_b_correct']}: {verdict}")
+                details["weighted_vs_uniform"].setdefault(split, {}).setdefault(name, {})[scope] = {
+                    "n": d["n"], "a_correct": d["a_correct"], "b_correct": d["b_correct"],
+                    "net_a_minus_b": net, "only_a": d["only_a_correct"],
+                    "only_b": d["only_b_correct"], "sign_test_p": p, "verdict": verdict}
+        lines.append("")
+
+    lines.append("CHASER on CRITICAL transitions vs the no-change baseline")
+    for scope, splits in paired["chaser"].items():
+        d = splits["critical"]
+        for tag, label, correct, only_m, only_b in (
+                ("a", label_a, d["a_correct"], d["a_only_vs_baseline"], d["baseline_only_vs_a"]),
+                ("b", label_b, d["b_correct"], d["b_only_vs_baseline"], d["baseline_only_vs_b"])):
+            net = correct - d["baseline_correct"]
+            p = _sign_test_p(only_m, only_b)
+            verdict = _compare_verdict(net, p, label, "baseline")
+            lines.append(
+                f"  {_scope_label(scope):<9} {label}: {correct} correct "
+                f"({correct / d['n'] * 100:.2f}%) vs baseline {d['baseline_correct']} "
+                f"({d['baseline_correct'] / d['n'] * 100:.2f}%) of n={d['n']}: {verdict}")
+            details["chaser_critical_vs_baseline"].setdefault(scope, {})[label] = {
+                "n": d["n"], "model_correct": correct,
+                "baseline_correct": d["baseline_correct"], "net_model_minus_baseline": net,
+                "sign_test_p": p, "verdict": verdict}
+    lines.append("")
+
+    def tally(split):
+        higher = lower = handful = 0
+        for name in REPORT_CHANNELS:
+            for scope, splits in paired[name].items():
+                d = splits[split]
+                net = d["a_correct"] - d["b_correct"]
+                if abs(net) <= HANDFUL:
+                    handful += 1
+                elif net > 0:
+                    higher += 1
+                else:
+                    lower += 1
+        return higher, lower, handful
+
+    for split in ("critical", "non_critical"):
+        higher, lower, handful = tally(split)
+        lines.append(f"SUMMARY {split}: across the channel/level rows above, {label_a} has "
+                     f"more correct by more than {HANDFUL} in {higher} rows, fewer correct "
+                     f"by more than {HANDFUL} in {lower} rows, and is within {HANDFUL} "
+                     f"transitions in {handful} rows.")
+        details[f"summary_{split}"] = {"a_higher": higher, "a_lower": lower,
+                                       "within_handful": handful, "handful_threshold": HANDFUL}
+    lines += [
+        "",
+        "MEASURED: every count above, on the same 30,230 held-out eval transitions.",
+        "NOT MEASURED: variation between training seeds (one seed per variant). The sign "
+        "test only reflects the finite size of the eval set. A difference is called a "
+        "handful when it is at most " + str(HANDFUL) + " transitions.",
+        "REASONED, NOT TESTED: any explanation of why a difference appears. Weights are "
+        "applied as mean(loss * weight) without normalisation (mean weight about 1.24), "
+        "which also scales the overall loss; Adam largely cancels that, but it was not tested.",
+    ]
+    return lines, details
 
 
 def gap_summary(report):
@@ -429,7 +630,7 @@ if __name__ == "__main__":
             return json.loads(path.read_text())
 
         info = training_info(args.variant)
-        label = f"{info.get('hyperparameters', {}).get('epochs', '?')}-epoch"
+        label = args.variant
 
         report = guard_channel_report(model, X, Y, records)
         print_guard_report(report)
@@ -440,10 +641,16 @@ if __name__ == "__main__":
             cmp_model.load_state_dict(torch.load(weights_path(args.compare_variant)))
             cmp_report = guard_channel_report(cmp_model, X, Y, records)
             cmp_info = training_info(args.compare_variant)
-            cmp_label = f"{cmp_info.get('hyperparameters', {}).get('epochs', '?')}-epoch"
-            if cmp_label == label:
-                cmp_label = args.compare_variant
+            cmp_label = args.compare_variant
         print_comparison(report, label, cmp_report, cmp_label)
+
+        paired = None
+        if cmp_report:
+            paired = paired_comparison(model, cmp_model, X, Y, records)
+            print_paired_summary(paired, label, cmp_label)
+            final_lines, final_details = build_final_report(paired, label, cmp_label)
+            print("\n" + "=" * 70 + "\nFINAL REPORT\n" + "=" * 70)
+            print("\n".join(final_lines))
 
         gaps = gap_summary(report)
         print_gap_summary(gaps, label)
@@ -476,6 +683,14 @@ if __name__ == "__main__":
             "date": date.today().isoformat(),
             "model_file": os.path.basename(str(weights_file)),
             "training_torch_seed": info.get("hyperparameters", {}).get("torch_seed"),
+            "training_summary": {
+                "critical_weight": info.get("hyperparameters", {}).get("critical_weight"),
+                "weight_application": info.get("hyperparameters", {}).get("weight_application"),
+                "epochs": info.get("hyperparameters", {}).get("epochs"),
+                "critical_training_records": info.get("dataset", {}).get("critical_records"),
+                "critical_training_fraction": info.get("dataset", {}).get("critical_fraction"),
+                "mean_sample_weight": info.get("dataset", {}).get("mean_sample_weight"),
+            },
             "eval_file": EVAL_PATH,
             "eval_seed_range": seed_range(records),
             "eval_transitions": len(records),
@@ -484,6 +699,12 @@ if __name__ == "__main__":
             "critical_gap_summary": gaps,
             "training_loss_plateau": plateau,
             "key_facts": facts,
+            "paired_comparison": None if not paired else {
+                "a": label, "b": cmp_label, "note": PAIRED_NOTE, "counts": paired,
+            },
+            "final_report": None if not paired else {
+                "text": final_lines, "details": final_details,
+            },
             "comparison": None if not cmp_report else {
                 "variant": args.compare_variant,
                 "label": cmp_label,

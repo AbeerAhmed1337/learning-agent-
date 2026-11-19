@@ -196,11 +196,21 @@ if __name__ == "__main__":
     print("X:", X.shape, "Y:", Y.shape)
 
     weights = None
+    n_critical = sum(bool(r["critical"]) for r in records)
+    print(f"Critical training records: {n_critical} of {len(records)} "
+          f"({n_critical / len(records) * 100:.2f}%)")
     if args.critical_weight != 1.0:
+        # `weights` is built by iterating `records` in the same order that
+        # build_dataset(records) used for X and Y, so weights[i] belongs to X[i], Y[i].
         weights = torch.tensor(
             [args.critical_weight if r["critical"] else 1.0 for r in records],
             dtype=torch.float32,
         )
+        assert len(weights) == X.shape[0] == Y.shape[0], "weights are not aligned with X/Y"
+        print(f"Sample weights: {args.critical_weight} for critical, 1.0 otherwise; "
+              f"mean weight {weights.mean().item():.4f}. train() applies them as "
+              "mean(per_sample_loss * weight) over each batch, i.e. a weighted sum "
+              "divided by the batch size, NOT divided by the sum of the weights.")
 
     # Seed twice: once so the initial weights are reproducible, and again so the
     # batch shuffling during training does not depend on how much randomness the
@@ -223,6 +233,11 @@ if __name__ == "__main__":
             "hidden_size": args.hidden_size,
             "loss_type": args.loss,
             "torch_seed": args.seed,
+            "critical_weight": args.critical_weight,
+            "weight_application": (
+                "loss = mean over the batch of (per_sample_loss * weight); "
+                "not normalised by the sum of the weights"
+            ),
             "sample_weights": (
                 "uniform" if weights is None
                 else f"critical x{args.critical_weight}, others x1.0"
@@ -233,6 +248,8 @@ if __name__ == "__main__":
             "train_transitions": len(records),
             "train_seed_range": seed_range(records),
             "critical_fraction": sum(r["critical"] for r in records) / len(records),
+            "critical_records": n_critical,
+            "mean_sample_weight": 1.0 if weights is None else weights.mean().item(),
         },
         training={
             "final_train_loss": losses[-1],

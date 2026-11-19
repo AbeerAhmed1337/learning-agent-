@@ -26,7 +26,7 @@ import numpy as np
 from environment import MazeEnv
 from evaluate import EVAL_SEEDS, evaluate
 from game_config import LEVELS, NUM_ACTIONS, PATROL_MOVE_EVERY
-from plots import plot_learning_curves, save_json
+from learning.plots import plot_learning_curves, save_json
 
 # Seed ranges (see evaluate.py): training uses 0..4999, validation 5000.., test 10000..
 VAL_SEEDS = list(range(5_000, 5_030))
@@ -225,8 +225,7 @@ def run_experiment(level_index=0, agent_seeds=(0, 1, 2, 3, 4), episodes=3000,
 
 
 if __name__ == "__main__":
-    from astar_agent import AStarAgent
-
+    from learning.astar_agent import AStarAgent
     astar = evaluate(AStarAgent(), levels=(0,), seeds=EVAL_SEEDS)["overall"]
     summary, _, _ = run_experiment(
         level_index=0, reference_success=astar["success_rate"]

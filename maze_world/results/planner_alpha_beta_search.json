@@ -1,0 +1,351 @@
+{
+  "date": "2026-11-19",
+  "validation_seeds": [
+    5000,
+    5029
+  ],
+  "episodes_per_level": 30,
+  "planner": "depth-1, true dynamics (env.clone), tie-break seed 0",
+  "grid": {
+    "alpha": [
+      0.05,
+      0.1,
+      0.25,
+      0.5,
+      1.0
+    ],
+    "beta": [
+      0.0,
+      0.5,
+      2.0,
+      5.0
+    ]
+  },
+  "selection_rule": "max success, then max mean return, then smaller alpha, then smaller beta",
+  "rows": [
+    {
+      "alpha": 0.05,
+      "beta": 0.0,
+      "overall": {
+        "success_rate": 1.0,
+        "caught_rate": 0.0,
+        "timeout_rate": 0.0,
+        "mean_reward": 10.949111111111113,
+        "mean_steps": 18.1
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 0.5,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.06666666666666667,
+        "timeout_rate": 0.08888888888888889,
+        "mean_reward": 8.077111111111114,
+        "mean_steps": 54.977777777777774
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 2.0,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.06666666666666667,
+        "timeout_rate": 0.08888888888888889,
+        "mean_reward": 8.06688888888889,
+        "mean_steps": 54.93333333333333
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 5.0,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.07777777777777778,
+        "timeout_rate": 0.07777777777777778,
+        "mean_reward": 8.063111111111112,
+        "mean_steps": 51.84444444444444
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.1,
+      "beta": 0.0,
+      "overall": {
+        "success_rate": 1.0,
+        "caught_rate": 0.0,
+        "timeout_rate": 0.0,
+        "mean_reward": 10.949111111111113,
+        "mean_steps": 18.1
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0
+      }
+    },
+    {
+      "alpha": 0.1,
+      "beta": 0.5,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.06666666666666667,
+        "timeout_rate": 0.08888888888888889,
+        "mean_reward": 8.077111111111114,
+        "mean_steps": 54.977777777777774
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.1,
+      "beta": 2.0,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.06666666666666667,
+        "timeout_rate": 0.08888888888888889,
+        "mean_reward": 8.06688888888889,
+        "mean_steps": 54.93333333333333
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.1,
+      "beta": 5.0,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.07777777777777778,
+        "timeout_rate": 0.07777777777777778,
+        "mean_reward": 8.063111111111112,
+        "mean_steps": 51.84444444444444
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.25,
+      "beta": 0.0,
+      "overall": {
+        "success_rate": 1.0,
+        "caught_rate": 0.0,
+        "timeout_rate": 0.0,
+        "mean_reward": 10.949111111111113,
+        "mean_steps": 18.1
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0
+      }
+    },
+    {
+      "alpha": 0.25,
+      "beta": 0.5,
+      "overall": {
+        "success_rate": 0.8555555555555555,
+        "caught_rate": 0.06666666666666667,
+        "timeout_rate": 0.07777777777777778,
+        "mean_reward": 8.31288888888889,
+        "mean_steps": 52.077777777777776
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8666666666666667
+      }
+    },
+    {
+      "alpha": 0.25,
+      "beta": 2.0,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.06666666666666667,
+        "timeout_rate": 0.08888888888888889,
+        "mean_reward": 8.06688888888889,
+        "mean_steps": 54.93333333333333
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.25,
+      "beta": 5.0,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.07777777777777778,
+        "timeout_rate": 0.07777777777777778,
+        "mean_reward": 8.063111111111112,
+        "mean_steps": 51.84444444444444
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.5,
+      "beta": 0.0,
+      "overall": {
+        "success_rate": 1.0,
+        "caught_rate": 0.0,
+        "timeout_rate": 0.0,
+        "mean_reward": 10.916666666666668,
+        "mean_steps": 18.055555555555557
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0
+      }
+    },
+    {
+      "alpha": 0.5,
+      "beta": 0.5,
+      "overall": {
+        "success_rate": 0.9777777777777777,
+        "caught_rate": 0.022222222222222223,
+        "timeout_rate": 0.0,
+        "mean_reward": 10.581888888888889,
+        "mean_steps": 21.433333333333334
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.9666666666666667,
+        "2": 0.9666666666666667
+      }
+    },
+    {
+      "alpha": 0.5,
+      "beta": 2.0,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.06666666666666667,
+        "timeout_rate": 0.08888888888888889,
+        "mean_reward": 8.08377777777778,
+        "mean_steps": 54.644444444444446
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 0.5,
+      "beta": 5.0,
+      "overall": {
+        "success_rate": 0.8444444444444444,
+        "caught_rate": 0.07777777777777778,
+        "timeout_rate": 0.07777777777777778,
+        "mean_reward": 8.080000000000002,
+        "mean_steps": 51.55555555555556
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.8333333333333334
+      }
+    },
+    {
+      "alpha": 1.0,
+      "beta": 0.0,
+      "overall": {
+        "success_rate": 0.9555555555555556,
+        "caught_rate": 0.044444444444444446,
+        "timeout_rate": 0.0,
+        "mean_reward": 9.991111111111113,
+        "mean_steps": 17.055555555555557
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.9,
+        "2": 0.9666666666666667
+      }
+    },
+    {
+      "alpha": 1.0,
+      "beta": 0.5,
+      "overall": {
+        "success_rate": 0.9777777777777777,
+        "caught_rate": 0.022222222222222223,
+        "timeout_rate": 0.0,
+        "mean_reward": 10.460444444444446,
+        "mean_steps": 16.92222222222222
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.9333333333333333,
+        "2": 1.0
+      }
+    },
+    {
+      "alpha": 1.0,
+      "beta": 2.0,
+      "overall": {
+        "success_rate": 0.5,
+        "caught_rate": 0.4444444444444444,
+        "timeout_rate": 0.05555555555555555,
+        "mean_reward": 1.035555555555556,
+        "mean_steps": 38.22222222222222
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.16666666666666666,
+        "2": 0.3333333333333333
+      }
+    },
+    {
+      "alpha": 1.0,
+      "beta": 5.0,
+      "overall": {
+        "success_rate": 0.4777777777777778,
+        "caught_rate": 0.4666666666666667,
+        "timeout_rate": 0.05555555555555555,
+        "mean_reward": 0.5768888888888895,
+        "mean_steps": 37.82222222222222
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.13333333333333333,
+        "2": 0.3
+      }
+    }
+  ],
+  "chosen": {
+    "alpha": 0.05,
+    "beta": 0.0
+  }
+}

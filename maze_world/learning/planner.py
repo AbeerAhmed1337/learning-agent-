@@ -227,15 +227,21 @@ class DepthOnePlanner:
         steps = self.simulator.expand(env)
         return [score_step(s, env.level_index, self.alpha, self.beta) for s in steps], steps
 
-    def __call__(self, env):
+    def decide(self, env):
+        """Returns (action, scores, steps): the chosen action plus the 5 action scores and
+        the 5 simulated Steps behind them. __call__ uses exactly this, so a viewer that
+        calls decide() sees the same choice the evaluation would make."""
         if env.steps == 0:
             self._reseed_for_episode(env)
-        scores, _ = self.scores(env)
+        scores, steps = self.scores(env)
         best = max(scores)
         candidates = [a for a, s in enumerate(scores) if s >= best - 1e-6]
         self.decisions += 1
         self.tie_decisions += len(candidates) > 1
-        return int(self.rng.choice(candidates))
+        return int(self.rng.choice(candidates)), scores, steps
+
+    def __call__(self, env):
+        return self.decide(env)[0]
 
 
 # ----------------------------------------------------------------------

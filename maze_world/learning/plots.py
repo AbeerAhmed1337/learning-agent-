@@ -25,12 +25,22 @@ def _prepare(path):
         os.makedirs(folder, exist_ok=True)
 
 
-def _band(ax, x, runs, label, color=None):
-    """Mean line with a +/- 1 std band. runs: 2-D array (seeds x points)."""
+def _band(ax, x, runs, label, color=None, clip=None, show_seeds=False):
+    """Mean line with a +/- 1 std band. runs: 2-D array (seeds x points).
+
+    clip=(lo, hi) keeps the band inside a valid range (e.g. success rate 0..1).
+    show_seeds draws every individual seed as a thin faint line.
+    """
     runs = np.asarray(runs, dtype=float)
     mean, std = runs.mean(axis=0), runs.std(axis=0)
-    line, = ax.plot(x, mean, label=label, color=color)
-    ax.fill_between(x, mean - std, mean + std, alpha=0.2, color=line.get_color())
+    line, = ax.plot(x, mean, label=label, color=color, linewidth=2)
+    low, high = mean - std, mean + std
+    if clip is not None:
+        low, high = np.clip(low, *clip), np.clip(high, *clip)
+    ax.fill_between(x, low, high, alpha=0.2, color=line.get_color())
+    if show_seeds:
+        for run in runs:
+            ax.plot(x, run, color=line.get_color(), alpha=0.35, linewidth=0.8)
 
 
 def _moving_average(values, window):
@@ -52,7 +62,8 @@ def plot_learning_curves(histories, path, title, reference=None,
     fig, axes = plt.subplots(1, 3, figsize=(16, 4.2))
 
     x = histories[0]["eval_episode"]
-    _band(axes[0], x, [h["eval_success"] for h in histories], "Q-learning (greedy)")
+    _band(axes[0], x, [h["eval_success"] for h in histories], "Q-learning (mean of seeds)",
+          clip=(0.0, 1.0), show_seeds=True)
     if reference is not None:
         axes[0].axhline(reference, linestyle="--", color="gray", label=reference_label)
     axes[0].set_title("Success rate (greedy, validation seeds)")
@@ -61,7 +72,8 @@ def plot_learning_curves(histories, path, title, reference=None,
     axes[0].set_ylim(-0.02, 1.02)
     axes[0].legend(loc="lower right")
 
-    _band(axes[1], x, [h["eval_reward"] for h in histories], "Q-learning (greedy)")
+    _band(axes[1], x, [h["eval_reward"] for h in histories], "Q-learning (mean of seeds)",
+          show_seeds=True)
     axes[1].set_title("Mean reward (greedy, validation seeds)")
     axes[1].set_xlabel("training episodes")
     axes[1].set_ylabel("reward")
@@ -69,7 +81,7 @@ def plot_learning_curves(histories, path, title, reference=None,
     smoothed = [_moving_average(h["episode_reward"], smooth) for h in histories]
     xs = np.arange(len(smoothed[0])) + smooth
     _band(axes[2], xs, smoothed, "training episodes (with exploration)")
-    axes[2].set_title(f"Training reward (moving avg, window {smooth})")
+    axes[2].set_title(f"Training reward incl. exploration (moving avg, {smooth} eps)")
     axes[2].set_xlabel("training episodes")
     axes[2].set_ylabel("reward")
 
@@ -105,12 +117,13 @@ def plot_comparison(named_results, path, title="Agent comparison"):
         ax.set_xticks(positions)
         ax.set_xticklabels([f"Level {l + 1}" for l in levels])
         ax.set_ylabel(label)
-        ax.legend()
     axes[0].set_ylim(0, 1.05)
     axes[0].set_title("Task completion rate")
-    axes[1].set_title("Average cumulative reward")
+    axes[1].set_title("Average cumulative reward (whiskers: +/-1 std over episodes)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(names), frameon=False)
     fig.suptitle(title)
-    fig.tight_layout()
+    fig.tight_layout(rect=[0, 0.07, 1, 0.95])
     fig.savefig(path, dpi=150)
     plt.close(fig)
 
@@ -135,6 +148,71 @@ def plot_series(series, path, title, xlabel, ylabel, yscale=None):
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.legend()
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def plot_outcomes(named_results, path, title="Episode outcomes"):
+    """Stacked bars: how episodes END (success / caught / timeout), per level.
+
+    Shows WHY an agent fails (killed vs stalling), which the success rate hides.
+    named_results: {agent_name: evaluate(...) result}
+    """
+    _prepare(path)
+    names = list(named_results)
+    levels = list(next(iter(named_results.values()))["by_level"])
+    colors = {"success": "#2ca02c", "caught": "#d62728", "timeout": "#ff7f0e"}
+
+    fig, axes = plt.subplots(1, len(levels), figsize=(4.2 * len(levels), 4.2), sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, level in zip(axes, levels):
+        bottom = np.zeros(len(names))
+        for outcome in ("success", "caught", "timeout"):
+            values = np.array([named_results[n]["by_level"][level][f"{outcome}_rate"]
+                               for n in names])
+            ax.bar(names, values, bottom=bottom, color=colors[outcome], label=outcome)
+            bottom += values
+        ax.set_title(f"Level {level + 1}")
+        ax.set_ylim(0, 1)
+        ax.tick_params(axis="x", rotation=20)
+    axes[0].set_ylabel("share of episodes")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False)
+    fig.suptitle(title)
+    fig.tight_layout(rect=[0, 0.08, 1, 0.93])
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def plot_sample_efficiency(histories_by_level, path, title="Sample efficiency", threshold=0.9):
+    """Greedy success vs REAL environment steps, one curve per level (log x-axis).
+
+    histories_by_level: {level_index: [history, ...]} (several training seeds).
+    This is the figure to compare against the world-model agent later: the
+    question is how many real interactions are needed to reach a given success.
+    """
+    _prepare(path)
+    fig, ax = plt.subplots(figsize=(7.5, 4.6))
+    for level, histories in histories_by_level.items():
+        lo = min(h["eval_env_steps"][0] for h in histories)
+        hi = max(h["eval_env_steps"][-1] for h in histories)
+        grid = np.geomspace(lo, hi, 200)
+        curves = np.array([
+            np.interp(grid, h["eval_env_steps"], h["eval_success"], left=0.0)
+            for h in histories
+        ])
+        mean, std = curves.mean(axis=0), curves.std(axis=0)
+        line, = ax.plot(grid, mean, label=f"Level {level + 1}", linewidth=2)
+        ax.fill_between(grid, np.clip(mean - std, 0, 1), np.clip(mean + std, 0, 1),
+                        alpha=0.15, color=line.get_color())
+    ax.axhline(threshold, linestyle=":", color="gray")
+    ax.set_xscale("log")
+    ax.set_ylim(-0.02, 1.02)
+    ax.set_xlabel("real environment steps (log scale)")
+    ax.set_ylabel("greedy success rate (validation seeds)")
+    ax.set_title(title)
+    ax.legend(loc="upper left")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)

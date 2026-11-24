@@ -8,13 +8,19 @@ Run from the maze_world directory:
     python -m learning.run_planner_depth1
 Writes results/planner_depth1.json; refuses to overwrite it.
 
-Q-learning: the partner's trained agent results/q_learning_level1_best_agent.pkl is loaded
-with QAgent.load (q_learning.py is not modified) and acts greedily (QAgent.__call__ never
-explores). "level1" means level INDEX 0 ("The Courtyard"; the pickle stores level=0). It is
-evaluated on that level only, through the same evaluate() harness and the same seeds; the
-other levels are reported as "not available". Caveat: that pickle is the best of the
-partner's 5 training seeds, chosen by its score on seeds 10000-10049, which overlap these
-evaluation seeds, so its number is selected on (part of) the evaluation episodes.
+Q-learning on all three levels, without re-running everything:
+    python -m learning.run_planner_depth1 --q-all-levels
+runs only q_learning, true_dynamics and uniform_wm+rule (same seeds, same frozen alpha / beta)
+and writes results/planner_depth1_qlearning_all_levels.json, with paired comparisons per level
+of Q-learning vs true dynamics and vs the uniform world-model planner (rule).
+
+Q-learning agents: the partner's q_learning_level{N}_best_agent.pkl (N = level index + 1) are
+looked up in results/ first, then in learning/results/, and loaded with QAgent.load
+(q_learning.py is not modified). They act greedily (QAgent.__call__ never explores; a state
+that is not in the table gets action 0 = UP, and such decisions are counted). The state key
+uses the guards relative to the player. According to q_learning.py the saved "best agent" is
+chosen by its VALIDATION score (seeds 5000-5029) and training uses seeds below 5000, so the
+evaluation seeds 10000+ are unseen by the Q-learning agents.
 
 Paired comparisons match episodes by (level, seed). Only the initial state (patrol start
 waypoints and directions) is shared: once two agents choose different actions the episodes
@@ -36,6 +42,7 @@ from learning.evaluate_world_model import _sign_test_p
 from learning.planner import (
     DepthOnePlanner, LoggedAgent, TrueDynamicsSimulator, WorldModelSimulator)
 from learning.results_io import RESULTS_DIR
+from learning.viewer_agents import load_q_agent, q_agent_path
 
 EVAL_START = 10_000
 
@@ -112,7 +119,7 @@ def paired(eps_a, eps_b, scopes=None, min_seed=None):
     return out
 
 
-CLEAN_MIN_SEED = 10_050     # seeds 10050-10099 were not used to select the Q-learning agent
+CLEAN_MIN_SEED = 10_050     # seeds 10050-10099 were not used to select the OLD level-1 Q agent
 
 
 def clean_q_comparison(results, q_result):
@@ -146,8 +153,9 @@ def print_clean_q_comparison(clean):
         return
     lo, hi = clean["seed_range_clean"]
     print(f"\n=== CLEAN Q-LEARNING COMPARISON, level 0 (The Courtyard) ===\n"
-          f"clean = seeds {lo}-{hi}, NOT used by the partner to select the best Q-learning agent;\n"
-          f"full  = all level-0 seeds (10000+), partly used for that selection.")
+          f"clean = seeds {lo}-{hi}; the earlier level-1 Q agent was selected on seeds 10000-10049.\n"
+          f"full  = all level-0 seeds (10000+). The CURRENT Q agents are selected on validation "
+          f"seeds 5000-5029, so both rows are unseen by their selection.")
     print(f"{'agent':<26}{'subset':<8}{'n':>4}{'success':>9}{'caught':>8}{'timeout':>9}"
           f"{'return':>9}{'steps':>8}{'ms/step':>9}")
     for name, d in clean["agents"].items():
@@ -164,13 +172,44 @@ def print_clean_q_comparison(clean):
               f"(A> {d['return_a_higher']}, B> {d['return_b_higher']}, p={d['return_sign_test_p']:.3f})")
 
 
-Q_AGENT_PATH = RESULTS_DIR / "q_learning_level1_best_agent.pkl"
+class GreedyQ:
+    """Wraps a QAgent without changing its behaviour; counts decisions taken in states that
+    are missing from the Q-table (QAgent then returns action 0 = UP)."""
+
+    def __init__(self, agent):
+        self.agent = agent
+        self.n_calls = 0
+        self.n_unseen = 0
+
+    def __call__(self, env):
+        self.n_calls += 1
+        if self.agent.q.get(self.agent.key(env._observation())) is None:
+            self.n_unseen += 1
+        return self.agent(env)
 
 
-def load_q_agent():
-    """Greedy Q-learning agent from the partner's pickle (no changes to q_learning.py)."""
-    from learning.q_learning import QAgent
-    return QAgent.load(Q_AGENT_PATH)
+def evaluate_q_learning(seeds):
+    """Greedy Q-learning agent of every level through the shared harness (one agent per
+    level, same seeds). Returns one merged result in the shape of evaluate()."""
+    episodes, by_level, unseen, paths = [], {}, {}, {}
+    t0 = time.perf_counter()
+    for level in (0, 1, 2):
+        agent = GreedyQ(load_q_agent(level))
+        paths[str(level)] = str(q_agent_path(level))
+        logged = LoggedAgent(agent, "q_learning")
+        res = evaluate(logged, levels=(level,), seeds=seeds)
+        for e in res["episodes"]:
+            e.update(logged.log[(e["level"], e["seed"])])
+            e["config"] = "q_learning"
+        episodes += res["episodes"]
+        by_level[level] = res["by_level"][level]
+        unseen[str(level)] = {"decisions": agent.n_calls, "unseen_state_decisions": agent.n_unseen,
+                              "unseen_fraction": agent.n_unseen / max(1, agent.n_calls),
+                              "q_table_states": len(agent.agent.q),
+                              "state_key_phase_period": agent.agent.phase_period}
+    return {"episodes": episodes, "by_level": by_level, "overall": aggregate(episodes),
+            "log_summary": summarize_logs(episodes), "unseen_state_stats": unseen,
+            "source_files": paths, "wall_seconds": time.perf_counter() - t0}
 
 
 def main():
@@ -180,8 +219,18 @@ def main():
     parser.add_argument("--search-file", default=str(RESULTS_DIR / "planner_alpha_beta_search.json"))
     parser.add_argument("--episodes", type=int, default=100, help="per level")
     parser.add_argument("--only", nargs="*", default=None, help="subset of configuration names")
-    parser.add_argument("--out", default=str(RESULTS_DIR / "planner_depth1.json"))
+    parser.add_argument("--q-all-levels", action="store_true",
+                        help="only q_learning (all 3 levels), true_dynamics and uniform_wm+rule; "
+                             "default output results/planner_depth1_qlearning_all_levels.json")
+    parser.add_argument("--out", default=None,
+                        help="default: results/planner_depth1.json "
+                             "(or ..._qlearning_all_levels.json with --q-all-levels)")
     args = parser.parse_args()
+    if args.q_all_levels:
+        args.only = ["q_learning", "true_dynamics", "uniform_wm+rule"]
+    if args.out is None:
+        args.out = str(RESULTS_DIR / ("planner_depth1_qlearning_all_levels.json"
+                                      if args.q_all_levels else "planner_depth1.json"))
 
     out = Path(args.out)
     if out.exists():
@@ -214,24 +263,17 @@ def main():
 
     q_result = None
     if args.only is None or "q_learning" in args.only:
-        q_agent = load_q_agent()
-        q_level = q_agent.level_index
-        logged = LoggedAgent(q_agent, "q_learning")
-        t0 = time.perf_counter()
-        q_result = evaluate(logged, levels=(q_level,), seeds=seeds)
-        for e in q_result["episodes"]:
-            e.update(logged.log[(e["level"], e["seed"])])
-            e["config"] = "q_learning"
-        q_result["wall_seconds"] = time.perf_counter() - t0
-        q_result["log_summary"] = summarize_logs(q_result["episodes"])
-        print(f"q_learning (level index {q_level}, greedy): done in {q_result['wall_seconds']:.0f}s")
+        q_result = evaluate_q_learning(seeds)
+        print(f"q_learning (all levels, greedy): done in {q_result['wall_seconds']:.0f}s")
+        for level, stats in q_result["unseen_state_stats"].items():
+            print(f"  level index {level}: {stats['unseen_state_decisions']} of "
+                  f"{stats['decisions']} decisions in states missing from the Q-table "
+                  f"({stats['unseen_fraction'] * 100:.2f}%), table has {stats['q_table_states']} states")
 
     print("\n" + format_table({k: v for k, v in results.items()}))
     if q_result is not None:
-        print("\nQ-learning (partner's best agent, greedy), level index 0 only:")
+        print("\nQ-learning (partner's best agents, greedy), all three levels:")
         print(format_table({"q_learning": q_result}))
-        print("  Q-learning on levels 2 and 3 (indices 1, 2): not available (agent trained for "
-              "Level 1 only)")
     print("\n(level column above is 1-based, as in evaluate.format_table)")
     print("\nOVERALL: " + "; ".join(
         f"{k}: success {v['overall']['success_rate']:.2f} caught {v['overall']['caught_rate']:.2f} "
@@ -255,10 +297,10 @@ def main():
         if a in results and b in results:
             comparisons[f"{a} vs {b}"] = paired(results[a]["episodes"], results[b]["episodes"])
     if q_result is not None:
-        for b in ("true_dynamics", "astar"):
+        for b in ("true_dynamics", "uniform_wm+rule", "astar"):
             if b in results:
                 comparisons[f"q_learning vs {b}"] = paired(
-                    q_result["episodes"], results[b]["episodes"], scopes=(("level_0", (0,)),))
+                    q_result["episodes"], results[b]["episodes"])
     print("\nPAIRED COMPARISONS by (level, seed): A vs B (success: only A / only B, p; "
           "return: mean A-B, A higher / B higher, p)")
     for key, scopes in comparisons.items():
@@ -279,12 +321,14 @@ def main():
         "eval_seeds": [seeds[0], seeds[-1]], "episodes_per_level": args.episodes,
         "harness": "evaluate.evaluate (shared), same seeds for every configuration",
         "q_learning": None if q_result is None else {
-            "source": "results/q_learning_level1_best_agent.pkl (partner's best of 5 seeds, "
-                      "selected on seeds 10000-10049; greedy)",
-            "level_index": 0,
-            "available_levels": [0],
-            "not_available_levels": {"1": "not available", "2": "not available"},
+            "source_files": q_result["source_files"],
+            "agent_selection": "partner's best agent per level, chosen on validation seeds "
+                               "5000-5029 (see q_learning.run_experiment); acts greedily",
+            "state_key": "guards relative to the player (q_learning.state_key)",
+            "available_levels": [0, 1, 2],
+            "overall": q_result["overall"],
             "by_level": {str(l): m for l, m in q_result["by_level"].items()},
+            "unseen_state_stats": q_result["unseen_state_stats"],
             "log_summary": q_result["log_summary"], "wall_seconds": q_result["wall_seconds"],
             "episodes": q_result["episodes"]},
         "results": {k: {"overall": v["overall"],

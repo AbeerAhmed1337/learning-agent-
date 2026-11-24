@@ -1,0 +1,68 @@
+{
+  "variant": "uniform_ce_all_e30_holdout2",
+  "hyperparameters": {
+    "epochs": 30,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "hidden_size": 256,
+    "loss_type": "ce_all",
+    "torch_seed": 0,
+    "critical_weight": 1.0,
+    "sample_weights": "uniform",
+    "same_settings_as": "uniform_ce_all_e30"
+  },
+  "dataset": {
+    "file": "transitions_uniform.pkl",
+    "train_levels": [
+      0,
+      1
+    ],
+    "holdout_level": 2,
+    "train_transitions": 113583,
+    "full_file_transitions": 150445,
+    "train_seed_range": [
+      0,
+      999
+    ],
+    "critical_fraction": 0.1032724967644806
+  },
+  "training": {
+    "final_train_loss": 0.29106759169863616,
+    "epoch_losses": [
+      19.23326986487559,
+      9.028307865191655,
+      6.694896382927757,
+      4.806777176610522,
+      3.7522839108971695,
+      3.1419642430738537,
+      2.584878176242659,
+      2.079446785388038,
+      1.6860572823203344,
+      1.3878422365529655,
+      1.1578105688472926,
+      0.9839301554552785,
+      0.8463506895600797,
+      0.7332543621043669,
+      0.6461670200712206,
+      0.586749542537511,
+      0.529445885370339,
+      0.4949965214306976,
+      0.46320352389791,
+      0.43306047919896806,
+      0.4143924386776731,
+      0.39378958800288155,
+      0.37613710450303056,
+      0.360768716741498,
+      0.3496050767627234,
+      0.332464674496713,
+      0.32272053358325686,
+      0.3113997684369394,
+      0.30025699685753254,
+      0.29106759169863616
+    ],
+    "weights_file": "world_model_uniform_ce_all_e30_holdout2.pth",
+    "training_wall_clock_seconds": 258.3399266000001
+  },
+  "last_updated": "2026-11-23",
+  "training_total_script_seconds": 395.53500350000013
+}

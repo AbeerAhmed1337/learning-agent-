@@ -1,0 +1,391 @@
+{
+  "date": "2026-11-19",
+  "eval_file": "transitions_eval.pkl",
+  "eval_seed_range": [
+    10000,
+    10299
+  ],
+  "eval_transitions": 30230,
+  "v1": "reward_done_v1",
+  "v2": "reward_done_v2",
+  "world_model": "uniform_ce_all_e30",
+  "definitions": "see the module docstring of learning/compare_caught_detectors.py",
+  "results": {
+    "overall": {
+      "v1": {
+        "n": 30230,
+        "n_true_caught": 272,
+        "n_predicted_caught": 222,
+        "tp": 162,
+        "fn": 110,
+        "recall": 0.5955882352941176,
+        "precision": 0.7297297297297297,
+        "false_alarms_total": 60,
+        "false_alarms_on_continue": 60,
+        "false_alarms_on_exit": 0
+      },
+      "v2": {
+        "n": 30230,
+        "n_true_caught": 272,
+        "n_predicted_caught": 424,
+        "tp": 206,
+        "fn": 66,
+        "recall": 0.7573529411764706,
+        "precision": 0.4858490566037736,
+        "false_alarms_total": 218,
+        "false_alarms_on_continue": 218,
+        "false_alarms_on_exit": 0
+      },
+      "rule": {
+        "n": 30230,
+        "n_true_caught": 272,
+        "n_predicted_caught": 202,
+        "tp": 190,
+        "fn": 82,
+        "recall": 0.6985294117647058,
+        "precision": 0.9405940594059405,
+        "false_alarms_total": 12,
+        "false_alarms_on_continue": 12,
+        "false_alarms_on_exit": 0
+      },
+      "v2_or_rule": {
+        "n": 30230,
+        "n_true_caught": 272,
+        "n_predicted_caught": 473,
+        "tp": 245,
+        "fn": 27,
+        "recall": 0.9007352941176471,
+        "precision": 0.5179704016913319,
+        "false_alarms_total": 228,
+        "false_alarms_on_continue": 228,
+        "false_alarms_on_exit": 0
+      },
+      "rule_true_next_state": {
+        "n": 30230,
+        "n_true_caught": 272,
+        "n_predicted_caught": 272,
+        "tp": 272,
+        "fn": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "false_alarms_total": 0,
+        "false_alarms_on_continue": 0,
+        "false_alarms_on_exit": 0
+      }
+    },
+    "level_0": {
+      "v1": {
+        "n": 16231,
+        "n_true_caught": 72,
+        "n_predicted_caught": 60,
+        "tp": 51,
+        "fn": 21,
+        "recall": 0.7083333333333334,
+        "precision": 0.85,
+        "false_alarms_total": 9,
+        "false_alarms_on_continue": 9,
+        "false_alarms_on_exit": 0
+      },
+      "v2": {
+        "n": 16231,
+        "n_true_caught": 72,
+        "n_predicted_caught": 116,
+        "tp": 64,
+        "fn": 8,
+        "recall": 0.8888888888888888,
+        "precision": 0.5517241379310345,
+        "false_alarms_total": 52,
+        "false_alarms_on_continue": 52,
+        "false_alarms_on_exit": 0
+      },
+      "rule": {
+        "n": 16231,
+        "n_true_caught": 72,
+        "n_predicted_caught": 61,
+        "tp": 61,
+        "fn": 11,
+        "recall": 0.8472222222222222,
+        "precision": 1.0,
+        "false_alarms_total": 0,
+        "false_alarms_on_continue": 0,
+        "false_alarms_on_exit": 0
+      },
+      "v2_or_rule": {
+        "n": 16231,
+        "n_true_caught": 72,
+        "n_predicted_caught": 124,
+        "tp": 72,
+        "fn": 0,
+        "recall": 1.0,
+        "precision": 0.5806451612903226,
+        "false_alarms_total": 52,
+        "false_alarms_on_continue": 52,
+        "false_alarms_on_exit": 0
+      },
+      "rule_true_next_state": {
+        "n": 16231,
+        "n_true_caught": 72,
+        "n_predicted_caught": 72,
+        "tp": 72,
+        "fn": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "false_alarms_total": 0,
+        "false_alarms_on_continue": 0,
+        "false_alarms_on_exit": 0
+      }
+    },
+    "level_1": {
+      "v1": {
+        "n": 6665,
+        "n_true_caught": 100,
+        "n_predicted_caught": 79,
+        "tp": 60,
+        "fn": 40,
+        "recall": 0.6,
+        "precision": 0.759493670886076,
+        "false_alarms_total": 19,
+        "false_alarms_on_continue": 19,
+        "false_alarms_on_exit": 0
+      },
+      "v2": {
+        "n": 6665,
+        "n_true_caught": 100,
+        "n_predicted_caught": 193,
+        "tp": 84,
+        "fn": 16,
+        "recall": 0.84,
+        "precision": 0.43523316062176165,
+        "false_alarms_total": 109,
+        "false_alarms_on_continue": 109,
+        "false_alarms_on_exit": 0
+      },
+      "rule": {
+        "n": 6665,
+        "n_true_caught": 100,
+        "n_predicted_caught": 72,
+        "tp": 67,
+        "fn": 33,
+        "recall": 0.67,
+        "precision": 0.9305555555555556,
+        "false_alarms_total": 5,
+        "false_alarms_on_continue": 5,
+        "false_alarms_on_exit": 0
+      },
+      "v2_or_rule": {
+        "n": 6665,
+        "n_true_caught": 100,
+        "n_predicted_caught": 203,
+        "tp": 91,
+        "fn": 9,
+        "recall": 0.91,
+        "precision": 0.4482758620689655,
+        "false_alarms_total": 112,
+        "false_alarms_on_continue": 112,
+        "false_alarms_on_exit": 0
+      },
+      "rule_true_next_state": {
+        "n": 6665,
+        "n_true_caught": 100,
+        "n_predicted_caught": 100,
+        "tp": 100,
+        "fn": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "false_alarms_total": 0,
+        "false_alarms_on_continue": 0,
+        "false_alarms_on_exit": 0
+      }
+    },
+    "level_2": {
+      "v1": {
+        "n": 7334,
+        "n_true_caught": 100,
+        "n_predicted_caught": 83,
+        "tp": 51,
+        "fn": 49,
+        "recall": 0.51,
+        "precision": 0.6144578313253012,
+        "false_alarms_total": 32,
+        "false_alarms_on_continue": 32,
+        "false_alarms_on_exit": 0
+      },
+      "v2": {
+        "n": 7334,
+        "n_true_caught": 100,
+        "n_predicted_caught": 115,
+        "tp": 58,
+        "fn": 42,
+        "recall": 0.58,
+        "precision": 0.5043478260869565,
+        "false_alarms_total": 57,
+        "false_alarms_on_continue": 57,
+        "false_alarms_on_exit": 0
+      },
+      "rule": {
+        "n": 7334,
+        "n_true_caught": 100,
+        "n_predicted_caught": 69,
+        "tp": 62,
+        "fn": 38,
+        "recall": 0.62,
+        "precision": 0.8985507246376812,
+        "false_alarms_total": 7,
+        "false_alarms_on_continue": 7,
+        "false_alarms_on_exit": 0
+      },
+      "v2_or_rule": {
+        "n": 7334,
+        "n_true_caught": 100,
+        "n_predicted_caught": 146,
+        "tp": 82,
+        "fn": 18,
+        "recall": 0.82,
+        "precision": 0.5616438356164384,
+        "false_alarms_total": 64,
+        "false_alarms_on_continue": 64,
+        "false_alarms_on_exit": 0
+      },
+      "rule_true_next_state": {
+        "n": 7334,
+        "n_true_caught": 100,
+        "n_predicted_caught": 100,
+        "tp": 100,
+        "fn": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "false_alarms_total": 0,
+        "false_alarms_on_continue": 0,
+        "false_alarms_on_exit": 0
+      }
+    },
+    "critical": {
+      "v1": {
+        "n": 3587,
+        "n_true_caught": 272,
+        "n_predicted_caught": 216,
+        "tp": 162,
+        "fn": 110,
+        "recall": 0.5955882352941176,
+        "precision": 0.75,
+        "false_alarms_total": 54,
+        "false_alarms_on_continue": 54,
+        "false_alarms_on_exit": 0
+      },
+      "v2": {
+        "n": 3587,
+        "n_true_caught": 272,
+        "n_predicted_caught": 393,
+        "tp": 206,
+        "fn": 66,
+        "recall": 0.7573529411764706,
+        "precision": 0.5241730279898219,
+        "false_alarms_total": 187,
+        "false_alarms_on_continue": 187,
+        "false_alarms_on_exit": 0
+      },
+      "rule": {
+        "n": 3587,
+        "n_true_caught": 272,
+        "n_predicted_caught": 202,
+        "tp": 190,
+        "fn": 82,
+        "recall": 0.6985294117647058,
+        "precision": 0.9405940594059405,
+        "false_alarms_total": 12,
+        "false_alarms_on_continue": 12,
+        "false_alarms_on_exit": 0
+      },
+      "v2_or_rule": {
+        "n": 3587,
+        "n_true_caught": 272,
+        "n_predicted_caught": 442,
+        "tp": 245,
+        "fn": 27,
+        "recall": 0.9007352941176471,
+        "precision": 0.5542986425339367,
+        "false_alarms_total": 197,
+        "false_alarms_on_continue": 197,
+        "false_alarms_on_exit": 0
+      },
+      "rule_true_next_state": {
+        "n": 3587,
+        "n_true_caught": 272,
+        "n_predicted_caught": 272,
+        "tp": 272,
+        "fn": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "false_alarms_total": 0,
+        "false_alarms_on_continue": 0,
+        "false_alarms_on_exit": 0
+      }
+    },
+    "non_critical": {
+      "v1": {
+        "n": 26643,
+        "n_true_caught": 0,
+        "n_predicted_caught": 6,
+        "tp": 0,
+        "fn": 0,
+        "recall": null,
+        "precision": 0.0,
+        "false_alarms_total": 6,
+        "false_alarms_on_continue": 6,
+        "false_alarms_on_exit": 0
+      },
+      "v2": {
+        "n": 26643,
+        "n_true_caught": 0,
+        "n_predicted_caught": 31,
+        "tp": 0,
+        "fn": 0,
+        "recall": null,
+        "precision": 0.0,
+        "false_alarms_total": 31,
+        "false_alarms_on_continue": 31,
+        "false_alarms_on_exit": 0
+      },
+      "rule": {
+        "n": 26643,
+        "n_true_caught": 0,
+        "n_predicted_caught": 0,
+        "tp": 0,
+        "fn": 0,
+        "recall": null,
+        "precision": null,
+        "false_alarms_total": 0,
+        "false_alarms_on_continue": 0,
+        "false_alarms_on_exit": 0
+      },
+      "v2_or_rule": {
+        "n": 26643,
+        "n_true_caught": 0,
+        "n_predicted_caught": 31,
+        "tp": 0,
+        "fn": 0,
+        "recall": null,
+        "precision": 0.0,
+        "false_alarms_total": 31,
+        "false_alarms_on_continue": 31,
+        "false_alarms_on_exit": 0
+      },
+      "rule_true_next_state": {
+        "n": 26643,
+        "n_true_caught": 0,
+        "n_predicted_caught": 0,
+        "tp": 0,
+        "fn": 0,
+        "recall": null,
+        "precision": null,
+        "false_alarms_total": 0,
+        "false_alarms_on_continue": 0,
+        "false_alarms_on_exit": 0
+      }
+    }
+  },
+  "not_measured": [
+    "variation between training seeds (one seed per model)",
+    "behaviour on imagined multi-step rollouts (only one-step real states)"
+  ]
+}

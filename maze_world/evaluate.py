@@ -36,6 +36,12 @@ def run_episode(agent, env, seed):
         _, _, terminated, truncated, info = env.step(action)
         done = terminated or truncated
 
+    # Optional hook (added for the planner experiments): lets an agent or a logging
+    # wrapper inspect the final state, e.g. which enemy type caught the player.
+    # Agents without an episode_end method are unaffected; results are unchanged.
+    if hasattr(agent, "episode_end"):
+        agent.episode_end(env, info)
+
     return {
         "outcome": info["outcome"],              # success | caught | timeout
         "reward": env.total_reward,

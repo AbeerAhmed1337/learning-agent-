@@ -1,0 +1,37 @@
+{
+  "variant": "uniform_ce_all",
+  "hyperparameters": {
+    "epochs": 10,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "hidden_size": 256,
+    "loss_type": "ce_all",
+    "sample_weights": "uniform"
+  },
+  "dataset": {
+    "file": "transitions_uniform.pkl",
+    "train_transitions": 150445,
+    "train_seed_range": [
+      0,
+      1499
+    ],
+    "critical_fraction": 0.11800325700422082
+  },
+  "training": {
+    "final_train_loss": 1.432730934625371,
+    "epoch_losses": [
+      18.954329948972983,
+      7.991929832869772,
+      5.289819815592354,
+      4.199716132385012,
+      3.5264226897461963,
+      2.9127502110810353,
+      2.3888534687797467,
+      1.9978656445175855,
+      1.6732446997831831,
+      1.432730934625371
+    ],
+    "weights_file": "world_model_uniform_ce_all.pth"
+  },
+  "last_updated": "2026-11-18"
+}

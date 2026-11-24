@@ -1,0 +1,129 @@
+{
+  "variant": "reward_done_v2_holdout0",
+  "hyperparameters": {
+    "architecture": "920 -> 128 -> 128 -> [termination head 3, reward head 7]",
+    "epochs": 30,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "hidden_size": 128,
+    "torch_seed": 0,
+    "sample_weights": {
+      "rule": "w_c = min(20, n_max / n_c), counted on the REDUCED training data; reward counts exclude timeout rows",
+      "termination": {
+        "continue": {
+          "count": 71562,
+          "weight": 1.0
+        },
+        "reached_exit": {
+          "count": 3,
+          "weight": 20.0
+        },
+        "caught": {
+          "count": 997,
+          "weight": 20.0
+        }
+      },
+      "reward": {
+        "-10.07": {
+          "count": 99,
+          "weight": 20.0
+        },
+        "-10.02": {
+          "count": 844,
+          "weight": 20.0
+        },
+        "-9.02": {
+          "count": 54,
+          "weight": 20.0
+        },
+        "-0.07": {
+          "count": 23908,
+          "weight": 1.9503095149993896
+        },
+        "-0.02": {
+          "count": 46628,
+          "weight": 1.0
+        },
+        "+0.98": {
+          "count": 1026,
+          "weight": 20.0
+        },
+        "+9.98": {
+          "count": 3,
+          "weight": 20.0
+        }
+      }
+    },
+    "reward_values": [
+      -10.07,
+      -10.02,
+      -9.02,
+      -0.07,
+      -0.02,
+      0.98,
+      9.98
+    ],
+    "termination_classes": [
+      "continue",
+      "reached_exit",
+      "caught"
+    ],
+    "same_settings_as": "reward_done_v2"
+  },
+  "dataset": {
+    "file": "transitions_uniform.pkl",
+    "train_levels": [
+      1,
+      2
+    ],
+    "holdout_level": 0,
+    "train_transitions": 72562,
+    "full_file_transitions": 150445,
+    "train_seed_range": [
+      500,
+      1499
+    ],
+    "critical_fraction": 0.16158595408064827,
+    "reward_rows_used": 72562,
+    "timeout_rows_excluded_from_reward": 0
+  },
+  "training": {
+    "final_train_loss": 0.06942293385163824,
+    "epoch_losses": [
+      2.748559772270076,
+      1.9347405076431061,
+      1.6826869901132597,
+      1.3479411850273009,
+      0.9029052396474608,
+      0.6925292258104131,
+      0.5781857673255281,
+      0.48654122790800447,
+      0.41485103747455077,
+      0.3504447958245699,
+      0.30097551624873375,
+      0.2687464145148429,
+      0.2146803974425141,
+      0.19989836168165642,
+      0.18378726441140758,
+      0.14573261763661585,
+      0.1613957607512181,
+      0.129601473988149,
+      0.12073902624449083,
+      0.10881294853197147,
+      0.0949061606251327,
+      0.11973170524776279,
+      0.09487963521722226,
+      0.06404174732288252,
+      0.08308958828509624,
+      0.07516301190620489,
+      0.07934132796073018,
+      0.10334066035358597,
+      0.056248238060246265,
+      0.06942293385163824
+    ],
+    "weights_file": "reward_done_v2_holdout0.pth",
+    "training_wall_clock_seconds": 44.524108499999784
+  },
+  "last_updated": "2026-11-23",
+  "training_total_script_seconds": 195.99551669999983
+}

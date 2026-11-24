@@ -1,0 +1,817 @@
+{
+  "variant": "reward_done_v2",
+  "hyperparameters": {
+    "architecture": "920 -> 128 -> 128 -> [termination head 3, reward head 7]",
+    "epochs": 30,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "hidden_size": 128,
+    "torch_seed": 0,
+    "sample_weights": {
+      "rule": "w_c = min(20, n_max / n_c), counted on the training data; reward counts exclude timeout rows",
+      "termination": {
+        "continue": {
+          "count": 149023,
+          "weight": 1.0
+        },
+        "reached_exit": {
+          "count": 56,
+          "weight": 20.0
+        },
+        "caught": {
+          "count": 1366,
+          "weight": 20.0
+        }
+      },
+      "reward": {
+        "-10.07": {
+          "count": 105,
+          "weight": 20.0
+        },
+        "-10.02": {
+          "count": 1207,
+          "weight": 20.0
+        },
+        "-9.02": {
+          "count": 54,
+          "weight": 20.0
+        },
+        "-0.07": {
+          "count": 40848,
+          "weight": 2.604313611984253
+        },
+        "-0.02": {
+          "count": 106381,
+          "weight": 1.0
+        },
+        "+0.98": {
+          "count": 1716,
+          "weight": 20.0
+        },
+        "+9.98": {
+          "count": 56,
+          "weight": 20.0
+        }
+      }
+    },
+    "loss": "cross-entropy(termination) + cross-entropy(reward), mean over batch; reward term is 0 for truncated (timeout) rows",
+    "reward_values": [
+      -10.07,
+      -10.02,
+      -9.02,
+      -0.07,
+      -0.02,
+      0.98,
+      9.98
+    ],
+    "termination_classes": [
+      "continue",
+      "reached_exit",
+      "caught"
+    ]
+  },
+  "dataset": {
+    "file": "transitions_uniform.pkl",
+    "train_transitions": 150445,
+    "train_seed_range": [
+      0,
+      1499
+    ],
+    "termination_label_counts": {
+      "continue": 149023,
+      "reached_exit": 56,
+      "caught": 1366
+    },
+    "reward_rows_used": 150367,
+    "timeout_rows_excluded_from_reward": 78
+  },
+  "training": {
+    "final_train_loss": 0.05665013983233104,
+    "epoch_losses": [
+      2.220620382482269,
+      1.3335510312482783,
+      0.6828467550847113,
+      0.49348663127534453,
+      0.3907173664038407,
+      0.3304528942073963,
+      0.27401962903954064,
+      0.24475083584272633,
+      0.1992438268483115,
+      0.17534543191187363,
+      0.16450765845697476,
+      0.1471329724598693,
+      0.12273665902074905,
+      0.11432114125710509,
+      0.1139236500780716,
+      0.11548897485409108,
+      0.08344405799942695,
+      0.0982744414320579,
+      0.07273803383806275,
+      0.08710084902358782,
+      0.09235619482036411,
+      0.07172091939854616,
+      0.05401204758861029,
+      0.08683148761981228,
+      0.06179140992046637,
+      0.055046966780666576,
+      0.05366386095412711,
+      0.06936022691687918,
+      0.05960179135008239,
+      0.05665013983233104
+    ],
+    "weights_file": "reward_done_v2.pth"
+  },
+  "last_updated": "2026-11-19",
+  "evaluation": {
+    "variant": "reward_done_v2",
+    "date": "2026-11-19",
+    "eval_file": "transitions_eval.pkl",
+    "eval_seed_range": [
+      10000,
+      10299
+    ],
+    "eval_transitions": 30230,
+    "definitions": "see the module docstring of learning/evaluate_reward_model.py",
+    "baseline": {
+      "termination": "always continue",
+      "reward": "always -0.02 (most common in training data)"
+    },
+    "termination": {
+      "overall": {
+        "model": {
+          "n": 30230,
+          "accuracy": 0.9905722791928547,
+          "confusion_rows_true_cols_pred": [
+            [
+              29727,
+              0,
+              218
+            ],
+            [
+              1,
+              12,
+              0
+            ],
+            [
+              66,
+              0,
+              206
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 13,
+            "n_predicted": 12,
+            "tp": 12,
+            "fn": 1,
+            "fp": 0,
+            "recall": 0.9230769230769231,
+            "precision": 1.0
+          },
+          "caught": {
+            "n_true": 272,
+            "n_predicted": 424,
+            "tp": 206,
+            "fn": 66,
+            "fp": 218,
+            "recall": 0.7573529411764706,
+            "precision": 0.4858490566037736
+          }
+        },
+        "baseline_always_continue": {
+          "n": 30230,
+          "accuracy": 0.9905722791928547,
+          "confusion_rows_true_cols_pred": [
+            [
+              29945,
+              0,
+              0
+            ],
+            [
+              13,
+              0,
+              0
+            ],
+            [
+              272,
+              0,
+              0
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 13,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 13,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 272,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 272,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null
+          }
+        }
+      },
+      "level_0": {
+        "model": {
+          "n": 16231,
+          "accuracy": 0.9962417595958352,
+          "confusion_rows_true_cols_pred": [
+            [
+              16094,
+              0,
+              52
+            ],
+            [
+              1,
+              12,
+              0
+            ],
+            [
+              8,
+              0,
+              64
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 13,
+            "n_predicted": 12,
+            "tp": 12,
+            "fn": 1,
+            "fp": 0,
+            "recall": 0.9230769230769231,
+            "precision": 1.0
+          },
+          "caught": {
+            "n_true": 72,
+            "n_predicted": 116,
+            "tp": 64,
+            "fn": 8,
+            "fp": 52,
+            "recall": 0.8888888888888888,
+            "precision": 0.5517241379310345
+          }
+        },
+        "baseline_always_continue": {
+          "n": 16231,
+          "accuracy": 0.9947631076335408,
+          "confusion_rows_true_cols_pred": [
+            [
+              16146,
+              0,
+              0
+            ],
+            [
+              13,
+              0,
+              0
+            ],
+            [
+              72,
+              0,
+              0
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 13,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 13,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 72,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 72,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null
+          }
+        }
+      },
+      "level_1": {
+        "model": {
+          "n": 6665,
+          "accuracy": 0.981245311327832,
+          "confusion_rows_true_cols_pred": [
+            [
+              6456,
+              0,
+              109
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              16,
+              0,
+              84
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 0,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 100,
+            "n_predicted": 193,
+            "tp": 84,
+            "fn": 16,
+            "fp": 109,
+            "recall": 0.84,
+            "precision": 0.43523316062176165
+          }
+        },
+        "baseline_always_continue": {
+          "n": 6665,
+          "accuracy": 0.9849962490622656,
+          "confusion_rows_true_cols_pred": [
+            [
+              6565,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              100,
+              0,
+              0
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 0,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 100,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 100,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null
+          }
+        }
+      },
+      "level_2": {
+        "model": {
+          "n": 7334,
+          "accuracy": 0.9865012271611672,
+          "confusion_rows_true_cols_pred": [
+            [
+              7177,
+              0,
+              57
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              42,
+              0,
+              58
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 0,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 100,
+            "n_predicted": 115,
+            "tp": 58,
+            "fn": 42,
+            "fp": 57,
+            "recall": 0.58,
+            "precision": 0.5043478260869565
+          }
+        },
+        "baseline_always_continue": {
+          "n": 7334,
+          "accuracy": 0.9863648759203709,
+          "confusion_rows_true_cols_pred": [
+            [
+              7234,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              100,
+              0,
+              0
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 0,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 100,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 100,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null
+          }
+        }
+      },
+      "critical": {
+        "model": {
+          "n": 3587,
+          "accuracy": 0.9294675216057987,
+          "confusion_rows_true_cols_pred": [
+            [
+              3128,
+              0,
+              187
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              66,
+              0,
+              206
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 0,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 272,
+            "n_predicted": 393,
+            "tp": 206,
+            "fn": 66,
+            "fp": 187,
+            "recall": 0.7573529411764706,
+            "precision": 0.5241730279898219
+          }
+        },
+        "baseline_always_continue": {
+          "n": 3587,
+          "accuracy": 0.9241706161137441,
+          "confusion_rows_true_cols_pred": [
+            [
+              3315,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              272,
+              0,
+              0
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 0,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 272,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 272,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null
+          }
+        }
+      },
+      "non_critical": {
+        "model": {
+          "n": 26643,
+          "accuracy": 0.9987989340539729,
+          "confusion_rows_true_cols_pred": [
+            [
+              26599,
+              0,
+              31
+            ],
+            [
+              1,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 13,
+            "n_predicted": 12,
+            "tp": 12,
+            "fn": 1,
+            "fp": 0,
+            "recall": 0.9230769230769231,
+            "precision": 1.0
+          },
+          "caught": {
+            "n_true": 0,
+            "n_predicted": 31,
+            "tp": 0,
+            "fn": 0,
+            "fp": 31,
+            "recall": null,
+            "precision": 0.0
+          }
+        },
+        "baseline_always_continue": {
+          "n": 26643,
+          "accuracy": 0.9995120669594265,
+          "confusion_rows_true_cols_pred": [
+            [
+              26630,
+              0,
+              0
+            ],
+            [
+              13,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "reached_exit": {
+            "n_true": 13,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 13,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null
+          },
+          "caught": {
+            "n_true": 0,
+            "n_predicted": 0,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null
+          }
+        }
+      }
+    },
+    "reward": {
+      "overall": {
+        "model": {
+          "n": 30215,
+          "accuracy": 0.9880191683769226,
+          "mae": 0.09408902376890182
+        },
+        "baseline": {
+          "n": 30215,
+          "accuracy": 0.7158033847808838,
+          "mae": 0.11861161887645721
+        }
+      },
+      "by_level": {
+        "level_0": {
+          "model": {
+            "n": 16216,
+            "accuracy": 0.9950665831565857,
+            "mae": 0.040170200169086456
+          },
+          "baseline": {
+            "n": 16216,
+            "accuracy": 0.7712752819061279,
+            "mae": 0.07150037586688995
+          }
+        },
+        "level_1": {
+          "model": {
+            "n": 6665,
+            "accuracy": 0.9797449111938477,
+            "mae": 0.18324081599712372
+          },
+          "baseline": {
+            "n": 6665,
+            "accuracy": 0.6544635891914368,
+            "mae": 0.17786946892738342
+          }
+        },
+        "level_2": {
+          "model": {
+            "n": 7334,
+            "accuracy": 0.9799563884735107,
+            "mae": 0.13228797912597656
+          },
+          "baseline": {
+            "n": 7334,
+            "accuracy": 0.6488955616950989,
+            "mae": 0.16892555356025696
+          }
+        }
+      },
+      "by_event_type": {
+        "caught": {
+          "model": {
+            "n": 238,
+            "accuracy": 0.7773109078407288,
+            "mae": 2.1892857551574707
+          },
+          "baseline": {
+            "n": 238,
+            "accuracy": 0.0,
+            "mae": 10.0
+          },
+          "true_value": -10.02,
+          "wrong_predictions_by_value": {
+            "-10.07": 1,
+            "-0.02": 51,
+            "+0.98": 1
+          }
+        },
+        "caught+coin": {
+          "model": {
+            "n": 12,
+            "accuracy": 0.6666666865348816,
+            "mae": 3.3333332538604736
+          },
+          "baseline": {
+            "n": 12,
+            "accuracy": 0.0,
+            "mae": 9.0
+          },
+          "true_value": -9.02,
+          "wrong_predictions_by_value": {
+            "+0.98": 4
+          }
+        },
+        "caught+wall_bump": {
+          "model": {
+            "n": 22,
+            "accuracy": 0.40909090638160706,
+            "mae": 5.909090995788574
+          },
+          "baseline": {
+            "n": 22,
+            "accuracy": 0.0,
+            "mae": 10.050000190734863
+          },
+          "true_value": -10.07,
+          "wrong_predictions_by_value": {
+            "-0.07": 13
+          }
+        },
+        "coin": {
+          "model": {
+            "n": 347,
+            "accuracy": 0.939481258392334,
+            "mae": 0.11902017146348953
+          },
+          "baseline": {
+            "n": 347,
+            "accuracy": 0.0,
+            "mae": 1.0
+          },
+          "true_value": 0.98,
+          "wrong_predictions_by_value": {
+            "-10.02": 2,
+            "-0.07": 6,
+            "-0.02": 13
+          }
+        },
+        "exit": {
+          "model": {
+            "n": 13,
+            "accuracy": 0.7692307829856873,
+            "mae": 2.319230556488037
+          },
+          "baseline": {
+            "n": 13,
+            "accuracy": 0.0,
+            "mae": 10.0
+          },
+          "true_value": 9.98,
+          "wrong_predictions_by_value": {
+            "-0.07": 3
+          }
+        },
+        "plain_step": {
+          "model": {
+            "n": 21628,
+            "accuracy": 0.9885796308517456,
+            "mae": 0.08648048341274261
+          },
+          "baseline": {
+            "n": 21628,
+            "accuracy": 1.0,
+            "mae": 0.0
+          },
+          "true_value": -0.02,
+          "wrong_predictions_by_value": {
+            "-10.07": 3,
+            "-10.02": 180,
+            "-0.07": 25,
+            "+0.98": 39
+          }
+        },
+        "wall_bump": {
+          "model": {
+            "n": 7955,
+            "accuracy": 0.9973601698875427,
+            "mae": 0.026398491114377975
+          },
+          "baseline": {
+            "n": 7955,
+            "accuracy": 0.0,
+            "mae": 0.05000000819563866
+          },
+          "true_value": -0.07,
+          "wrong_predictions_by_value": {
+            "-10.07": 21
+          }
+        }
+      },
+      "timeout_transitions_excluded": {
+        "count": 15,
+        "groups": {
+          "timeout": 12,
+          "timeout+wall_bump": 3
+        },
+        "note": "reward -5.0 (+ step/bump/coin) depends on the step counter, which is not in X"
+      }
+    },
+    "head_agreement": {
+      "rows": 30215,
+      "disagreements": 29,
+      "note": "reward head value >5 means exit, < -8 means caught; compared with the termination head on non-timeout rows"
+    },
+    "timeout_rows_in_termination_head": {
+      "count": 15,
+      "predicted_as_continue": 15,
+      "note": "terminated=False, so label is continue; the model cannot know a timeout is coming"
+    },
+    "not_measured": [
+      "variation between training seeds (one seed)",
+      "behaviour on imagined (world-model) states instead of real states"
+    ]
+  }
+}

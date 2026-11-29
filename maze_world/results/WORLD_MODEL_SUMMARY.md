@@ -50,6 +50,11 @@ Figures are in `results/figures/` (see `results/figures/FIGURES.md`).
   99.70%, but the chaser falls to 85.22%. (source: `multistep_error.json`)
 - A depth-1 planner with the true dynamics wins 100% of its games on every level. With the uniform
   world model it wins 91%, 20% and 12% on Levels 1, 2 and 3. (source: `planner_depth1.json`)
+- A separate validation-selected guard penalty (beta = 0.25) raises the TEMPO-model planner from
+  126/300 to 212/300 successes on the held-out planner seeds. This is a planner-scoring change, not
+  an improvement to world-model prediction; at that same beta the TEMPO planner is not significantly
+  better than the uniform-model planner. (section 6; sources: `planner_beta_tempo_vdiff_search.json`,
+  `planner_depth1_tempo_beta.json`)
 - Critical weighting gave no clear improvement over uniform weights. (section 7)
 - Leaving a level out of training lowers accuracy sharply, most of all when the level has a new wall
   layout. (section 8)
@@ -355,9 +360,28 @@ differ; exact sign test on success, source `planner_depth1.json` and
 - The partner's earlier Experiment 3 sweep of planning horizons chose horizon 1 (source:
   `learning/results/exp3_true_planner.json`); the A* baseline is in `learning/results/astar_baseline.json`.
 
+**Follow-up: validation-selected guard penalty** (separate from the frozen beta = 0 results above;
+sources `planner_beta_tempo_vdiff_search.json` and `planner_depth1_tempo_beta.json`). Holding
+alpha = 0.05, beta = 0.25 was selected on validation seeds 5,000-5,029: it tied beta = 0.5 at
+67/90 successes and mean return, and the tuner chose the smaller beta. On the untouched held-out
+seeds 10,000-10,099, the TEMPO-model planner's success increased from 126/300 (42.0%) at beta = 0
+to 212/300 (70.7%) at beta = 0.25. Paired by seed, beta = 0.25 won 99 episodes that beta = 0 lost,
+while beta = 0 won 13 that beta = 0.25 lost (sign-test p = 1.50e-17). Per-level TEMPO successes
+were 91 / 21 / 14 at beta = 0 and 100 / 68 / 44 at beta = 0.25.
+
+The held-out comparison applied beta = 0.25 to every planner: true dynamics 244/300 (81.3%),
+uniform world model 203/300 (67.7%), critical-x3 model 192/300 (64.0%), and TEMPO value-difference
+model 212/300 (70.7%). TEMPO versus uniform was not significant on paired success (24 wins only
+for uniform versus 33 only for TEMPO, p = 0.289); the model-specific improvement over uniform is
+therefore not established. The true-dynamics planner timed out in 37/300 games (12.3%) at beta =
+0.25; those timeouts averaged 91 back-and-forth moves and 102 waits, consistent with dithering.
+Do not treat its 81.3% as its beta-zero baseline. This result is evidence for tuning planner
+scoring on the TEMPO model, not higher model accuracy or a general true-dynamics result. It uses
+one training seed per model.
+
 ---
 
-## 7. TEMPO-inspired critical weighting
+## 7. TEMPO-inspired weighting experiments
 
 **Implemented.** A fixed multiplicative loss weight of 3 on every transition flagged "critical" by the
 hand-written rule in section 2 (17,753 of 150,445 training records, 11.8%); all other records have
@@ -366,10 +390,15 @@ the weights, so the mean weight is 1.236 and the overall loss is larger (source:
 `critical3_ce_all_e30_guard_channels.json`, `critical3_ce_all_e30.json`). Everything else equals
 `uniform_ce_all_e30`.
 
-**Not implemented.** A weight derived from a learned value difference between states, which is the
-TEMPO value-disparity idea. The weight here is a hand-chosen constant on a hand-written definition of
-"critical". (I did not re-read the TEMPO paper while writing this file, so this section does not
-describe the paper beyond that.)
+**Value-difference variant.** `tempo_vdiff_ce_all_e30` weights each training transition by the
+absolute difference between the Q-value of its true next state and the Q-value of the next state
+predicted by the reference world model. Q-value is the maximum action value in the saved, per-level
+tabular Q agent. Differences are scaled by their 95th percentile among positive values and mapped
+to weights in [0.75, 1.25]; unseen Q-table states are assigned value zero. The reference model is
+`uniform_ce_all_e30`; only training transitions are used to calculate weights. This is a fixed
+TEMPO-inspired value-difference weighting, not TEMPO's learned meta-weighter or bi-level
+optimization. The reference Q tables lacked the true next state for 16,204 of 150,445 transitions;
+33,135 of 187,307 imagined-state assignments also lacked a table entry.
 
 **Result** (held-out, critical transitions, accuracy %; source:
 `uniform_ce_all_e30_guard_channels.json`, `critical3_ce_all_e30_guard_channels.json`):
@@ -389,6 +418,71 @@ section 6). Multi-step accuracy differs by under 0.4 points for the player at k 
 
 **Conclusion.** With one seed per model, critical weighting made no clear difference; the small
 gains on critical transitions are within what a different training seed could change (not measured).
+
+**Value-difference result** (same held-out episodes and planner seeds; source:
+`tempo_vdiff_ce_all_e30.json`, `tempo_vdiff_ce_all_e30_guard_channels.json`,
+`planner_depth1_tempo_vdiff.json`, `multistep_error_tempo_vdiff.json`):
+
+| Metric | Uniform | Critical x3 | Value difference |
+|---|---:|---:|---:|
+| Critical player accuracy | 99.19 | 99.44 | 99.25 |
+| Critical patrol accuracy | 98.72 | 98.75 | 98.86 |
+| Critical patrol-target accuracy | 99.55 | 99.55 | 99.55 |
+| Critical chaser accuracy | 82.95 | 83.36 | 82.87 |
+| Critical chaser-target-cell accuracy | 52.72 | 55.57 | 51.30 |
+| Planner successes, all levels (of 300) | 123 | 127 | 126 |
+
+The value-difference model's planner success by level was 91 / 21 / 14 of 100 games, versus
+91 / 20 / 12 for uniform and 91 / 22 / 14 for critical x3. Paired success tests found 2 games
+won only by uniform versus 5 only by value difference (p = 0.453), and 13 won only by critical
+x3 versus 12 only by value difference (p = 1.0). These are not measurable gains. The model
+slightly improved critical patrol accuracy but did not improve critical chaser accuracy or
+chaser-target-cell accuracy. At k = 10, player / patrol / chaser accuracy was 98.22 / 99.67 /
+85.34%, compared with 98.30 / 99.70 / 85.22% for uniform. The weighted model took 117.1 seconds
+to train; it has one training seed.
+
+---
+
+## 7B. Chaser-focused training data experiment
+
+**Method.** A separate collector generated 112,691 targeted transitions on Levels 2 and 3 and
+combined them with the existing 150,445-transition uniform dataset, for 263,136 mixed transitions
+(source: `transitions_chaser_mix.pkl`, `learning/collect_chaser_data.py`). Episodes were split across
+approach, flee, wait, orbit and phase-mix policies. Records include targeted-mode and chaser-situation
+labels for diagnosis. The model is `uniform_chaser_mix_ce_all_e30`, a 30-epoch `ce_all` MLP with the
+same 920 -> 256 -> 256 -> 700 interface and torch seed 0.
+
+**One-step result.** Against the unchanged held-out seed range 10,000-10,299:
+
+| Metric | Uniform | Chaser-mixed |
+|---|---:|---:|
+| Chaser exact-set, all | 95.11% | 97.01% |
+| Chaser exact-set, critical | 82.95% | 88.23% |
+| Chaser exact-set, non-critical | 97.66% | 98.84% |
+| Chaser target-cell accuracy | 50.47% | 52.85% |
+| Chaser target presence recall | 100.00% | 99.86% |
+| Chaser target presence specificity | 0.17% | 62.21% |
+| Chaser target balanced accuracy | 50.08% | 81.03% |
+
+Sources: `uniform_ce_all_e30_guard_channels.json`,
+`uniform_chaser_mix_ce_all_e30_guard_channels.json`.
+
+**Multi-step result.** The mixed model improved chaser accuracy slightly at k = 1 (95.20% to
+97.12%) and k = 5 (87.77% to 88.57%), but was slightly worse at k = 10 (85.53% to 85.31%) on the
+overall result. Player accuracy improved from 99.86% to 99.88% at k = 1 and 98.34% to 98.76% at
+k = 10. Source: `results/multistep_error_chaser_mix.json`.
+
+**Planner result.** The mixed model did not improve planning. It scored 102/300 successes with the
+rule detector and 105/300 with v2-OR-rule, versus 123/300 and 114/300 for the uniform model. Per-level
+rule successes were 91 / 2 / 10 for the mixed model versus 91 / 20 / 12 for uniform. Paired rule
+comparisons found 28 uniform-only successes versus 8 mixed-only successes (p = 0.001); v2-OR-rule
+found 15 versus 5 (p = 0.041). Source: `planner_depth1_chaser_mix_paired.json`.
+
+**Conclusion.** Targeted data substantially reduced the chaser target-presence error and improved
+critical chaser position accuracy, but the gains did not transfer to depth-1 planner success. The
+results are not evidence that collecting more chaser transitions is harmful in general: they show
+that this first broad mixture is not sufficient and may introduce distribution or prediction
+confidence changes. One model seed was used, and no overtraining checkpoint was tested.
 
 ---
 
@@ -542,11 +636,14 @@ At the end of an episode a banner shows success, "caught by a patrol/chaser" or 
 ## 12. Not done, and options to try
 
 - **Cautious planner.** No planner uses the guard-proximity term (beta = 0, section 6). A planner that
-  is deliberately careful about predicted guards, or that uses the detector's alarms differently, was
-  not built or tested.
+- **Further cautious-planner validation.** Beta = 0.25 was tested and improved held-out TEMPO planner
+  success, but the improvement over the uniform model was not significant and the shared beta caused
+  timeouts for the true-dynamics planner (section 6). Additional model seeds and validation of the
+  guard penalty on other models/setups remain undone.
 - **CNN world model.** `learning/cnn_world_model.py` exists, but there is no result file for it in
   `results/`, so it was not trained and evaluated as part of this work.
-- **TEMPO value-disparity weighting.** Not implemented; only a fixed critical weight was tried (section 7).
+- **TEMPO's learned meta-weighter and bi-level optimization.** Not implemented. The fixed
+  Q-value-difference experiment (section 7) did not measurably improve planner success.
 - **More training seeds.** All results use one seed per model, so differences of a few points or a few
   games cannot be separated from seed noise.
 - **Weighted holdout run.** The generalization folds were run only with uniform weights.
@@ -574,11 +671,18 @@ At the end of an episode a banner shows success, "caught by a patrol/chaser" or 
 | `uniform_ce_guard_channels.json`, `uniform_ce_all_guard_channels.json` | held-out evaluation of the `ce` and 10-epoch `ce_all` models |
 | `uniform_ce_all_e30.json`, `uniform_ce_all_e30_guard_channels.json` | final uniform world model: training record and held-out evaluation |
 | `critical3_ce_all_e30.json`, `critical3_ce_all_e30_guard_channels.json` | critical-weighted model: same |
+| `tempo_vdiff_ce_all_e30.json`, `tempo_vdiff_ce_all_e30_guard_channels.json` | fixed Q-value-difference-weighted model: training record and held-out evaluation |
 | `reward_done_v1.json`, `reward_done_v2.json` | reward/termination models: training and held-out evaluation |
 | `reward_done_v2_comparison.json` | the four "caught" detectors |
-| `multistep_error.json` (and `.png`) | accuracy for k = 1..10 |
+| `multistep_error.json` (and `.png`) | accuracy for k = 1..10 for the original two world models |
+| `multistep_error_tempo_vdiff.json` (and `.png`) | multi-step accuracy including the value-difference model |
 | `planner_alpha_beta_search.json` | choice of alpha and beta |
 | `planner_depth1.json`, `planner_depth1_qlearning_all_levels.json` | planner results, per-episode records, paired tests |
+| `planner_depth1_tempo_vdiff.json` | paired planner comparison including the value-difference model |
+| `planner_depth1_chaser_mix_paired.json` | chaser-mixed held-out planner comparison and paired uniform/mixed tests |
+| `uniform_chaser_mix_ce_all_e30.json`, `uniform_chaser_mix_ce_all_e30_guard_channels.json` | chaser-mixed training record and held-out prediction evaluation |
+| `multistep_error_chaser_mix.json` (and `.png`) | 10-step accuracy including the chaser-mixed model |
+| `planner_beta_tempo_vdiff_search.json`, `planner_depth1_tempo_beta.json` | validation beta selection and held-out beta comparison |
 | `generalization_holdout2.json`, `generalization_holdout0.json` (and `.png`) | leave-one-level-out folds |
 | `uniform_ce_all_e30_holdout{2,0}.json`, `reward_done_v2_holdout{2,0}.json` | training records of the fold models |
 | `figures/` | report figures |
@@ -588,6 +692,7 @@ At the end of an episode a banner shows success, "caught by a patrol/chaser" or 
 
 **Weights in `maze_world/`.** `world_model_uniform.pth` (the `ce` run), `world_model_uniform_ce_all.pth`
 (10 epochs), `world_model_uniform_ce_all_e30.pth`, `world_model_critical3_ce_all_e30.pth`,
+`world_model_tempo_vdiff_ce_all_e30.pth`,
 `reward_done_v1.pth`, `reward_done_v2.pth`, `world_model_uniform_ce_all_e30_holdout{2,0}.pth`,
 `reward_done_v2_holdout{2,0}.pth`. There is no saved model for the flat-MSE run.
 
@@ -597,14 +702,14 @@ At the end of an episode a banner shows success, "caught by a patrol/chaser" or 
 
 | Purpose | Module and options |
 |---|---|
-| world model | `learning.world_model --variant NAME --loss ce_all --epochs 30 [--critical-weight 3]` |
+| world model | `learning.world_model --variant NAME --loss ce_all --epochs 30 [--critical-weight 3] [--tempo-value-weighting]` |
 | evaluate a world model | `learning.evaluate_world_model --variant NAME --guard-channels` |
 | reward model | `learning.reward_model --variant NAME [--class-weights]`; evaluate with `learning.evaluate_reward_model` |
 | caught detectors | `learning.compare_caught_detectors` |
-| multi-step error | `learning.multistep_error` |
+| multi-step error | `learning.multistep_error` (the TEMPO run used `--out-prefix results/multistep_error_tempo_vdiff`) |
 | planner | `learning.tune_planner`, then `learning.run_planner_depth1` (`--q-all-levels` for Q-learning) |
 | generalization | `learning.train_holdout --holdout-level L`, then `learning.generalization_holdout --holdout-level L` |
-| figures | `learning.make_figures` |
+| figures | `learning.make_figures`; TEMPO comparison only: `learning.make_figures --tempo-only` |
 | viewer | `learning.watch_agent` (section 11) |
 
 Source code: `env_utils.py`, `environment.py`, `learning/world_model.py`, `learning/reward_model.py`,

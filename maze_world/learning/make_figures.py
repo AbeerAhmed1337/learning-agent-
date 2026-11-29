@@ -9,7 +9,8 @@ lists each figure with its source JSON.
 Colours (one per agent, the same in every figure):
     random grey, A* orange, Q-learning green, true-dynamics planner dark blue,
     uniform world-model planner / model sky blue, critical-weighted world model vermilion,
-    held-out (generalization) world model reddish purple.
+    TEMPO value-difference model muted purple, beta-zero TEMPO planner grey, and held-out
+    (generalization) world model reddish purple.
 No-change-baseline lines or legends are deliberately not drawn.
 """
 
@@ -29,11 +30,13 @@ FIGURES = RESULTS / "figures"
 
 COLORS = {
     "random": "#999999",
+    "TEMPO beta = 0": "#999999",
     "A*": "#E69F00",
     "Q-learning": "#009E73",
     "True dynamics": "#0072B2",
     "Uniform world model": "#56B4E9",
     "Weighted world model": "#D55E00",
+    "TEMPO value-difference model": "#7A68A6",
     "Held-out world model": "#CC79A7",
 }
 OUTCOME_COLORS = {"won": "#4DAF4A", "lost to a patrol": "#FF7F00", "lost to a chaser": "#E41A1C",
@@ -257,6 +260,129 @@ def fig_weighting(force):
           "planner_depth1.json"], force)
 
 
+def fig_tempo_value_comparison(force):
+    uniform = load("uniform_ce_all_e30_guard_channels.json")["results"]
+    tempo = load("tempo_vdiff_ce_all_e30_guard_channels.json")["results"]
+    planner = load("planner_depth1_tempo_vdiff.json")["results"]
+    reference_planner = load("planner_depth1.json")["results"]["uniform_wm+rule"]
+    channels = [("player", "Player"), ("patrol", "Patrol"),
+                ("patrol_target", "Patrol\ntarget"), ("chaser", "Chaser")]
+
+    fig, axes = plt.subplots(1, 2, figsize=WIDE, gridspec_kw={"width_ratios": [1.25, 1]})
+    series = {
+        "Uniform world model": [
+            uniform[name]["overall"]["critical"]["model_accuracy"] * 100
+            for name, _ in channels
+        ],
+        "TEMPO value-difference model": [
+            tempo[name]["overall"]["critical"]["model_accuracy"] * 100
+            for name, _ in channels
+        ],
+    }
+    grouped_bars(axes[0], [label for _, label in channels], series, COLORS,
+                 fmt="{:.1f}", width=0.8, label_size=14)
+    axes[0].set_ylim(0, 105)
+    axes[0].set_ylabel("Exact-match accuracy (%)")
+    axes[0].set_title("One-step accuracy on critical transitions")
+    axes[0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.16),
+                   ncol=1, frameon=False)
+
+    planner_series = {
+        "Uniform world model": [
+            reference_planner["by_level"][str(level)]["success_rate"] * 100
+            for level in range(3)
+        ],
+        "TEMPO value-difference model": [
+            planner["tempo_wm+rule"]["by_level"][str(level)]["success_rate"] * 100
+            for level in range(3)
+        ],
+    }
+    grouped_bars(axes[1], ["Level 1", "Level 2", "Level 3"],
+                 planner_series, COLORS, fmt="{:.0f}", width=0.8)
+    axes[1].set_ylim(0, 112)
+    axes[1].set_ylabel("Success rate (% of 100 games)")
+    axes[1].set_title("Planner success (rule detector)")
+    fig.suptitle("Uniform vs TEMPO-inspired value-difference weighting")
+    fig.tight_layout()
+    save(fig, "tempo_value_comparison.png",
+         ["uniform_ce_all_e30_guard_channels.json",
+          "tempo_vdiff_ce_all_e30_guard_channels.json",
+          "planner_depth1.json", "planner_depth1_tempo_vdiff.json"], force)
+
+
+def fig_tempo_beta_comparison(force):
+    report = load("planner_depth1_tempo_beta.json")
+    results = report["results"]
+    beta_zero = results["tempo_wm+rule_beta0"]
+    tempo = results["tempo_wm+rule"]
+    colors = {"beta = 0": COLORS["TEMPO beta = 0"],
+              "beta = 0.25": COLORS["TEMPO value-difference model"]}
+
+    fig, axes = plt.subplots(1, 2, figsize=WIDE, gridspec_kw={"width_ratios": [1.1, 1]})
+    series = {
+        "beta = 0": [beta_zero["by_level"][str(level)]["success_rate"] * 100
+                     for level in range(3)],
+        "beta = 0.25": [tempo["by_level"][str(level)]["success_rate"] * 100
+                        for level in range(3)],
+    }
+    grouped_bars(axes[0], ["Level 1", "Level 2", "Level 3"], series, colors,
+                 fmt="{:.0f}", width=0.8)
+    axes[0].set_ylim(0, 112)
+    axes[0].set_ylabel("Success rate (% of 100 games)")
+    axes[0].set_title("TEMPO planner, beta comparison")
+    axes[0].legend(frameon=False)
+
+    comparison = {
+        "True dynamics": results["true_dynamics"],
+        "Uniform world model": results["uniform_wm+rule"],
+        "Weighted world model": results["weighted_wm+rule"],
+        "TEMPO value-difference model": tempo,
+    }
+    values = {name: [result["overall"]["success_rate"] * 100]
+              for name, result in comparison.items()}
+    grouped_bars(axes[1], ["Held-out seeds\n10,000-10,099"], values, COLORS,
+                 fmt="{:.1f}", width=0.85)
+    axes[1].set_ylim(0, 112)
+    axes[1].set_ylabel("Success rate (% of 300 games)")
+    axes[1].set_title("All planners at beta = 0.25")
+    axes[1].legend(frameon=False, loc="upper right")
+    axes[1].text(
+        0.5, -0.18,
+        "Beta = 0.25 also caused 37 true-dynamics timeouts.",
+        transform=axes[1].transAxes, ha="center", va="top", fontsize=12,
+    )
+    fig.suptitle("Validation-selected guard penalty: held-out planner results")
+    fig.tight_layout()
+    save(fig, "tempo_beta_comparison.png",
+         ["planner_beta_tempo_vdiff_search.json", "planner_depth1_tempo_beta.json"], force)
+
+
+def append_tempo_figure_index(figure="tempo_value_comparison.png"):
+    path = FIGURES / "FIGURES.md"
+    if not path.exists():
+        raise FileNotFoundError(f"figure index not found: {path}")
+    text = path.read_text()
+    entries = {
+        "tempo_value_comparison.png": (
+            "Uniform vs TEMPO-inspired value-difference model: one-step accuracy on critical "
+            "transitions and planner success per level.",
+            ["uniform_ce_all_e30_guard_channels.json", "tempo_vdiff_ce_all_e30_guard_channels.json",
+             "planner_depth1.json", "planner_depth1_tempo_vdiff.json"],
+        ),
+        "tempo_beta_comparison.png": (
+            "TEMPO planner success at beta 0 vs beta 0.25 by level, plus all planners at beta 0.25.",
+            ["planner_beta_tempo_vdiff_search.json", "planner_depth1_tempo_beta.json"],
+        ),
+    }
+    if figure not in entries:
+        raise ValueError(f"unknown TEMPO figure {figure!r}")
+    description, sources = entries[figure]
+    entry = (f"- `{figure}`: {description} Source: " +
+             ", ".join(f"`{source}`" for source in sources) + ".")
+    if entry not in text:
+        path.write_text(text.rstrip() + "\n" + entry + "\n")
+
+
 def fig_generalization(force):
     folds = [("Held out: The Gauntlet (Level 3)\nsame wall layout as Level 2",
               load("generalization_holdout2.json"), 2),
@@ -303,6 +429,10 @@ def write_index():
                                  "v2 head, the collision rule and v2 OR rule.",
         "weighting_comparison.png": "Uniform vs critical-weighted world model: one-step accuracy on "
                                      "critical transitions and planner success per level.",
+        "tempo_value_comparison.png": "Uniform vs TEMPO-inspired value-difference model: one-step "
+                                      "accuracy on critical transitions and planner success per level.",
+        "tempo_beta_comparison.png": "TEMPO planner success at beta 0 vs beta 0.25 by level, plus "
+                                     "all planners at beta 0.25.",
         "generalization.png": "Held-out vs full world model for both folds (The Gauntlet and The "
                                "Courtyard left out): player and patrol accuracy and planner success.",
     }
@@ -313,9 +443,19 @@ def write_index():
     for name, what in lines.items():
         if name in SOURCES:
             text.append(f"- `{name}`: {what} Source: " + ", ".join(f"`{s}`" for s in SOURCES[name]) + ".")
+        elif name == "tempo_value_comparison.png" and (FIGURES / name).exists():
+            sources = ["uniform_ce_all_e30_guard_channels.json",
+                       "tempo_vdiff_ce_all_e30_guard_channels.json",
+                       "planner_depth1.json", "planner_depth1_tempo_vdiff.json"]
+            text.append(f"- `{name}`: {what} Source: " + ", ".join(f"`{s}`" for s in sources) + ".")
+        elif name == "tempo_beta_comparison.png" and (FIGURES / name).exists():
+            sources = ["planner_beta_tempo_vdiff_search.json", "planner_depth1_tempo_beta.json"]
+            text.append(f"- `{name}`: {what} Source: " + ", ".join(f"`{s}`" for s in sources) + ".")
     text += ["", "Colours are fixed per agent: random grey, A* orange, Q-learning green, "
                  "true-dynamics planner dark blue, uniform world model sky blue, critical-weighted "
-                 "world model vermilion, held-out world model reddish purple.", ""]
+                 "world model vermilion, beta-zero TEMPO planner grey, "
+                 "TEMPO value-difference model muted purple, "
+                 "held-out world model reddish purple.", ""]
     (FIGURES / "FIGURES.md").write_text("\n".join(text))
     print(f"saved {FIGURES / 'FIGURES.md'}")
 
@@ -323,7 +463,19 @@ def write_index():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true", help="overwrite existing PNGs")
+    parser.add_argument("--tempo-only", action="store_true",
+                        help="write only the new value-difference comparison figure")
+    parser.add_argument("--beta-only", action="store_true",
+                        help="write only the new beta-tuning comparison figure")
     args = parser.parse_args()
+    if args.tempo_only:
+        fig_tempo_value_comparison(args.force)
+        append_tempo_figure_index()
+        return
+    if args.beta_only:
+        fig_tempo_beta_comparison(args.force)
+        append_tempo_figure_index("tempo_beta_comparison.png")
+        return
     for fn in (fig_agents_success, fig_deaths, fig_one_step, fig_multistep, fig_detectors,
                fig_weighting, fig_generalization):
         fn(args.force)

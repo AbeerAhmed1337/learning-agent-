@@ -25,6 +25,10 @@ evaluation seeds 10000+ are unseen by the Q-learning agents.
 Paired comparisons match episodes by (level, seed). Only the initial state (patrol start
 waypoints and directions) is shared: once two agents choose different actions the episodes
 diverge, so "paired" controls the starting conditions, not the whole trajectory.
+
+For a beta experiment, pass the validation-selected --alpha/--beta values and
+--compare-tempo-beta-zero. This adds a beta=0 TEMPO planner to the same held-out episodes,
+allowing a paired comparison without changing the other agents' scoring parameters.
 """
 
 import argparse
@@ -41,17 +45,17 @@ from learning.astar_agent import AStarAgent, RandomAgent
 from learning.evaluate_world_model import _sign_test_p
 from learning.planner import (
     DepthOnePlanner, LoggedAgent, TrueDynamicsSimulator, WorldModelSimulator)
-from learning.results_io import RESULTS_DIR
+from learning.results_io import RESULTS_DIR, weights_path
 from learning.viewer_agents import load_q_agent, q_agent_path
 
 EVAL_START = 10_000
 
 
-def build_configs(alpha, beta):
+def build_configs(alpha, beta, compare_tempo_beta_zero=False):
     def planner(sim):
         return DepthOnePlanner(sim, alpha, beta, seed=0)
 
-    return {
+    configs = {
         "random": RandomAgent(seed=0),
         "astar": AStarAgent(),
         "true_dynamics": planner(TrueDynamicsSimulator()),
@@ -62,6 +66,21 @@ def build_configs(alpha, beta):
         "weighted_wm+v2_or_rule": planner(
             WorldModelSimulator("critical3_ce_all_e30", detector="v2_or_rule")),
     }
+    if weights_path("uniform_chaser_mix_ce_all_e30").exists():
+        configs["chaser_mix_wm+rule"] = planner(
+            WorldModelSimulator("uniform_chaser_mix_ce_all_e30", detector="rule"))
+        configs["chaser_mix_wm+v2_or_rule"] = planner(
+            WorldModelSimulator("uniform_chaser_mix_ce_all_e30", detector="v2_or_rule"))
+    if weights_path("tempo_vdiff_ce_all_e30").exists():
+        configs["tempo_wm+rule"] = planner(
+            WorldModelSimulator("tempo_vdiff_ce_all_e30", detector="rule"))
+        configs["tempo_wm+v2_or_rule"] = planner(
+            WorldModelSimulator("tempo_vdiff_ce_all_e30", detector="v2_or_rule"))
+        if compare_tempo_beta_zero:
+            configs["tempo_wm+rule_beta0"] = DepthOnePlanner(
+                WorldModelSimulator("tempo_vdiff_ce_all_e30", detector="rule"),
+                alpha, 0.0, seed=0)
+    return configs
 
 
 def summarize_logs(episodes):
@@ -222,6 +241,8 @@ def main():
     parser.add_argument("--q-all-levels", action="store_true",
                         help="only q_learning (all 3 levels), true_dynamics and uniform_wm+rule; "
                              "default output results/planner_depth1_qlearning_all_levels.json")
+    parser.add_argument("--compare-tempo-beta-zero", action="store_true",
+                        help="also evaluate the TEMPO-weighted planner with beta=0")
     parser.add_argument("--out", default=None,
                         help="default: results/planner_depth1.json "
                              "(or ..._qlearning_all_levels.json with --q-all-levels)")
@@ -244,8 +265,11 @@ def main():
     print(f"Frozen planner parameters: alpha={alpha}, beta={beta}")
 
     seeds = list(range(EVAL_START, EVAL_START + args.episodes))
-    configs = build_configs(alpha, beta)
+    configs = build_configs(alpha, beta, args.compare_tempo_beta_zero)
     if args.only:
+        missing = set(args.only) - set(configs)
+        if missing:
+            parser.error(f"unknown or unavailable configurations: {', '.join(sorted(missing))}")
         configs = {k: v for k, v in configs.items() if k in args.only}
 
     results, logs = {}, {}
@@ -290,9 +314,18 @@ def main():
 
     comparisons = {}
     pairs = [("uniform_wm+rule", "weighted_wm+rule"),
+             ("uniform_wm+rule", "tempo_wm+rule"),
+             ("weighted_wm+rule", "tempo_wm+rule"),
+             ("uniform_wm+rule", "chaser_mix_wm+rule"),
+             ("weighted_wm+rule", "chaser_mix_wm+rule"),
+             ("uniform_wm+v2_or_rule", "chaser_mix_wm+v2_or_rule"),
              ("uniform_wm+v2_or_rule", "weighted_wm+v2_or_rule"),
+             ("uniform_wm+v2_or_rule", "tempo_wm+v2_or_rule"),
+             ("weighted_wm+v2_or_rule", "tempo_wm+v2_or_rule"),
              ("uniform_wm+rule", "true_dynamics"), ("uniform_wm+v2_or_rule", "true_dynamics"),
              ("weighted_wm+rule", "true_dynamics"), ("weighted_wm+v2_or_rule", "true_dynamics")]
+    if "tempo_wm+rule_beta0" in results and "tempo_wm+rule" in results:
+        pairs.append(("tempo_wm+rule_beta0", "tempo_wm+rule"))
     for a, b in pairs:
         if a in results and b in results:
             comparisons[f"{a} vs {b}"] = paired(results[a]["episodes"], results[b]["episodes"])
@@ -318,6 +351,10 @@ def main():
         "date": date.today().isoformat(),
         "depth": 1,
         "alpha": alpha, "beta": beta,
+        "config_beta": {
+            name: (0.0 if name == "tempo_wm+rule_beta0" else beta)
+            for name in results
+        },
         "eval_seeds": [seeds[0], seeds[-1]], "episodes_per_level": args.episodes,
         "harness": "evaluate.evaluate (shared), same seeds for every configuration",
         "q_learning": None if q_result is None else {

@@ -17,8 +17,15 @@ from learning.results_io import RESULTS_DIR
 
 AGENT_NAMES = ("random", "astar", "q_learning", "true_dynamics",
                "uniform_wm_rule", "uniform_wm_v2_or_rule",
-               "weighted_wm_rule", "weighted_wm_v2_or_rule")
-WORLD_MODELS = {"uniform": "uniform_ce_all_e30", "weighted": "critical3_ce_all_e30"}
+               "weighted_wm_rule", "weighted_wm_v2_or_rule",
+               "tempo_wm_rule", "tempo_wm_v2_or_rule",
+               "chaser_mix_wm_rule", "chaser_mix_wm_v2_or_rule")
+WORLD_MODELS = {
+    "uniform": "uniform_ce_all_e30",
+    "weighted": "critical3_ce_all_e30",
+    "tempo": "tempo_vdiff_ce_all_e30",
+    "chaser_mix": "uniform_chaser_mix_ce_all_e30",
+}
 SEARCH_FILE = RESULTS_DIR / "planner_alpha_beta_search.json"
 # The partner's Q-learning results live in learning/results/ (older ones in results/).
 Q_AGENT_DIRS = (RESULTS_DIR, Path(__file__).resolve().parent / "results")

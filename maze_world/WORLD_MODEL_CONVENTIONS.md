@@ -24,7 +24,7 @@ Statements I could not check are marked "unverified". Numbers live in `results/W
 - **Depth-1 planner** (`learning/planner.py`): try 5 actions from the real state, score each, play the best. Simulators: true dynamics (`env.clone()`), uniform world model, weighted world model. Exit = predicted player cell on the exit. Caught = detector `rule` (predicted player cell equals a predicted guard cell) or `v2_or_rule`.
 - **Other agents:** A*, tabular Q-learning (partner), random.
 - **Reference models:** `uniform_ce_all_e30`, `critical3_ce_all_e30` (critical transitions weighted x3), `reward_done_v2` (class weights, cap 20).
-- **Frozen planner parameters:** `results/planner_alpha_beta_search.json`, key `chosen` (alpha 0.05, beta 0.0).
+- **Baseline planner parameters:** `results/planner_alpha_beta_search.json`, key `chosen` (alpha 0.05, beta 0.0). A separate TEMPO-model beta experiment is reported in section 6.
 - **Central question (from the assignment):** does a more accurate world model necessarily lead to better decisions?
 - **Current weak point:** the chaser (section 11).
 
@@ -78,6 +78,7 @@ Partner files are marked (P). Everything else was written for the world-model wo
 | `evaluate.py` (P) | shared harness `evaluate(agent, levels, seeds)` |
 | `test_enviroment.py`, `README.md`, `replot_q_learning.py` (P) | environment tests, game README, Q-learning figures |
 | `learning/world_model.py` | `WorldModel`, losses, trainer |
+| `learning/tempo_value_weighting.py` | bounded sample weights from true-vs-imagined next-state Q-value differences |
 | `learning/evaluate_world_model.py` | one-step metrics, critical split, paired comparison |
 | `learning/reward_model.py`, `evaluate_reward_model.py` | reward/termination model and its evaluation |
 | `learning/compare_caught_detectors.py` | v1, v2, rule and v2-OR-rule detectors |
@@ -94,17 +95,55 @@ Partner files are marked (P). Everything else was written for the world-model wo
 
 | Task | Module and flags |
 |---|---|
-| Train a world model | `world_model --variant NAME [--loss ce\|ce_all\|mse] [--epochs N] [--critical-weight W] [--seed S] [--lr] [--batch-size] [--hidden-size] [--data]` |
+| Train a world model | `world_model --variant NAME [--loss ce\|ce_all\|mse] [--epochs N] [--critical-weight W] [--tempo-value-weighting] [--seed S] [--lr] [--batch-size] [--hidden-size] [--data]` |
 | Evaluate a world model | `evaluate_world_model --variant NAME --guard-channels [--compare-variant OTHER] [--hidden-size]` |
 | Train / evaluate the reward model | `reward_model --variant NAME [--class-weights] [--epochs] [--seed]`; `evaluate_reward_model --variant NAME` |
 | Caught detectors | `compare_caught_detectors [--v1 --v2 --world-model --head-hidden --world-hidden]` |
 | Multi-step error | `multistep_error [--out-prefix P] [--limit N] [--self-check]` |
-| Planner | `tune_planner [--episodes N --out F]`; `run_planner_depth1 [--q-all-levels] [--only NAMES] [--episodes N] [--alpha --beta] [--out F]` |
+| Planner | `tune_planner [--episodes N --out F]`; `tune_tempo_beta [--episodes N --out F]`; `run_planner_depth1 [--q-all-levels] [--only NAMES] [--episodes N] [--alpha --beta] [--compare-tempo-beta-zero] [--out F]` |
 | Generalization | `train_holdout --holdout-level L [--world-variant --reward-variant --epochs --seed]`; `generalization_holdout --holdout-level L [--world-variant --reward-variant --episodes --out-prefix]` |
-| Figures, data check | `make_figures [--force]`; `inspect_reward_data [--data]` |
+| Figures, data check | `make_figures [--force] [--tempo-only] [--beta-only]`; `inspect_reward_data [--data]` |
 | Viewer | `watch_agent --agent A --level L --seed S [--speed --scale --panel right\|bottom --screenshot F]` |
+| Chaser-focused data | `collect_chaser_data [--episodes-per-level N --base-seed S --base-data FILE --out FILE]` |
 
 **Defaults that bite:** `world_model` defaults to `--loss ce` and `--epochs 10`. The reference models need `--loss ce_all --epochs 30` (weighted: add `--critical-weight 3`). The reward model reference needs `--class-weights`.
+
+**Value-difference weighting experiment:** `world_model --tempo-value-weighting` uses the
+`uniform_ce_all_e30` model to predict next states for the training transitions, then compares
+the saved per-level Q agent's value for each actual next state with its value for the imagined
+next state. Absolute differences are scaled by the 95th percentile of positive differences and
+mapped to weights in `[0.75, 1.25]`; unseen Q-table states have value zero. This uses training
+transitions only and does not change the model interface. It is a fixed, TEMPO-inspired
+value-difference weighting experiment, **not** TEMPO's learned meta-weighter or bi-level
+optimization. It cannot be combined with `--critical-weight`.
+Run the new experiment as:
+
+```powershell
+..\.venv\Scripts\python.exe -m learning.world_model --variant tempo_vdiff_ce_all_e30 --loss ce_all --epochs 30 --seed 0 --tempo-value-weighting
+..\.venv\Scripts\python.exe -m learning.evaluate_world_model --variant tempo_vdiff_ce_all_e30 --guard-channels --compare-variant uniform_ce_all_e30
+..\.venv\Scripts\python.exe -m learning.run_planner_depth1 --only true_dynamics uniform_wm+rule weighted_wm+rule tempo_wm+rule --out results/planner_depth1_tempo_vdiff.json
+```
+
+The follow-up beta experiment holds alpha at 0.05, selects beta using validation seeds 5000-5029
+with `learning.tune_tempo_beta`, and evaluates the selected beta on the held-out planner seeds.
+It selected beta=0.25 (tied with beta=0.5 on validation success and return, with the smaller beta
+preferred). On held-out seeds the TEMPO-model planner scored 212/300 successes at beta=0.25 vs
+126/300 at beta=0; the paired sign test was p=1.50e-17. This is a planner-scoring result, not a
+world-model accuracy gain, and TEMPO vs uniform at beta=0.25 was not significant (p=0.289). The
+same beta also caused 37/300 true-dynamics timeouts. Source results:
+`results/planner_beta_tempo_vdiff_search.json` and `results/planner_depth1_tempo_beta.json`.
+Use `run_planner_depth1 --compare-tempo-beta-zero` to compare beta=0 and the selected beta on the
+same held-out episodes. Do not select beta using the held-out results.
+
+**Chaser-focused data experiment:** `learning.collect_chaser_data` creates a separate mixed
+transition file rather than replacing `transitions_uniform.pkl`. It collects reproducible
+approach, flee, wait, orbit and phase-mix episodes on Levels 2 and 3, and tags each record with
+`targeted`, `target_mode`, `chaser_situation`, and before/after chaser distances. The default
+supplement is `transitions_chaser_mix.pkl`, with 112,691 targeted transitions plus 150,445 base
+transitions. Train it under a new variant, for example
+`uniform_chaser_mix_ce_all_e30`, and evaluate against `uniform_ce_all_e30` on the unchanged
+held-out seeds. It is a negative or positive result only after the planner comparison; one-step
+target prediction is not sufficient evidence.
 **Partner scripts (unverified, not run, no `--help`):** `python -m learning.q_learning [levels]` reads levels from `sys.argv` (source). `learning/run_astar.py` runs its experiment at import; `learning/true_planner.py` runs it when executed. Both write under `results/` relative to the current directory (source). The partner's JSONs sit in `learning/results/`; where they were run from is unverified.
 
 ## 5. Naming and saving
@@ -145,7 +184,7 @@ Partner files are marked (P). Everything else was written for the world-model wo
 - The world model and the reward model have no validation split. How 30 epochs was chosen beyond the loss trend is unverified.
 - **Never tune or select on seeds 10,000 and above.** Choose parameters and checkpoints on validation seeds.
 - Compare every new model with `uniform_ce_all_e30` on the same held-out data: `evaluate_world_model --guard-channels --variant NEW --compare-variant uniform_ce_all_e30` writes a paired comparison.
-- All planner comparisons use the same episode seeds, the frozen alpha/beta and the shared harness. Use the uniform-model recipe (`rule` detector, `reward_done_v2`).
+- Baseline planner comparisons use the same episode seeds, frozen alpha/beta and shared harness. The separate beta experiment applies alpha=0.05, beta=0.25 to all planners, with a paired beta-zero TEMPO control; report its true-dynamics timeouts and do not conflate it with baseline results. Use the uniform-model recipe (`rule` detector, `reward_done_v2`).
 - **One training seed per model so far.** `evaluate_world_model.HANDFUL = 10`: a net difference of 10 transitions or fewer is "a handful". A difference of a handful of transitions or games is not evidence. Extra training seeds are the way to check.
 
 ## 7. Checklist for reporting a new world model
@@ -199,15 +238,18 @@ Steps: (1) train under a new name; (2) evaluate one-step with `--compare-variant
 ## 11. Known weaknesses, ideas and pitfalls
 
 **The chaser is not learned.** Held-out one-step accuracy, all / critical / non-critical (`uniform_ce_all_e30_guard_channels.json`): uniform 95.11 / 82.95 / 97.66 percent; weighted 94.99 / 83.36 / 97.42 (n = 13,999 / 2,422 / 11,577). Chaser target cell: 50.47 percent uniform, 52.52 percent weighted (n = 2,140); the presence check is always "yes" (specificity 0.17 percent).
+- The chaser-mixed 30-epoch model improved these metrics to 97.01 / 88.23 / 98.84 percent and target specificity to 62.21 percent, with target-cell accuracy 52.85 percent (n = 13,999 / 2,422 / 11,577; source `uniform_chaser_mix_ce_all_e30_guard_channels.json`). It did not improve planner success: rule success fell from 123/300 uniform to 102/300, and v2-OR-rule success fell from 114/300 to 105/300 (source `planner_depth1_chaser_mix_paired.json`). The targeted one-step gains therefore did not transfer to decisions in this experiment.
 - The chaser moves at most once every 3 ticks, and only while it remembers the player (`CHASER_MOVE_EVERY = 3`, `_move_chaser` in `environment.py`). Copying its position is already right most of the time (reference fields in the JSON), so a model gains little by learning it.
 - The chaser detects the player within Manhattan distance 5 (`CHASER_DETECTION_RANGE`). A CNN needs a receptive field of at least 5 cells in each direction. Three plain 3x3 layers see only 3 cells, so use more layers or dilation.
 
-**Ideas not yet tried:** a CNN world model; a cautious planner (beta > 0, tuned on validation seeds; beta is 0 now); TEMPO value-disparity weighting; training data generated by a planner; extra training seeds; a weighted holdout run.
+**Ideas not yet tried:** a CNN world model; training data generated by a planner; extra training seeds; a weighted holdout run. Beta=0.25 was tested as a cautious-planner setting for the TEMPO model; the paired gain over beta=0 was strong, but the improvement over the uniform model was not significant, and true dynamics had 37 timeouts (see `results/WORLD_MODEL_SUMMARY.md`, section 6). The TEMPO-inspired value-difference model weights themselves produced no measurable planner-success gain at beta=0 (section 7).
 
 **Pitfalls found:**
 - MSE on one-hot grids made the model copy the player (`uniform_mse.json`: player 47.3 percent on the training set).
 - The loss was still falling at 10 epochs (last epoch -14.4 percent, `uniform_ce_all.json`) and still fell 14.6 percent over the last 5 of 30 epochs (`uniform_ce_all_e30_guard_channels.json`).
-- Weighting was compared only for `critical3_ce_all_e30`, at equal settings to `uniform_ce_all_e30` (one weight, 3). Other weights are untested.
+- Weighting has been tested with one critical-weight recipe (`critical3_ce_all_e30`) and one
+  Q-value-difference recipe (`tempo_vdiff_ce_all_e30`), each with one model seed. Other scales and
+  repeated training seeds remain untested.
 - Evaluation scripts that overwrite silently (section 5).
 - `world_model` defaults (`ce`, 10 epochs) are not the reference recipe.
 

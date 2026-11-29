@@ -36,7 +36,12 @@ from learning.results_io import RESULTS_DIR, seed_range, weights_path
 from learning.rollout import decode_next_state, rollout_predictions
 from learning.world_model import STATE_SIZE, WorldModel, build_dataset
 
-VARIANTS = ("uniform_ce_all_e30", "critical3_ce_all_e30")
+VARIANTS = (
+    "uniform_ce_all_e30",
+    "critical3_ce_all_e30",
+    "tempo_vdiff_ce_all_e30",
+    "uniform_chaser_mix_ce_all_e30",
+)
 CHANNELS = ("player", "patrol", "chaser", "coin")      # first three are the requested ones
 SCOPES = ("overall", "level_0", "level_1", "level_2")
 MAX_K = 10
@@ -180,7 +185,9 @@ def make_plot(all_results, path):
 
     names = ("player", "patrol", "chaser")
     fig, axes = plt.subplots(len(SCOPES), len(names), figsize=(14, 12), sharex=True)
-    colors = {"uniform_ce_all_e30": "tab:blue", "critical3_ce_all_e30": "tab:red"}
+    colors = {"uniform_ce_all_e30": "tab:blue", "critical3_ce_all_e30": "tab:red",
+              "tempo_vdiff_ce_all_e30": "tab:purple",
+              "uniform_chaser_mix_ce_all_e30": "tab:green"}
     ks = list(range(1, MAX_K + 1))
     for r, scope in enumerate(SCOPES):
         for c, name in enumerate(names):
@@ -238,7 +245,11 @@ def main():
         f"k={k}: {int((remaining >= k).sum())}" for k in range(1, MAX_K + 1)))
 
     all_results, sanity = {}, {}
-    for variant in VARIANTS:
+    available_variants = [variant for variant in VARIANTS if weights_path(variant).exists()]
+    missing_variants = sorted(set(VARIANTS) - set(available_variants))
+    if missing_variants:
+        print("Skipping variants with no saved weights:", ", ".join(missing_variants))
+    for variant in available_variants:
         print(f"\nRolling out {variant} ...")
         all_results[variant] = run_variant(variant, X, Y, records, remaining, args.limit)
         ref_path = RESULTS_DIR / f"{variant}_guard_channels.json"

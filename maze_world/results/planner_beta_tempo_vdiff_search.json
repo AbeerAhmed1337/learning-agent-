@@ -1,0 +1,140 @@
+{
+  "date": "2026-11-25",
+  "validation_seeds": [
+    5000,
+    5029
+  ],
+  "episodes_per_level": 30,
+  "world_model": "tempo_vdiff_ce_all_e30",
+  "detector": "rule",
+  "planner": "depth-1 world-model planner",
+  "alpha_fixed": 0.05,
+  "beta_grid": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    5.0,
+    10.0
+  ],
+  "selection_rule": "max success, then max mean return, then smaller beta",
+  "rows": [
+    {
+      "alpha": 0.05,
+      "beta": 0.0,
+      "overall": {
+        "success_rate": 0.4888888888888889,
+        "caught_rate": 0.5111111111111111,
+        "timeout_rate": 0.0,
+        "mean_reward": 0.6424444444444448,
+        "mean_steps": 14.044444444444444
+      },
+      "by_level_success": {
+        "0": 0.9666666666666667,
+        "1": 0.36666666666666664,
+        "2": 0.13333333333333333
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 0.25,
+      "overall": {
+        "success_rate": 0.7444444444444445,
+        "caught_rate": 0.25555555555555554,
+        "timeout_rate": 0.0,
+        "mean_reward": 5.8613333333333335,
+        "mean_steps": 31.877777777777776
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.6666666666666666,
+        "2": 0.5666666666666667
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 0.5,
+      "overall": {
+        "success_rate": 0.7444444444444445,
+        "caught_rate": 0.25555555555555554,
+        "timeout_rate": 0.0,
+        "mean_reward": 5.8613333333333335,
+        "mean_steps": 31.877777777777776
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.6666666666666666,
+        "2": 0.5666666666666667
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 1.0,
+      "overall": {
+        "success_rate": 0.7444444444444445,
+        "caught_rate": 0.25555555555555554,
+        "timeout_rate": 0.0,
+        "mean_reward": 5.850444444444444,
+        "mean_steps": 31.866666666666667
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.6666666666666666,
+        "2": 0.5666666666666667
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 2.0,
+      "overall": {
+        "success_rate": 0.7111111111111111,
+        "caught_rate": 0.28888888888888886,
+        "timeout_rate": 0.0,
+        "mean_reward": 5.149444444444445,
+        "mean_steps": 32.666666666666664
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.43333333333333335
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 5.0,
+      "overall": {
+        "success_rate": 0.7111111111111111,
+        "caught_rate": 0.28888888888888886,
+        "timeout_rate": 0.0,
+        "mean_reward": 5.151888888888889,
+        "mean_steps": 32.544444444444444
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.43333333333333335
+      }
+    },
+    {
+      "alpha": 0.05,
+      "beta": 10.0,
+      "overall": {
+        "success_rate": 0.6666666666666666,
+        "caught_rate": 0.3333333333333333,
+        "timeout_rate": 0.0,
+        "mean_reward": 4.259555555555556,
+        "mean_steps": 30.57777777777778
+      },
+      "by_level_success": {
+        "0": 1.0,
+        "1": 0.6333333333333333,
+        "2": 0.36666666666666664
+      }
+    }
+  ],
+  "chosen": {
+    "alpha": 0.05,
+    "beta": 0.25
+  }
+}

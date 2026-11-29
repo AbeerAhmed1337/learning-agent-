@@ -55,6 +55,10 @@ RESET AND REPRODUCIBILITY
     After that the dynamics are fully deterministic, so the same level +
     same seed + same action sequence always gives identical observations,
     rewards and outcomes (checked in test_environment.py).
+    This describes v1. In v2 (env_kwargs("v2"), see below) patrols also take
+    random steps from a separate generator seeded from the reset seed, so the
+    same seed + same actions is still reproducible, but env.clone() futures
+    differ from the real future (see MazeEnv.clone).
 """
 
 from math import gcd
@@ -106,6 +110,25 @@ ACTION_NAMES = {UP: "UP", DOWN: "DOWN", LEFT: "LEFT", RIGHT: "RIGHT", WAIT: "WAI
 
 # The four directions used for movement and BFS (excludes WAIT).
 MOVE_DELTAS = [ACTIONS[a] for a in (UP, DOWN, LEFT, RIGHT)]
+
+# ---------------------------------------------------------------------
+# Game versions (explicit parameters; nothing is read from the environment)
+# v1 is the original game: MazeEnv(...) with its defaults.
+# v2 = larger coin reward and per-move patrol randomness; the observation
+# format is identical. Build a v2 environment with
+#     MazeEnv(level, seed=..., **env_kwargs("v2"))
+# ---------------------------------------------------------------------
+V2 = {"coin_reward": 2.0, "patrol_random_p": 0.2}
+
+
+def env_kwargs(version="v1"):
+    """MazeEnv keyword arguments of a game version: {} for v1, a copy of V2 for v2."""
+    if version == "v1":
+        return {}
+    if version == "v2":
+        return dict(V2)
+    raise ValueError(f"version must be 'v1' or 'v2', got {version!r}")
+
 
 REWARDS = {
     "step": -0.02,

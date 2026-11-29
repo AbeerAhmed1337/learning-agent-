@@ -68,7 +68,9 @@ THEMES = [
 
 class MazeGame:
 
-    def __init__(self):
+    def __init__(self, env_kwargs=None):
+        # Extra MazeEnv keyword arguments (game version, see --version at the bottom).
+        self.env_kwargs = dict(env_kwargs or {})
         pygame.init()
 
         pygame.display.set_caption(
@@ -94,7 +96,7 @@ class MazeGame:
         self.level_index = 0
         self.seed = RANDOM_SEED
 
-        self.env = MazeEnv(self.level_index, seed=self.seed)
+        self.env = MazeEnv(self.level_index, seed=self.seed, **self.env_kwargs)
 
         self.running = True
         self.time = 0
@@ -1288,7 +1290,8 @@ class MazeGame:
 
         self.env = MazeEnv(
             index,
-            seed=self.seed
+            seed=self.seed,
+            **self.env_kwargs
         )
         self.reset_clock()
 
@@ -1346,4 +1349,13 @@ class MazeGame:
 
 
 if __name__ == "__main__":
-    MazeGame().run()
+    import argparse
+
+    from version_args import add_version_args, resolve_env_kwargs
+
+    parser = argparse.ArgumentParser(description="Maze World (human player)")
+    add_version_args(parser, default="v1")
+    cli_args = parser.parse_args()
+    cli_kwargs, cli_version = resolve_env_kwargs(cli_args)
+    print("game version:", cli_version)
+    MazeGame(env_kwargs=cli_kwargs).run()

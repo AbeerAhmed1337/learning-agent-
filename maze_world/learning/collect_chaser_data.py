@@ -20,6 +20,7 @@ from environment import MazeEnv, manhattan
 from env_utils import is_critical, save_transitions
 from game_config import ACTIONS, CHASER_MOVE_EVERY, NUM_ACTIONS, WAIT
 from learning.results_io import MAZE_ROOT
+from version_args import add_version_args, resolve_env_kwargs
 
 
 TARGET_LEVELS = (1, 2)
@@ -155,12 +156,12 @@ def situation(obs, next_obs, events, env):
     return "chaser_routine"
 
 
-def collect_targeted(levels, episodes_per_level, base_seed):
+def collect_targeted(levels, episodes_per_level, base_seed, env_kwargs=None):
     records = []
     episode_id = 0
     rng = random.Random(base_seed)
     for level_index in levels:
-        env = MazeEnv(level_index, seed=base_seed)
+        env = MazeEnv(level_index, seed=base_seed, **(env_kwargs or {}))
         for episode_in_level in range(episodes_per_level):
             seed = base_seed + episode_id
             obs, _ = env.reset(seed=seed)
@@ -203,23 +204,38 @@ def main():
     parser.add_argument("--base-seed", type=int, default=20000)
     parser.add_argument("--base-data", default="transitions_uniform.pkl")
     parser.add_argument("--out", default="transitions_chaser_mix.pkl")
+    add_version_args(parser, default="v1")
     args = parser.parse_args()
+    kwargs, version = resolve_env_kwargs(args)
 
     base_path = Path(args.base_data)
     if not base_path.is_absolute():
         base_path = MAZE_ROOT / base_path
     out_path = MAZE_ROOT / args.out
-    if out_path.exists():
-        raise SystemExit(f"{out_path.name} already exists; choose a new --out name")
+    meta_path = out_path.with_suffix(".meta.json")
+    if out_path.exists() or meta_path.exists():
+        raise SystemExit(f"{out_path.name} or {meta_path.name} already exists; choose a new --out name")
     if not base_path.exists():
         raise SystemExit(f"base data not found: {base_path}")
 
     import pickle
     with base_path.open("rb") as handle:
         base_records = pickle.load(handle)
-    targeted = collect_targeted(TARGET_LEVELS, args.episodes_per_level, args.base_seed)
+    if version["version"] != "v1" or kwargs:
+        print("WARNING: --base-data was collected on the game version it was made with "
+              "(transitions_uniform.pkl is v1); the targeted episodes use the version below, "
+              f"so the mixed file combines two versions: {version}")
+    targeted = collect_targeted(TARGET_LEVELS, args.episodes_per_level, args.base_seed,
+                                env_kwargs=kwargs)
     mixed = base_records + targeted
     save_transitions(mixed, out_path)
+    # The pickle has no place for metadata, so the game version of the targeted episodes
+    # goes into a small JSON next to it.
+    import json
+    meta_path.write_text(json.dumps({
+        "targeted_game_version": version, "base_data": str(base_path.name),
+        "episodes_per_level": args.episodes_per_level, "base_seed": args.base_seed,
+        "targeted_levels": list(TARGET_LEVELS)}, indent=2))
 
     from collections import Counter
     situations = Counter(r["chaser_situation"] for r in targeted)

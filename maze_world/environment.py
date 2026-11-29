@@ -39,11 +39,23 @@ def manhattan(a, b):
 
 
 class MazeEnv:
-    """Deterministic maze dynamics; randomness is used only inside reset()."""
+    """Maze dynamics. In v1 (patrol_random_p == 0) they are deterministic and randomness
+    is used only inside reset(). In v2 (patrol_random_p > 0) patrols also take random
+    steps, drawn from a separate generator (self.step_rng) that reset() never touches."""
 
     def __init__(
-        self, level_index=0, max_steps=DEFAULT_MAX_STEPS, seed=RANDOM_SEED
+        self, level_index=0, max_steps=DEFAULT_MAX_STEPS, seed=RANDOM_SEED,
+        patrol_random_p=0.0, coin_reward=None,
     ):
+        # Defaults are the v1 game. coin_reward=None keeps REWARDS["coin"] (1.0).
+        self.patrol_random_p = float(patrol_random_p)
+        if not 0.0 <= self.patrol_random_p <= 1.0:
+            raise ValueError("patrol_random_p must be between 0 and 1")
+        self.coin_reward = REWARDS["coin"] if coin_reward is None else float(coin_reward)
+        self._reset_count = 0
+        self._clone_count = 0
+        self._clone_path = ""
+        self.step_rng = None
         if not 0 <= level_index < len(LEVELS):
             raise ValueError(f"level_index must be between 0 and {len(LEVELS)-1}")
         if max_steps <= 0:
@@ -75,6 +87,19 @@ class MazeEnv:
         if seed is not None:
             self.rng = random.Random(seed)
             self.initial_seed = seed
+            self._reset_count = 0
+        else:
+            self._reset_count += 1
+
+        if self.patrol_random_p > 0:
+            # v2: separate stream, seeded from the reset seed. self.rng (used below to pick
+            # patrol starts) is not touched, so starting states equal v1 for the same seed.
+            # A string seed is hashed with SHA-512, so it is stable across processes.
+            self.step_rng = random.Random(f"patrol:{self.initial_seed}:{self._reset_count}")
+            self._clone_count = 0
+            self._clone_path = ""
+        else:
+            self.step_rng = None                    # v1: no extra random draws at all
 
         self.player = tuple(self.level["player_start"])
         self.coins_remaining = set(tuple(c) for c in self.level["coins"])
@@ -178,6 +203,19 @@ class MazeEnv:
         path = enemy["path"]
         if len(path) < 2:
             return
+
+        # v2: with probability p the patrol steps to a uniformly random walkable
+        # 4-neighbour instead of following its route. Its target waypoint is unchanged, so
+        # on later moves it walks back towards it; if the random step lands on the target
+        # the path index advances below, as usual.
+        if self.step_rng is not None and self.step_rng.random() < self.patrol_random_p:
+            options = list(self._neighbors(enemy["pos"]))
+            if options:
+                enemy["pos"] = self.step_rng.choice(options)
+                target_index = (enemy["path_index"] + enemy["direction"]) % len(path)
+                if enemy["pos"] == path[target_index]:
+                    enemy["path_index"] = target_index
+                return
 
         current_index = enemy["path_index"]
         target_index = (current_index + enemy["direction"]) % len(path)
@@ -301,7 +339,7 @@ class MazeEnv:
         # 2. Coins
         if self.player in self.coins_remaining:
             self.coins_remaining.remove(self.player)
-            reward += REWARDS["coin"]
+            reward += self.coin_reward
             self.events.append("coin_collected")
 
         exit_cell = tuple(self.level["exit"])
@@ -371,6 +409,22 @@ class MazeEnv:
         new.rng = random.Random()
         new.rng.setstate(self.rng.getstate())
         new.initial_seed = self.initial_seed
+        new.patrol_random_p = self.patrol_random_p
+        new.coin_reward = self.coin_reward
+        new._reset_count = self._reset_count
+        new._clone_count = 0
+        new.step_rng = None
+        if self.step_rng is not None:
+            # v2: do NOT copy the parent's step_rng (the clone would replay the parent's real
+            # future) and do not consume it. Seed the clone's own stream from the reset seed,
+            # the current tick and a per-env clone counter (plus the clone ancestry, so a
+            # clone of a clone differs from its siblings).
+            self._clone_count += 1
+            new._clone_path = f"{self._clone_path}/{self._clone_count}"
+            new.step_rng = random.Random(
+                f"clone:{self.initial_seed}:{self._reset_count}:{self.steps}:{new._clone_path}")
+        else:
+            new._clone_path = ""
         new.player = self.player
         new.coins_remaining = set(self.coins_remaining)
         new.steps = self.steps

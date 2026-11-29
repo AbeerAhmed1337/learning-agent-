@@ -54,6 +54,7 @@ import time
 import pygame
 
 from environment import MazeEnv
+from version_args import add_version_args, resolve_env_kwargs
 from game import FPS, INK, MAX_FRAME_MS, MazeGame
 from game_config import HUD_HEIGHT, TICK_MS, WINDOW_HEIGHT, WINDOW_WIDTH
 from learning.viewer_agents import (
@@ -248,8 +249,9 @@ def choose_scale(requested, screen_width, screen_height, panel, kind="default"):
 
 class AgentViewer(MazeGame):
 
-    def __init__(self, agent, level, seed, speed, scale=1.0, panel="right"):
-        super().__init__()                      # creates a first full-size window (replaced below)
+    def __init__(self, agent, level, seed, speed, scale=1.0, panel="right", env_kwargs=None,
+                 game_info=None):
+        super().__init__(env_kwargs=env_kwargs)                    # creates a first full-size window (replaced below)
         self.scale = scale
         self.panel = panel
         sizes = fonts_for(scale)
@@ -262,7 +264,11 @@ class AgentViewer(MazeGame):
         self.canvas_size = canvas_size_for(panel, scale, self.kind)
         self.window_size = (round(self.canvas_size[0] * scale), round(self.canvas_size[1] * scale))
         self.window = pygame.display.set_mode(self.window_size)
-        pygame.display.set_caption(f"Maze World | watching {agent.name}")
+        self.game_info = game_info or {"version": "v1", "patrol_random_p": 0.0, "coin_reward": 1.0}
+        caption = f"Maze World | watching {agent.name} | game {self.game_info['version']}"
+        if agent.is_q:
+            caption += f" | Q agent {agent.q_version}"
+        pygame.display.set_caption(caption)
         # Every game.py draw_* method draws to self.screen: point it at the off-screen canvas.
         self.canvas = pygame.Surface(self.canvas_size).convert()
         self.screen = self.canvas
@@ -272,7 +278,7 @@ class AgentViewer(MazeGame):
         self.seed = seed
         self.speed = speed
         self.step_ms = 1000.0 / speed
-        self.env = MazeEnv(level, seed=seed)
+        self.env = MazeEnv(level, seed=seed, **self.env_kwargs)
         self.guard_kinds = guard_types_for_prediction(level)
         self.paused = True
         self.started = False
@@ -499,9 +505,23 @@ class AgentViewer(MazeGame):
             y += row_h
         y += gap // 2
 
+        # Which Q agent is loaded and which game version is played.
+        qv, gv = self.viewed.q_version, self.game_info
+        y = self.side_section("Q AGENT AND GAME", y)
+        y = self.draw_wrapped(f"Q agent: {qv}, trained on the {qv} game", x0 + margin, y, CREAM,
+                              small, inner)
+        game_text = (f"game played: {gv['version']} (patrol p = {gv['patrol_random_p']:g}, "
+                     f"coin reward {gv['coin_reward']:g})")
+        if qv != gv["version"]:
+            y = self.draw_wrapped(game_text + ": this agent was NOT trained on this game",
+                                  x0 + margin, y, RED, small, inner)
+        else:
+            y = self.draw_wrapped(game_text, x0 + margin, y, GREEN, small, inner)
+        y += gap // 2
+
         if training is None:
             y = self.side_section("TRAINING", y)
-            y = self.draw_wrapped("training file q_learning_level{N}.json not found",
+            y = self.draw_wrapped(f"training file not found: {self.viewed.training_path}",
                                   x0 + margin, y, MUTED, small, inner)
         else:
             y = self.side_section(f"TRAINING ({training['file']})", y)
@@ -699,6 +719,9 @@ class AgentViewer(MazeGame):
             ry = self.draw_wrapped("state seen in training: yes" if q["seen"] else
                                    "state seen in training: no (defaults to UP)", RIGHT_X, ry,
                                    GREEN if q["seen"] else RED, small, RIGHT_WIDTH)
+            qv, gv = self.viewed.q_version, self.game_info["version"]
+            ry = self.draw_wrapped(f"Q agent: {qv}, trained on the {qv} game; game played: {gv}",
+                                   RIGHT_X, ry, GREEN if qv == gv else RED, small, RIGHT_WIDTH)
             ry = self.draw_wrapped(NO_MODEL_TEXT, RIGHT_X, ry, MUTED, small, RIGHT_WIDTH)
             self.text(f"outcome actual {outcome}", RIGHT_X, ry,
                       GREEN if outcome == "exit" else RED if outcome == "caught" else CREAM, small)
@@ -803,6 +826,11 @@ def parse_args(argv=None):
     parser.add_argument("--screenshot", default=None,
                         help="save the window to this PNG after --screenshot-steps steps, then exit")
     parser.add_argument("--screenshot-steps", type=int, default=12)
+    add_version_args(parser, default="v1")
+    parser.add_argument("--q-agent", choices=("auto", "v1", "v2"), default="auto",
+                        help="which trained Q agent to load: v1 (results/, learning/results/) or "
+                             "v2 (results_v2/); auto = the same as --version. 'v1' with "
+                             "--version v2 deliberately runs the v1 agent on the v2 game")
     args = parser.parse_args(argv)
     if args.speed <= 0:
         parser.error("--speed must be positive")
@@ -812,7 +840,21 @@ def parse_args(argv=None):
 def main(argv=None):
     args = parse_args(argv)
     alpha, beta = load_alpha_beta(args.alpha, args.beta)
-    agent = build_agent(args.agent, args.level, alpha, beta)
+    env_kwargs, version = resolve_env_kwargs(args)
+    q_version = version["version"] if args.q_agent == "auto" else args.q_agent
+    try:
+        agent = build_agent(args.agent, args.level, alpha, beta, q_version=q_version)
+    except FileNotFoundError as error:                  # e.g. a v2 Q agent that was never trained
+        raise SystemExit(f"ERROR: {error}\nNo other Q agent is used instead. Train it with "
+                         "learning.run_q_learning_v2 or pass --q-agent v1 to run the v1 agent.")
+    print("Game version:", version)
+    if agent.is_q:
+        match = "" if q_version == version["version"] else " (NOT the game it was trained on)"
+        print(f"Q agent: {q_version}, trained on the {q_version} game; playing the "
+              f"{version['version']} game{match}.")
+    elif version["version"] != "v1" or env_kwargs:
+        print("Note: world models, reward model and the Q-table of the loaded agents were "
+              "trained on the v1 game; only A*, random and true_dynamics do not depend on that.")
 
     # Desktop size BEFORE any window exists (display.Info() then reports the desktop).
     pygame.display.init()
@@ -836,7 +878,8 @@ def main(argv=None):
           f"({'auto' if args.scale == 'auto' else 'given'}); canvas {canvas[0]}x{canvas[1]} -> "
           f"window {window[0]}x{window[1]}; {text_info}.")
 
-    viewer = AgentViewer(agent, args.level, args.seed, args.speed, scale, args.panel)
+    viewer = AgentViewer(agent, args.level, args.seed, args.speed, scale, args.panel,
+                         env_kwargs=env_kwargs, game_info=version)
     if args.panel == "right":
         size = viewer.side["size"]
         print(f"Side-panel small text {size} px logical = {size * scale:.1f} px on screen.")

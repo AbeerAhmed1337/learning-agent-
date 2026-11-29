@@ -29,11 +29,26 @@ WORLD_MODELS = {
 SEARCH_FILE = RESULTS_DIR / "planner_alpha_beta_search.json"
 # The partner's Q-learning results live in learning/results/ (older ones in results/).
 Q_AGENT_DIRS = (RESULTS_DIR, Path(__file__).resolve().parent / "results")
+# The v2 game's Q agents (learning/run_q_learning_v2.py) live in results_v2/ with a _v2 suffix.
+RESULTS_V2_DIR = RESULTS_DIR.parent / "results_v2"
+Q_VERSIONS = ("v1", "v2")
 
 
-def q_agent_path(level_index):
-    """q_learning_level{N}_best_agent.pkl for level index N-1: results/ first, then
-    learning/results/."""
+def q_v2_paths(level_index):
+    """(best-agent pickle, training JSON) of the v2-trained Q agent for a level index."""
+    stem = RESULTS_V2_DIR / f"q_learning_v2_level{level_index + 1}"
+    return Path(f"{stem}_best_agent.pkl"), Path(f"{stem}.json")
+
+
+def q_agent_path(level_index, q_version="v1"):
+    """v1: q_learning_level{N}_best_agent.pkl for level index N-1, results/ first, then
+    learning/results/. v2: results_v2/q_learning_v2_level{N}_best_agent.pkl only; a missing
+    v2 file is an error that names the path (there is no fallback to a v1 agent)."""
+    if q_version == "v2":
+        path = q_v2_paths(level_index)[0]
+        if not path.exists():
+            raise FileNotFoundError(f"v2 Q agent not found. Searched only: {path}")
+        return path
     name = f"q_learning_level{level_index + 1}_best_agent.pkl"
     for folder in Q_AGENT_DIRS:
         if (folder / name).exists():
@@ -41,13 +56,14 @@ def q_agent_path(level_index):
     raise FileNotFoundError(f"{name} not found in " + " or ".join(str(f) for f in Q_AGENT_DIRS))
 
 
-def load_q_agent(level_index):
+def load_q_agent(level_index, q_version="v1"):
     """Greedy Q-learning agent for one level (QAgent.__call__ never explores; q_learning.py
     is not modified)."""
     from learning.q_learning import QAgent
-    agent = QAgent.load(q_agent_path(level_index))
+    path = q_agent_path(level_index, q_version)
+    agent = QAgent.load(path)
     if agent.level_index != level_index:
-        raise ValueError(f"{q_agent_path(level_index)} was trained for level index "
+        raise ValueError(f"{path} was trained for level index "
                          f"{agent.level_index}, expected {level_index}")
     return agent
 ACTION_NAMES = ("UP", "DOWN", "LEFT", "RIGHT", "WAIT")
@@ -65,10 +81,67 @@ def load_alpha_beta(alpha=None, beta=None, search_file=SEARCH_FILE):
     return chosen["alpha"], chosen["beta"]
 
 
-def q_training_info(agent, level_index):
-    """What the partner's q_learning_level{N}.json says about how this Q agent was trained,
-    or None if the file is not found. The saved best agent is matched to one of the training
-    runs by its Q-table size; if that is not unique, the mean over the runs is reported."""
+def q_training_info(agent, level_index, q_version="v1"):
+    """What the training JSON says about how this Q agent was trained, or None if the file is
+    not found (the path searched is then q_training_path).
+
+    v1: the partner's q_learning_level{N}.json. Its summary has no best-seed field, so the saved
+    best agent is matched to one of the training runs by its Q-table size; if that is not
+    unique, the mean over the runs is reported.
+    v2: results_v2/q_learning_v2_level{N}.json. Same "histories" structure (config, eval_*,
+    q_table_size) plus summary.best_agent_seed, version, patrol_random_p and coin_reward, so the
+    seed is read from the file (and cross-checked against the Q-table size)."""
+    if q_version == "v2":
+        return _q_training_info_v2(agent, level_index)
+    info = _q_training_info_v1(agent, level_index)
+    if info is not None:
+        info.update({"q_version": "v1", "trained_on": "v1 game",
+                     "trained_on_note": "predates the v2 switch; the JSON has no version field"})
+    return info
+
+
+def q_training_path(level_index, q_version="v1"):
+    """The training JSON that q_training_info looks for (first candidate for v1)."""
+    if q_version == "v2":
+        return q_v2_paths(level_index)[1]
+    return Q_AGENT_DIRS[0] / f"q_learning_level{level_index + 1}.json"
+
+
+def _q_training_info_v2(agent, level_index):
+    path = q_v2_paths(level_index)[1]
+    if not path.exists():
+        return None
+    from learning.q_learning import VAL_SEEDS
+    data = json.loads(path.read_text())
+    summary, histories = data["summary"], data["histories"]
+    best = summary.get("best_agent_seed")
+    by_seed = [h for h in histories if h["config"]["agent_seed"] == best]
+    if len(histories) == 1:
+        h = histories[0]
+        which = (f"single training seed run: only seed {h['config']['agent_seed']} was trained, "
+                 "so there was no choice among seeds")
+    elif best is not None and len(by_seed) == 1:
+        h = by_seed[0]
+        which = f"best agent = training seed {best} (summary.best_agent_seed in the JSON)"
+    else:
+        matches = [x for x in histories if x["q_table_size"] == len(agent.q)]
+        h = matches[0] if len(matches) == 1 else histories[0]
+        which = ("training seed identified by Q-table size" if len(matches) == 1
+                 else "training seed NOT identifiable (best_agent_seed missing); showing the first run")
+    if h["q_table_size"] != len(agent.q):
+        which += (f"; WARNING: the loaded Q-table has {len(agent.q):,} states but the JSON run "
+                  f"has {h['q_table_size']:,}")
+    return {"file": path.name, "level": level_index + 1, "level_name": LEVELS[level_index]["name"],
+            "states": len(agent.q), "episodes": h["config"]["episodes"],
+            "val_first": h["eval_success"][0], "val_first_episode": h["eval_episode"][0],
+            "val_last": h["eval_success"][-1], "val_last_episode": h["eval_episode"][-1],
+            "which": which, "validation_seeds": len(VAL_SEEDS), "q_version": "v2",
+            "trained_on": (f"v2 game (patrol p = {summary['patrol_random_p']}, "
+                           f"coin reward {summary['coin_reward']})"),
+            "trained_on_note": None}
+
+
+def _q_training_info_v1(agent, level_index):
     name = f"q_learning_level{level_index + 1}.json"
     path = next((f / name for f in Q_AGENT_DIRS if (f / name).exists()), None)
     if path is None:
@@ -98,15 +171,17 @@ class ViewedAgent:
     For the Q-learning agent, q_state(env) describes the state the agent is about to act in
     (call it BEFORE decide / env.step)."""
 
-    def __init__(self, name, factory, level, planner=None):
+    def __init__(self, name, factory, level, planner=None, q_version="v1"):
         self.name, self.factory, self.level = name, factory, level
+        self.q_version = q_version
         self.planner = planner
         self.agent = None if planner else factory()
         self.has_scores = planner is not None
         self.has_prediction = planner is not None and isinstance(
             planner.simulator, WorldModelSimulator)
         self.is_q = name == "q_learning"
-        self.training = q_training_info(self.agent, level) if self.is_q else None
+        self.training = q_training_info(self.agent, level, q_version) if self.is_q else None
+        self.training_path = q_training_path(level, q_version) if self.is_q else None
 
     def q_state(self, env):
         """The Q-table entry of the current state, whether the state is in the table, and the
@@ -136,7 +211,8 @@ class ViewedAgent:
         return int(self.agent(env)), None, None
 
 
-def build_agent(name, level, alpha, beta):
+def build_agent(name, level, alpha, beta, q_version="v1"):
+    """q_version ("v1" | "v2") only matters for name == "q_learning": which Q agent to load."""
     if name not in AGENT_NAMES:
         raise ValueError(f"unknown agent {name!r}; choose from {AGENT_NAMES}")
     if name == "random":
@@ -144,8 +220,8 @@ def build_agent(name, level, alpha, beta):
     if name == "astar":
         return ViewedAgent(name, AStarAgent, level)
     if name == "q_learning":
-        agent = load_q_agent(level)             # greedy: QAgent.__call__ never explores
-        return ViewedAgent(name, lambda: agent, level)
+        agent = load_q_agent(level, q_version)  # greedy: QAgent.__call__ never explores
+        return ViewedAgent(name, lambda: agent, level, q_version=q_version)
     if name == "true_dynamics":
         sim = TrueDynamicsSimulator()
     else:

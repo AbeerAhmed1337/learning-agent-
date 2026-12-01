@@ -1,0 +1,1769 @@
+{
+  "definitions": {
+    "poe_exact_set_top1": "Select each object's maximum-score cell (ties choose lowest walkable-cell index); compare predicted and true unique cell sets exactly per transition.",
+    "patrol_route_calibration": "On route-oracle patrol move ticks, mean PoE probability assigned to the deterministic route cell versus the observed fraction that followed it.",
+    "note": "MLP references use its existing top-k exact-set metric, where k is the true number of occupied cells. PoE uses per-object MAP cells; exact-set scoring is shared, but the MLP's true-k selection is a generous oracle input."
+  },
+  "fit_reports": [
+    "poe/results/step3_base_local_eval.json",
+    "poe/results/step3_base_local_planner_eval.json",
+    "poe/results/step3_base_walkable_eval.json",
+    "poe/results/step3_base_walkable_planner_eval.json",
+    "poe/results/step3_aug_local_eval.json",
+    "poe/results/step3_aug_local_planner_eval.json",
+    "poe/results/step3_aug_walkable_eval.json",
+    "poe/results/step3_aug_walkable_planner_eval.json"
+  ],
+  "expert_file": "poe/experts/batch02.py",
+  "results": {
+    "transitions_game2_eval.pkl": {
+      "data": {
+        "file": "transitions_game2_eval.pkl",
+        "records_in_file": 52517,
+        "records_used": 52517,
+        "subset_seed": 0,
+        "meta": {
+          "file": "transitions_game2_eval.pkl",
+          "kind": "evaluation episodes on the training maps",
+          "date": "2026-11-30",
+          "game": {
+            "patrol_random_p": 0.2,
+            "coin_reward": 2.0
+          },
+          "random": {
+            "episodes_per_level": 100,
+            "seeds": [
+              10000,
+              10099
+            ]
+          },
+          "q_policy": {
+            "episodes_per_level": 100,
+            "seeds": [
+              10100,
+              10199
+            ],
+            "epsilons": [
+              0.0,
+              0.1,
+              0.25,
+              0.5,
+              0.8
+            ]
+          },
+          "report": {
+            "total": {
+              "transitions": 52517,
+              "transitions_per_level": {
+                "1": 23834,
+                "2": 15818,
+                "3": 12865
+              },
+              "critical_share": 0.12405506788278081,
+              "chaser": {
+                "transitions_levels_2_3": 28683,
+                "chaser_moves": 1983,
+                "chaser_move_share": 0.06913502771676602,
+                "detect_events": 313,
+                "forget_events": 11,
+                "distinct_move_situations": 491,
+                "distinct_move_situations_without_memory_left": 481,
+                "critical_share": 0.17843321828260642,
+                "idle_share": 0.7862148310846145
+              },
+              "caught_by_per_level": {
+                "1": {
+                  "None": 23763,
+                  "patrol": 71
+                },
+                "2": {
+                  "None": 15668,
+                  "patrol": 67,
+                  "chaser": 83
+                },
+                "3": {
+                  "None": 12694,
+                  "patrol": 73,
+                  "chaser": 98
+                }
+              },
+              "patrol_within_2": 4061,
+              "patrol_within_2_no_catch": 3823,
+              "episode_outcomes_per_level": {
+                "1": {
+                  "caught": 71,
+                  "timeout": 27,
+                  "success": 102
+                },
+                "2": {
+                  "caught": 150,
+                  "success": 49,
+                  "timeout": 1
+                },
+                "3": {
+                  "caught": 171,
+                  "success": 29
+                }
+              },
+              "exit_transitions": 180,
+              "exit_transitions_per_level": {
+                "1": 102,
+                "2": 49,
+                "3": 29
+              }
+            },
+            "by_source": {
+              "random": {
+                "transitions": 31486,
+                "transitions_per_level": {
+                  "1": 16595,
+                  "2": 7759,
+                  "3": 7132
+                },
+                "critical_share": 0.11077939401638824,
+                "chaser": {
+                  "transitions_levels_2_3": 14891,
+                  "chaser_moves": 658,
+                  "chaser_move_share": 0.044187764421462626,
+                  "detect_events": 125,
+                  "forget_events": 0,
+                  "distinct_move_situations": 256,
+                  "distinct_move_situations_without_memory_left": 255,
+                  "critical_share": 0.1600295480491572,
+                  "idle_share": 0.8616614062185213
+                },
+                "caught_by_per_level": {
+                  "1": {
+                    "None": 16530,
+                    "patrol": 65
+                  },
+                  "2": {
+                    "None": 7659,
+                    "patrol": 49,
+                    "chaser": 51
+                  },
+                  "3": {
+                    "None": 7032,
+                    "patrol": 55,
+                    "chaser": 45
+                  }
+                },
+                "patrol_within_2": 2661,
+                "patrol_within_2_no_catch": 2473,
+                "episode_outcomes_per_level": {
+                  "1": {
+                    "caught": 65,
+                    "timeout": 22,
+                    "success": 13
+                  },
+                  "2": {
+                    "caught": 100
+                  },
+                  "3": {
+                    "caught": 100
+                  }
+                },
+                "exit_transitions": 13,
+                "exit_transitions_per_level": {
+                  "1": 13,
+                  "2": 0,
+                  "3": 0
+                }
+              },
+              "q_policy": {
+                "transitions": 21031,
+                "transitions_per_level": {
+                  "1": 7239,
+                  "2": 8059,
+                  "3": 5733
+                },
+                "critical_share": 0.1439303884741572,
+                "chaser": {
+                  "transitions_levels_2_3": 13792,
+                  "chaser_moves": 1325,
+                  "chaser_move_share": 0.09607018561484919,
+                  "detect_events": 188,
+                  "forget_events": 11,
+                  "distinct_move_situations": 389,
+                  "distinct_move_situations_without_memory_left": 381,
+                  "critical_share": 0.19830336426914152,
+                  "idle_share": 0.7047563805104409
+                },
+                "caught_by_per_level": {
+                  "1": {
+                    "None": 7233,
+                    "patrol": 6
+                  },
+                  "2": {
+                    "None": 8009,
+                    "chaser": 32,
+                    "patrol": 18
+                  },
+                  "3": {
+                    "None": 5662,
+                    "chaser": 53,
+                    "patrol": 18
+                  }
+                },
+                "patrol_within_2": 1400,
+                "patrol_within_2_no_catch": 1350,
+                "episode_outcomes_per_level": {
+                  "1": {
+                    "success": 89,
+                    "caught": 6,
+                    "timeout": 5
+                  },
+                  "2": {
+                    "success": 49,
+                    "caught": 50,
+                    "timeout": 1
+                  },
+                  "3": {
+                    "success": 29,
+                    "caught": 71
+                  }
+                },
+                "exit_transitions": 167,
+                "exit_transitions_per_level": {
+                  "1": 89,
+                  "2": 49,
+                  "3": 29
+                }
+              }
+            },
+            "distribution": {
+              "source": {
+                "random": 31486,
+                "q_policy": 21031
+              },
+              "chaser_situation": {
+                "no_chaser": 23834,
+                "chaser_routine": 15165,
+                "chaser_move_tick": 7386,
+                "chaser_caught": 321,
+                "chaser_detected": 312,
+                "tracking": 2375,
+                "tracking_move_tick": 1000,
+                "tracking_critical": 2113,
+                "target_forgotten": 11
+              },
+              "scenario": {
+                "random": 31486,
+                "q_policy": 21031
+              },
+              "level": {
+                "1": 23834,
+                "2": 15818,
+                "3": 12865
+              },
+              "chaser_band": {
+                "None": 23834,
+                "7+": 21684,
+                "5-6": 2391,
+                "3-4": 2496,
+                "0-2": 2112
+              },
+              "caught_by": {
+                "None": 52125,
+                "patrol": 211,
+                "chaser": 181
+              },
+              "outcome": {
+                "playing": 51917,
+                "caught": 392,
+                "timeout": 28,
+                "success": 180
+              },
+              "episode_outcome": {
+                "caught": 32305,
+                "timeout": 8400,
+                "success": 11812
+              }
+            }
+          }
+        }
+      },
+      "fits": {
+        "poe/results/step3_base_local_eval.json": {
+          "train_file": "transitions_game2_train.pkl",
+          "support": "local",
+          "per_object_metrics": {
+            "player": {
+              "n": 52517,
+              "top1": 1.0,
+              "mean_prob_true": 0.9999995439337627,
+              "nll": 4.560663473394888e-07,
+              "uniform_nll": 1.2826712598991652,
+              "per_level": {
+                "0": {
+                  "n": 23834,
+                  "top1": 1.0,
+                  "nll": 5.030993066079478e-07
+                },
+                "1": {
+                  "n": 15818,
+                  "top1": 1.0,
+                  "nll": 4.141093653554359e-07
+                },
+                "2": {
+                  "n": 12865,
+                  "top1": 1.0,
+                  "nll": 4.205196695174366e-07
+                }
+              }
+            },
+            "patrol": {
+              "n": 65382,
+              "top1": 0.9692881832920376,
+              "mean_prob_true": 0.9460284540676805,
+              "nll": 0.11182564820162631,
+              "uniform_nll": 1.4099819270211673,
+              "per_level": {
+                "0": {
+                  "n": 23834,
+                  "top1": 0.9633296970714106,
+                  "nll": 0.12852280775136202
+                },
+                "1": {
+                  "n": 15818,
+                  "top1": 0.9752181059552408,
+                  "nll": 0.0956260132687616
+                },
+                "2": {
+                  "n": 25730,
+                  "top1": 0.9711620676253401,
+                  "nll": 0.10631790333802948
+                }
+              }
+            },
+            "chaser": {
+              "n": 28683,
+              "top1": 0.7762414438285162,
+              "mean_prob_true": 0.7725311383732821,
+              "nll": 0.45809532213679993,
+              "uniform_nll": 1.554714324211421,
+              "per_level": {
+                "1": {
+                  "n": 15818,
+                  "top1": 0.773248830446327,
+                  "nll": 0.46547396860089046
+                },
+                "2": {
+                  "n": 12865,
+                  "top1": 0.7799209742194584,
+                  "nll": 0.44902299957411146
+                }
+              }
+            }
+          },
+          "poe_exact_set_top1": {
+            "player": {
+              "overall": {
+                "n": 52517,
+                "correct": 52517,
+                "accuracy": 1.0
+              },
+              "0": {
+                "n": 23834,
+                "correct": 23834,
+                "accuracy": 1.0
+              },
+              "1": {
+                "n": 15818,
+                "correct": 15818,
+                "accuracy": 1.0
+              },
+              "2": {
+                "n": 12865,
+                "correct": 12865,
+                "accuracy": 1.0
+              }
+            },
+            "patrol": {
+              "overall": {
+                "n": 52517,
+                "correct": 50647,
+                "accuracy": 0.9643924824342593
+              },
+              "0": {
+                "n": 23834,
+                "correct": 22997,
+                "accuracy": 0.9648821011999664
+              },
+              "1": {
+                "n": 15818,
+                "correct": 15436,
+                "accuracy": 0.975850297129852
+              },
+              "2": {
+                "n": 12865,
+                "correct": 12214,
+                "accuracy": 0.9493975903614458
+              }
+            },
+            "chaser": {
+              "overall": {
+                "n": 28683,
+                "correct": 20995,
+                "accuracy": 0.7319666701530523
+              },
+              "1": {
+                "n": 15818,
+                "correct": 11458,
+                "accuracy": 0.7243646478695157
+              },
+              "2": {
+                "n": 12865,
+                "correct": 9537,
+                "accuracy": 0.741313641663428
+              }
+            }
+          },
+          "patrol_route_calibration": {
+            "move_tick_patrols": 12698,
+            "observed_route_follow": 0.8732083792723263,
+            "mean_probability_route_cell": 0.8264535374372635,
+            "calibration_gap": -0.046754841835062844
+          },
+          "mlp_patrol_route_calibration": {
+            "model_variant": "uniform_ce_all_e30_game2",
+            "move_tick_patrols": 12698,
+            "observed_route_follow": 0.8732083792723263,
+            "mean_probability_route_cell": 0.8475784063339233,
+            "calibration_gap": -0.025629972938402967
+          },
+          "skipped_outside_support_objects": {
+            "player": 0,
+            "patrol": 0,
+            "chaser": 0
+          },
+          "mlp_exact_set_reference_file": "results/uniform_ce_all_e30_game2_guard_channels.json",
+          "mlp_exact_set_reference": {
+            "player": {
+              "n": 52517,
+              "model_correct": 52507,
+              "baseline_correct": 22977,
+              "model_accuracy": 0.9998095854675629,
+              "baseline_accuracy": 0.4375154711807605
+            },
+            "patrol": {
+              "n": 52517,
+              "model_correct": 50770,
+              "baseline_correct": 42292,
+              "model_accuracy": 0.9667345811832359,
+              "baseline_accuracy": 0.8053011405830492
+            },
+            "chaser": {
+              "n": 28683,
+              "model_correct": 28559,
+              "baseline_correct": 26700,
+              "model_accuracy": 0.9956768817766621,
+              "baseline_accuracy": 0.930864972283234
+            }
+          }
+        },
+        "poe/results/step3_aug_local_eval.json": {
+          "train_file": "transitions_game2_planner_augmented_train.pkl",
+          "support": "local",
+          "per_object_metrics": {
+            "player": {
+              "n": 52517,
+              "top1": 1.0,
+              "mean_prob_true": 0.9999995894894844,
+              "nll": 4.1051060475623166e-07,
+              "uniform_nll": 1.2826712598991652,
+              "per_level": {
+                "0": {
+                  "n": 23834,
+                  "top1": 1.0,
+                  "nll": 4.5284551764951474e-07
+                },
+                "1": {
+                  "n": 15818,
+                  "top1": 1.0,
+                  "nll": 3.727446379751734e-07
+                },
+                "2": {
+                  "n": 12865,
+                  "top1": 1.0,
+                  "nll": 3.7851462719263045e-07
+                }
+              }
+            },
+            "patrol": {
+              "n": 65382,
+              "top1": 0.9692881832920376,
+              "mean_prob_true": 0.9459358783267651,
+              "nll": 0.11184132898035777,
+              "uniform_nll": 1.4099819270211673,
+              "per_level": {
+                "0": {
+                  "n": 23834,
+                  "top1": 0.9633296970714106,
+                  "nll": 0.128545343423483
+                },
+                "1": {
+                  "n": 15818,
+                  "top1": 0.9752181059552408,
+                  "nll": 0.09563960025533695
+                },
+                "2": {
+                  "n": 25730,
+                  "top1": 0.9711620676253401,
+                  "nll": 0.10632852154681453
+                }
+              }
+            },
+            "chaser": {
+              "n": 28683,
+              "top1": 0.7762414438285162,
+              "mean_prob_true": 0.7720959227559676,
+              "nll": 0.4579837998034728,
+              "uniform_nll": 1.554714324211421,
+              "per_level": {
+                "1": {
+                  "n": 15818,
+                  "top1": 0.773248830446327,
+                  "nll": 0.46526480176819135
+                },
+                "2": {
+                  "n": 12865,
+                  "top1": 0.7799209742194584,
+                  "nll": 0.44903153481490543
+                }
+              }
+            }
+          },
+          "poe_exact_set_top1": {
+            "player": {
+              "overall": {
+                "n": 52517,
+                "correct": 52517,
+                "accuracy": 1.0
+              },
+              "0": {
+                "n": 23834,
+                "correct": 23834,
+                "accuracy": 1.0
+              },
+              "1": {
+                "n": 15818,
+                "correct": 15818,
+                "accuracy": 1.0
+              },
+              "2": {
+                "n": 12865,
+                "correct": 12865,
+                "accuracy": 1.0
+              }
+            },
+            "patrol": {
+              "overall": {
+                "n": 52517,
+                "correct": 50647,
+                "accuracy": 0.9643924824342593
+              },
+              "0": {
+                "n": 23834,
+                "correct": 22997,
+                "accuracy": 0.9648821011999664
+              },
+              "1": {
+                "n": 15818,
+                "correct": 15436,
+                "accuracy": 0.975850297129852
+              },
+              "2": {
+                "n": 12865,
+                "correct": 12214,
+                "accuracy": 0.9493975903614458
+              }
+            },
+            "chaser": {
+              "overall": {
+                "n": 28683,
+                "correct": 20995,
+                "accuracy": 0.7319666701530523
+              },
+              "1": {
+                "n": 15818,
+                "correct": 11458,
+                "accuracy": 0.7243646478695157
+              },
+              "2": {
+                "n": 12865,
+                "correct": 9537,
+                "accuracy": 0.741313641663428
+              }
+            }
+          },
+          "patrol_route_calibration": {
+            "move_tick_patrols": 12698,
+            "observed_route_follow": 0.8732083792723263,
+            "mean_probability_route_cell": 0.8258783209792645,
+            "calibration_gap": -0.047330058293061805
+          },
+          "mlp_patrol_route_calibration": {
+            "model_variant": "uniform_ce_all_e30_game2_planner_aug",
+            "move_tick_patrols": 12698,
+            "observed_route_follow": 0.8732083792723263,
+            "mean_probability_route_cell": 0.8274303078651428,
+            "calibration_gap": -0.045778071407183485
+          },
+          "skipped_outside_support_objects": {
+            "player": 0,
+            "patrol": 0,
+            "chaser": 0
+          },
+          "mlp_exact_set_reference_file": "results/uniform_ce_all_e30_game2_planner_aug_eval_original_guard_channels.json",
+          "mlp_exact_set_reference": {
+            "player": {
+              "n": 52517,
+              "model_correct": 52510,
+              "baseline_correct": 22977,
+              "model_accuracy": 0.999866709827294,
+              "baseline_accuracy": 0.4375154711807605
+            },
+            "patrol": {
+              "n": 52517,
+              "model_correct": 50763,
+              "baseline_correct": 42292,
+              "model_accuracy": 0.9666012910105299,
+              "baseline_accuracy": 0.8053011405830492
+            },
+            "chaser": {
+              "n": 28683,
+              "model_correct": 28574,
+              "baseline_correct": 26700,
+              "model_accuracy": 0.9961998396262595,
+              "baseline_accuracy": 0.930864972283234
+            }
+          }
+        },
+        "poe/results/step3_base_walkable_eval.json": {
+          "train_file": "transitions_game2_train.pkl",
+          "support": "walkable",
+          "per_object_metrics": {
+            "player": {
+              "n": 52517,
+              "top1": 1.0,
+              "mean_prob_true": 0.9999995411124278,
+              "nll": 4.5888767756024087e-07,
+              "uniform_nll": 4.000802069680952,
+              "per_level": {
+                "0": {
+                  "n": 23834,
+                  "top1": 1.0,
+                  "nll": 4.868789034162546e-07
+                },
+                "1": {
+                  "n": 15818,
+                  "top1": 1.0,
+                  "nll": 4.3562850393641384e-07
+                },
+                "2": {
+                  "n": 12865,
+                  "top1": 1.0,
+                  "nll": 4.3562850393641384e-07
+                }
+              }
+            },
+            "patrol": {
+              "n": 65382,
+              "top1": 0.9692881832920376,
+              "mean_prob_true": 0.9453408547856289,
+              "nll": 0.18457720714813286,
+              "uniform_nll": 3.991050636765236,
+              "per_level": {
+                "0": {
+                  "n": 23834,
+                  "top1": 0.9633296970714106,
+                  "nll": 0.2059069947814957
+                },
+                "1": {
+                  "n": 15818,
+                  "top1": 0.9752181059552408,
+                  "nll": 0.1630995929882198
+                },
+                "2": {
+                  "n": 25730,
+                  "top1": 0.9711620676253401,
+                  "nll": 0.17802294140106462
+                }
+              }
+            },
+            "chaser": {
+              "n": 28683,
+              "top1": 0.7283967006276387,
+              "mean_prob_true": 0.7248127136249415,
+              "nll": 1.0920125715359403,
+              "uniform_nll": 3.9512437185814298,
+              "per_level": {
+                "1": {
+                  "n": 15818,
+                  "top1": 0.7240825933454584,
+                  "nll": 1.1154940204312895
+                },
+                "2": {
+                  "n": 12865,
+                  "top1": 0.7337010573310612,
+                  "nll": 1.063141249450698
+                }
+              }
+            }
+          },
+          "poe_exact_set_top1": {
+            "player": {
+              "overall": {
+                "n": 52517,
+                "correct": 52517,
+                "accuracy": 1.0
+              },
+              "0": {
+                "n": 23834,
+                "correct": 23834,
+                "accuracy": 1.0
+              },
+              "1": {
+                "n": 15818,
+                "correct": 15818,
+                "accuracy": 1.0
+              },
+              "2": {
+                "n": 12865,
+                "correct": 12865,
+                "accuracy": 1.0
+              }
+            },
+            "patrol": {
+              "overall": {
+                "n": 52517,
+                "correct": 50647,
+                "accuracy": 0.9643924824342593
+              },
+              "0": {
+                "n": 23834,
+                "correct": 22997,
+                "accuracy": 0.9648821011999664
+              },
+              "1": {
+                "n": 15818,
+                "correct": 15436,
+                "accuracy": 0.975850297129852
+              },
+              "2": {
+                "n": 12865,
+                "correct": 12214,
+                "accuracy": 0.9493975903614458
+              }
+            },
+            "chaser": {
+              "overall": {
+                "n": 28683,
+                "correct": 20910,
+                "accuracy": 0.7290032423386675
+              },
+              "1": {
+                "n": 15818,
+                "correct": 11430,
+                "accuracy": 0.7225945125806044
+              },
+              "2": {
+                "n": 12865,
+                "correct": 9480,
+                "accuracy": 0.7368830159347066
+              }
+            }
+          },
+          "patrol_route_calibration": {
+            "move_tick_patrols": 12698,
+            "observed_route_follow": 0.8732083792723263,
+            "mean_probability_route_cell": 0.8295511993664038,
+            "calibration_gap": -0.04365717990592255
+          },
+          "mlp_patrol_route_calibration": {
+            "model_variant": "uniform_ce_all_e30_game2",
+            "move_tick_patrols": 12698,
+            "observed_route_follow": 0.8732083792723263,
+            "mean_probability_route_cell": 0.8475784063339233,
+            "calibration_gap": -0.025629972938402967
+          },
+          "skipped_outside_support_objects": {
+            "player": 0,
+            "patrol": 0,
+            "chaser": 0
+          },
+          "mlp_exact_set_reference_file": "results/uniform_ce_all_e30_game2_guard_channels.json",
+          "mlp_exact_set_reference": {
+            "player": {
+              "n": 52517,
+              "model_correct": 52507,
+              "baseline_correct": 22977,
+              "model_accuracy": 0.9998095854675629,
+              "baseline_accuracy": 0.4375154711807605
+            },
+            "patrol": {
+              "n": 52517,
+              "model_correct": 50770,
+              "baseline_correct": 42292,
+              "model_accuracy": 0.9667345811832359,
+              "baseline_accuracy": 0.8053011405830492
+            },
+            "chaser": {
+              "n": 28683,
+              "model_correct": 28559,
+              "baseline_correct": 26700,
+              "model_accuracy": 0.9956768817766621,
+              "baseline_accuracy": 0.930864972283234
+            }
+          }
+        },
+        "poe/results/step3_aug_walkable_eval.json": {
+          "train_file": "transitions_game2_planner_augmented_train.pkl",
+          "support": "walkable",
+          "per_object_metrics": {
+            "player": {
+              "n": 52517,
+              "top1": 1.0,
+              "mean_prob_true": 0.9999995858718077,
+              "nll": 4.141282783861545e-07,
+              "uniform_nll": 4.000802069680952,
+              "per_level": {
+                "0": {
+                  "n": 23834,
+                  "top1": 1.0,
+                  "nll": 4.3938927163367225e-07
+                },
+                "1": {
+                  "n": 15818,
+                  "top1": 1.0,
+                  "nll": 3.9313777833172026e-07
+                },
+                "2": {
+                  "n": 12865,
+                  "top1": 1.0,
+                  "nll": 3.9313777833172026e-07
+                }
+              }
+            },
+            "patrol": {
+              "n": 65382,
+              "top1": 0.9692881832920376,
+              "mean_prob_true": 0.9453349270485016,
+              "nll": 0.18457804488107554,
+              "uniform_nll": 3.991050636765236,
+              "per_level": {
+                "0": {
+                  "n": 23834,
+                  "top1": 0.9633296970714106,
+                  "nll": 0.20590772391327558
+                },
+                "1": {
+                  "n": 15818,
+                  "top1": 0.9752181059552408,
+                  "nll": 0.16310089892932608
+                },
+                "2": {
+                  "n": 25730,
+                  "top1": 0.9711620676253401,
+                  "nll": 0.17802359189278627
+                }
+              }
+            },
+            "chaser": {
+              "n": 28683,
+              "top1": 0.7283967006276387,
+              "mean_prob_true": 0.7244308070480585,
+              "nll": 1.0918869392877628,
+              "uniform_nll": 3.9512437185814298,
+              "per_level": {
+                "1": {
+                  "n": 15818,
+                  "top1": 0.7240825933454584,
+                  "nll": 1.1152548587052
+                },
+                "2": {
+                  "n": 12865,
+                  "top1": 0.7337010573310612,
+                  "nll": 1.0631552059535212
+                }
+              }
+            }
+          },
+          "poe_exact_set_top1": {
+            "player": {
+              "overall": {
+                "n": 52517,
+                "correct": 52517,
+                "accuracy": 1.0
+              },
+              "0": {
+                "n": 23834,
+                "correct": 23834,
+                "accuracy": 1.0
+              },
+              "1": {
+                "n": 15818,
+                "correct": 15818,
+                "accuracy": 1.0
+              },
+              "2": {
+                "n": 12865,
+                "correct": 12865,
+                "accuracy": 1.0
+              }
+            },
+            "patrol": {
+              "overall": {
+                "n": 52517,
+                "correct": 50647,
+                "accuracy": 0.9643924824342593
+              },
+              "0": {
+                "n": 23834,
+                "correct": 22997,
+                "accuracy": 0.9648821011999664
+              },
+              "1": {
+                "n": 15818,
+                "correct": 15436,
+                "accuracy": 0.975850297129852
+              },
+              "2": {
+                "n": 12865,
+                "correct": 12214,
+                "accuracy": 0.9493975903614458
+              }
+            },
+            "chaser": {
+              "overall": {
+                "n": 28683,
+                "correct": 20910,
+                "accuracy": 0.7290032423386675
+              },
+              "1": {
+                "n": 15818,
+                "correct": 11430,
+                "accuracy": 0.7225945125806044
+              },
+              "2": {
+                "n": 12865,
+                "correct": 9480,
+                "accuracy": 0.7368830159347066
+              }
+            }
+          },
+          "patrol_route_calibration": {
+            "move_tick_patrols": 12698,
+            "observed_route_follow": 0.8732083792723263,
+            "mean_probability_route_cell": 0.8295159858835068,
+            "calibration_gap": -0.04369239338881947
+          },
+          "mlp_patrol_route_calibration": {
+            "model_variant": "uniform_ce_all_e30_game2_planner_aug",
+            "move_tick_patrols": 12698,
+            "observed_route_follow": 0.8732083792723263,
+            "mean_probability_route_cell": 0.8274303078651428,
+            "calibration_gap": -0.045778071407183485
+          },
+          "skipped_outside_support_objects": {
+            "player": 0,
+            "patrol": 0,
+            "chaser": 0
+          },
+          "mlp_exact_set_reference_file": "results/uniform_ce_all_e30_game2_planner_aug_eval_original_guard_channels.json",
+          "mlp_exact_set_reference": {
+            "player": {
+              "n": 52517,
+              "model_correct": 52510,
+              "baseline_correct": 22977,
+              "model_accuracy": 0.999866709827294,
+              "baseline_accuracy": 0.4375154711807605
+            },
+            "patrol": {
+              "n": 52517,
+              "model_correct": 50763,
+              "baseline_correct": 42292,
+              "model_accuracy": 0.9666012910105299,
+              "baseline_accuracy": 0.8053011405830492
+            },
+            "chaser": {
+              "n": 28683,
+              "model_correct": 28574,
+              "baseline_correct": 26700,
+              "model_accuracy": 0.9961998396262595,
+              "baseline_accuracy": 0.930864972283234
+            }
+          }
+        }
+      }
+    },
+    "transitions_game2_planner_eval.pkl": {
+      "data": {
+        "file": "transitions_game2_planner_eval.pkl",
+        "records_in_file": 6636,
+        "records_used": 6636,
+        "subset_seed": 0,
+        "meta": {
+          "file": "transitions_game2_planner_eval.pkl",
+          "kind": "held-out planner-visited evaluation",
+          "date": "2026-12-01",
+          "game": {
+            "patrol_random_p": 0.2,
+            "coin_reward": 2.0
+          },
+          "collection": {
+            "planner": "world-model baseline with detector=rule; no exact chaser expert and no sampled patrol futures",
+            "world_model": "uniform_ce_all_e30_game2",
+            "reward_head": "reward_done_v2_game2",
+            "planner_parameters": {
+              "alpha": 0.05,
+              "beta": 0.25,
+              "alpha_c": 0.0
+            },
+            "near_chaser_manhattan_distance": 3,
+            "training_collection": {
+              "episodes_per_level": 200,
+              "seed_ranges_by_level": {
+                "2": [
+                  20000,
+                  20199
+                ],
+                "3": [
+                  20000,
+                  20199
+                ]
+              },
+              "transitions": 53879,
+              "actual_transitions": 14379,
+              "near_chaser_states": 9335,
+              "branched_states": 9335,
+              "branch_transitions": 39500,
+              "branch_duplicates_skipped": 7175,
+              "episode_outcomes": {
+                "caught": 299,
+                "success": 100,
+                "timeout": 1
+              }
+            },
+            "held_out_collection": {
+              "episodes_per_level": 100,
+              "seed_ranges_by_level": {
+                "2": [
+                  11000,
+                  11099
+                ],
+                "3": [
+                  11000,
+                  11099
+                ]
+              },
+              "transitions": 6636,
+              "actual_transitions": 6636,
+              "near_chaser_states": 4051,
+              "branched_states": 0,
+              "branch_transitions": 0,
+              "branch_duplicates_skipped": 0,
+              "episode_outcomes": {
+                "caught": 149,
+                "success": 51
+              }
+            },
+            "training_seeds": {
+              "2": [
+                20000,
+                20199
+              ],
+              "3": [
+                20000,
+                20199
+              ]
+            },
+            "held_out_seeds": {
+              "2": [
+                11000,
+                11099
+              ],
+              "3": [
+                11000,
+                11099
+              ]
+            },
+            "base_training_file": "transitions_game2_train.pkl",
+            "base_training_transitions": 479036,
+            "never_use_for_training": true,
+            "evaluation_file": "transitions_game2_planner_eval.pkl"
+          },
+          "report": {
+            "transitions": 6636,
+            "source_counts": {
+              "planner_baseline": 6636
+            },
+            "scenario_counts": {
+              "planner_visited": 6636
+            },
+            "critical_transitions": 4485,
+            "by_level": {
+              "2": {
+                "transitions": 3997,
+                "actual_transitions": 3997,
+                "branch_transitions": 0,
+                "episodes": 100,
+                "episode_outcomes": {
+                  "caught": 79,
+                  "success": 21
+                },
+                "critical_transitions": 2808
+              },
+              "3": {
+                "transitions": 2639,
+                "actual_transitions": 2639,
+                "branch_transitions": 0,
+                "episodes": 100,
+                "episode_outcomes": {
+                  "caught": 70,
+                  "success": 30
+                },
+                "critical_transitions": 1677
+              }
+            }
+          }
+        }
+      },
+      "fits": {
+        "poe/results/step3_base_local_planner_eval.json": {
+          "train_file": "transitions_game2_train.pkl",
+          "support": "local",
+          "per_object_metrics": {
+            "player": {
+              "n": 6636,
+              "top1": 1.0,
+              "mean_prob_true": 0.9999995544555097,
+              "nll": 4.455445932081952e-07,
+              "uniform_nll": 1.270606714320468,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 1.0,
+                  "nll": 4.4132423585010307e-07
+                },
+                "2": {
+                  "n": 2639,
+                  "top1": 1.0,
+                  "nll": 4.5193669944551773e-07
+                }
+              }
+            },
+            "patrol": {
+              "n": 9275,
+              "top1": 0.9725067385444744,
+              "mean_prob_true": 0.9518214445320767,
+              "nll": 0.10081460973858333,
+              "uniform_nll": 1.3380479794118973,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 0.973480110082562,
+                  "nll": 0.09953338504915049
+                },
+                "2": {
+                  "n": 5278,
+                  "top1": 0.9717696097006442,
+                  "nll": 0.10178487405909549
+                }
+              }
+            },
+            "chaser": {
+              "n": 6636,
+              "top1": 0.8451778179626281,
+              "mean_prob_true": 0.8353860362154364,
+              "nll": 0.3703251608006903,
+              "uniform_nll": 1.4312872036622952,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 0.824668501376032,
+                  "nll": 0.44622731560076523
+                },
+                "2": {
+                  "n": 2639,
+                  "top1": 0.8762410003789315,
+                  "nll": 0.2553646027347941
+                }
+              }
+            }
+          },
+          "poe_exact_set_top1": {
+            "player": {
+              "overall": {
+                "n": 6636,
+                "correct": 6636,
+                "accuracy": 1.0
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3997,
+                "accuracy": 1.0
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2639,
+                "accuracy": 1.0
+              }
+            },
+            "patrol": {
+              "overall": {
+                "n": 6636,
+                "correct": 6409,
+                "accuracy": 0.965792646172393
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3896,
+                "accuracy": 0.9747310482862147
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2513,
+                "accuracy": 0.9522546419098143
+              }
+            },
+            "chaser": {
+              "overall": {
+                "n": 6636,
+                "correct": 5430,
+                "accuracy": 0.8182640144665461
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3131,
+                "accuracy": 0.7833375031273455
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2299,
+                "accuracy": 0.8711633194391815
+              }
+            }
+          },
+          "patrol_route_calibration": {
+            "move_tick_patrols": 1721,
+            "observed_route_follow": 0.8779779198140616,
+            "mean_probability_route_cell": 0.8441909671057409,
+            "calibration_gap": -0.03378695270832066
+          },
+          "mlp_patrol_route_calibration": {
+            "model_variant": "uniform_ce_all_e30_game2",
+            "move_tick_patrols": 1721,
+            "observed_route_follow": 0.8779779198140616,
+            "mean_probability_route_cell": 0.8244594931602478,
+            "calibration_gap": -0.05351842665381379
+          },
+          "skipped_outside_support_objects": {
+            "player": 0,
+            "patrol": 0,
+            "chaser": 0
+          },
+          "mlp_exact_set_reference_file": "results/step3_mlp_base_planner_eval_guard_channels.json",
+          "mlp_exact_set_reference": {
+            "player": {
+              "n": 6636,
+              "model_correct": 6629,
+              "baseline_correct": 2115,
+              "model_accuracy": 0.9989451476793249,
+              "baseline_accuracy": 0.31871609403254975
+            },
+            "patrol": {
+              "n": 6636,
+              "model_correct": 6399,
+              "baseline_correct": 5395,
+              "model_accuracy": 0.9642857142857143,
+              "baseline_accuracy": 0.8129897528631705
+            },
+            "chaser": {
+              "n": 6636,
+              "model_correct": 6424,
+              "baseline_correct": 4945,
+              "model_accuracy": 0.9680530440024111,
+              "baseline_accuracy": 0.745177817962628
+            }
+          }
+        },
+        "poe/results/step3_aug_local_planner_eval.json": {
+          "train_file": "transitions_game2_planner_augmented_train.pkl",
+          "support": "local",
+          "per_object_metrics": {
+            "player": {
+              "n": 6636,
+              "top1": 1.0,
+              "mean_prob_true": 0.9999995989602318,
+              "nll": 4.0103985161582973e-07,
+              "uniform_nll": 1.270606714320468,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 1.0,
+                  "nll": 3.972410589482926e-07
+                },
+                "2": {
+                  "n": 2639,
+                  "top1": 1.0,
+                  "nll": 4.0679346066931433e-07
+                }
+              }
+            },
+            "patrol": {
+              "n": 9275,
+              "top1": 0.9725067385444744,
+              "mean_prob_true": 0.951737693026134,
+              "nll": 0.1008229683011061,
+              "uniform_nll": 1.3380479794118973,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 0.973480110082562,
+                  "nll": 0.0995390891674237
+                },
+                "2": {
+                  "n": 5278,
+                  "top1": 0.9717696097006442,
+                  "nll": 0.10179524281746238
+                }
+              }
+            },
+            "chaser": {
+              "n": 6636,
+              "top1": 0.8451778179626281,
+              "mean_prob_true": 0.8342558862296945,
+              "nll": 0.36678754533305585,
+              "uniform_nll": 1.4312872036622952,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 0.824668501376032,
+                  "nll": 0.4397425655664342
+                },
+                "2": {
+                  "n": 2639,
+                  "top1": 0.8762410003789315,
+                  "nll": 0.25629068444907976
+                }
+              }
+            }
+          },
+          "poe_exact_set_top1": {
+            "player": {
+              "overall": {
+                "n": 6636,
+                "correct": 6636,
+                "accuracy": 1.0
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3997,
+                "accuracy": 1.0
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2639,
+                "accuracy": 1.0
+              }
+            },
+            "patrol": {
+              "overall": {
+                "n": 6636,
+                "correct": 6409,
+                "accuracy": 0.965792646172393
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3896,
+                "accuracy": 0.9747310482862147
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2513,
+                "accuracy": 0.9522546419098143
+              }
+            },
+            "chaser": {
+              "overall": {
+                "n": 6636,
+                "correct": 5430,
+                "accuracy": 0.8182640144665461
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3131,
+                "accuracy": 0.7833375031273455
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2299,
+                "accuracy": 0.8711633194391815
+              }
+            }
+          },
+          "patrol_route_calibration": {
+            "move_tick_patrols": 1721,
+            "observed_route_follow": 0.8779779198140616,
+            "mean_probability_route_cell": 0.8436484240242025,
+            "calibration_gap": -0.03432949578985911
+          },
+          "mlp_patrol_route_calibration": {
+            "model_variant": "uniform_ce_all_e30_game2_planner_aug",
+            "move_tick_patrols": 1721,
+            "observed_route_follow": 0.8779779198140616,
+            "mean_probability_route_cell": 0.8397199511528015,
+            "calibration_gap": -0.03825796866126008
+          },
+          "skipped_outside_support_objects": {
+            "player": 0,
+            "patrol": 0,
+            "chaser": 0
+          },
+          "mlp_exact_set_reference_file": "results/uniform_ce_all_e30_game2_planner_aug_eval_planner_visits_guard_channels.json",
+          "mlp_exact_set_reference": {
+            "player": {
+              "n": 6636,
+              "model_correct": 6633,
+              "baseline_correct": 2115,
+              "model_accuracy": 0.9995479204339964,
+              "baseline_accuracy": 0.31871609403254975
+            },
+            "patrol": {
+              "n": 6636,
+              "model_correct": 6401,
+              "baseline_correct": 5395,
+              "model_accuracy": 0.96458710066305,
+              "baseline_accuracy": 0.8129897528631705
+            },
+            "chaser": {
+              "n": 6636,
+              "model_correct": 6604,
+              "baseline_correct": 4945,
+              "model_accuracy": 0.995177817962628,
+              "baseline_accuracy": 0.745177817962628
+            }
+          }
+        },
+        "poe/results/step3_base_walkable_planner_eval.json": {
+          "train_file": "transitions_game2_train.pkl",
+          "support": "walkable",
+          "per_object_metrics": {
+            "player": {
+              "n": 6636,
+              "top1": 1.0,
+              "mean_prob_true": 0.9999995643715903,
+              "nll": 4.3562850393641384e-07,
+              "uniform_nll": 3.95124371858143,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 1.0,
+                  "nll": 4.3562850393641384e-07
+                },
+                "2": {
+                  "n": 2639,
+                  "top1": 1.0,
+                  "nll": 4.3562850393641384e-07
+                }
+              }
+            },
+            "patrol": {
+              "n": 9275,
+              "top1": 0.9725067385444744,
+              "mean_prob_true": 0.950103260258331,
+              "nll": 0.1699202179700389,
+              "uniform_nll": 3.9512437185814298,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 0.973480110082562,
+                  "nll": 0.1703706508684135
+                },
+                "2": {
+                  "n": 5278,
+                  "top1": 0.9717696097006442,
+                  "nll": 0.16957910764514245
+                }
+              }
+            },
+            "chaser": {
+              "n": 6636,
+              "top1": 0.831203343070432,
+              "mean_prob_true": 0.8200114646544903,
+              "nll": 0.6936646732205329,
+              "uniform_nll": 3.95124371858143,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 0.8133167183079618,
+                  "nll": 0.8122583423627118
+                },
+                "2": {
+                  "n": 2639,
+                  "top1": 0.8582942256682311,
+                  "nll": 0.5140440231404689
+                }
+              }
+            }
+          },
+          "poe_exact_set_top1": {
+            "player": {
+              "overall": {
+                "n": 6636,
+                "correct": 6636,
+                "accuracy": 1.0
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3997,
+                "accuracy": 1.0
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2639,
+                "accuracy": 1.0
+              }
+            },
+            "patrol": {
+              "overall": {
+                "n": 6636,
+                "correct": 6409,
+                "accuracy": 0.965792646172393
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3896,
+                "accuracy": 0.9747310482862147
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2513,
+                "accuracy": 0.9522546419098143
+              }
+            },
+            "chaser": {
+              "overall": {
+                "n": 6636,
+                "correct": 5404,
+                "accuracy": 0.8143459915611815
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3120,
+                "accuracy": 0.7805854390793094
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2284,
+                "accuracy": 0.8654793482379689
+              }
+            }
+          },
+          "patrol_route_calibration": {
+            "move_tick_patrols": 1721,
+            "observed_route_follow": 0.8779779198140616,
+            "mean_probability_route_cell": 0.8408669952367864,
+            "calibration_gap": -0.03711092457727516
+          },
+          "mlp_patrol_route_calibration": {
+            "model_variant": "uniform_ce_all_e30_game2",
+            "move_tick_patrols": 1721,
+            "observed_route_follow": 0.8779779198140616,
+            "mean_probability_route_cell": 0.8244594931602478,
+            "calibration_gap": -0.05351842665381379
+          },
+          "skipped_outside_support_objects": {
+            "player": 0,
+            "patrol": 0,
+            "chaser": 0
+          },
+          "mlp_exact_set_reference_file": "results/step3_mlp_base_planner_eval_guard_channels.json",
+          "mlp_exact_set_reference": {
+            "player": {
+              "n": 6636,
+              "model_correct": 6629,
+              "baseline_correct": 2115,
+              "model_accuracy": 0.9989451476793249,
+              "baseline_accuracy": 0.31871609403254975
+            },
+            "patrol": {
+              "n": 6636,
+              "model_correct": 6399,
+              "baseline_correct": 5395,
+              "model_accuracy": 0.9642857142857143,
+              "baseline_accuracy": 0.8129897528631705
+            },
+            "chaser": {
+              "n": 6636,
+              "model_correct": 6424,
+              "baseline_correct": 4945,
+              "model_accuracy": 0.9680530440024111,
+              "baseline_accuracy": 0.745177817962628
+            }
+          }
+        },
+        "poe/results/step3_aug_walkable_planner_eval.json": {
+          "train_file": "transitions_game2_planner_augmented_train.pkl",
+          "support": "walkable",
+          "per_object_metrics": {
+            "player": {
+              "n": 6636,
+              "top1": 1.0,
+              "mean_prob_true": 0.9999996068622996,
+              "nll": 3.9313777833172026e-07,
+              "uniform_nll": 3.95124371858143,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 1.0,
+                  "nll": 3.9313777833172026e-07
+                },
+                "2": {
+                  "n": 2639,
+                  "top1": 1.0,
+                  "nll": 3.9313777833172026e-07
+                }
+              }
+            },
+            "patrol": {
+              "n": 9275,
+              "top1": 0.9725067385444744,
+              "mean_prob_true": 0.9500976717730009,
+              "nll": 0.16992093766837468,
+              "uniform_nll": 3.9512437185814298,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 0.973480110082562,
+                  "nll": 0.17037145582835544
+                },
+                "2": {
+                  "n": 5278,
+                  "top1": 0.9717696097006442,
+                  "nll": 0.16957976277533882
+                }
+              }
+            },
+            "chaser": {
+              "n": 6636,
+              "top1": 0.831203343070432,
+              "mean_prob_true": 0.818852462841649,
+              "nll": 0.6904906255091625,
+              "uniform_nll": 3.95124371858143,
+              "per_level": {
+                "1": {
+                  "n": 3997,
+                  "top1": 0.8133167183079618,
+                  "nll": 0.8064137412306001
+                },
+                "2": {
+                  "n": 2639,
+                  "top1": 0.8582942256682311,
+                  "nll": 0.5149147658886293
+                }
+              }
+            }
+          },
+          "poe_exact_set_top1": {
+            "player": {
+              "overall": {
+                "n": 6636,
+                "correct": 6636,
+                "accuracy": 1.0
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3997,
+                "accuracy": 1.0
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2639,
+                "accuracy": 1.0
+              }
+            },
+            "patrol": {
+              "overall": {
+                "n": 6636,
+                "correct": 6409,
+                "accuracy": 0.965792646172393
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3896,
+                "accuracy": 0.9747310482862147
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2513,
+                "accuracy": 0.9522546419098143
+              }
+            },
+            "chaser": {
+              "overall": {
+                "n": 6636,
+                "correct": 5404,
+                "accuracy": 0.8143459915611815
+              },
+              "1": {
+                "n": 3997,
+                "correct": 3120,
+                "accuracy": 0.7805854390793094
+              },
+              "2": {
+                "n": 2639,
+                "correct": 2284,
+                "accuracy": 0.8654793482379689
+              }
+            }
+          },
+          "patrol_route_calibration": {
+            "move_tick_patrols": 1721,
+            "observed_route_follow": 0.8779779198140616,
+            "mean_probability_route_cell": 0.840832518389783,
+            "calibration_gap": -0.03714540142427858
+          },
+          "mlp_patrol_route_calibration": {
+            "model_variant": "uniform_ce_all_e30_game2_planner_aug",
+            "move_tick_patrols": 1721,
+            "observed_route_follow": 0.8779779198140616,
+            "mean_probability_route_cell": 0.8397199511528015,
+            "calibration_gap": -0.03825796866126008
+          },
+          "skipped_outside_support_objects": {
+            "player": 0,
+            "patrol": 0,
+            "chaser": 0
+          },
+          "mlp_exact_set_reference_file": "results/uniform_ce_all_e30_game2_planner_aug_eval_planner_visits_guard_channels.json",
+          "mlp_exact_set_reference": {
+            "player": {
+              "n": 6636,
+              "model_correct": 6633,
+              "baseline_correct": 2115,
+              "model_accuracy": 0.9995479204339964,
+              "baseline_accuracy": 0.31871609403254975
+            },
+            "patrol": {
+              "n": 6636,
+              "model_correct": 6401,
+              "baseline_correct": 5395,
+              "model_accuracy": 0.96458710066305,
+              "baseline_accuracy": 0.8129897528631705
+            },
+            "chaser": {
+              "n": 6636,
+              "model_correct": 6604,
+              "baseline_correct": 4945,
+              "model_accuracy": 0.995177817962628,
+              "baseline_accuracy": 0.745177817962628
+            }
+          }
+        }
+      }
+    }
+  }
+}

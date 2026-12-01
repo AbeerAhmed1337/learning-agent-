@@ -1,0 +1,44 @@
+{
+  "data_file": "transitions_game2_train.pkl",
+  "records_in_file": 479036,
+  "examples_per_batch": 12,
+  "sampling_seed": 20261202,
+  "batches": {
+    "player_wall_bumps": {
+      "candidate_transitions": 92972,
+      "examples_written": 12
+    },
+    "player_moves": {
+      "candidate_transitions": 282136,
+      "examples_written": 12
+    },
+    "chaser_detection": {
+      "candidate_transitions": 5189,
+      "examples_written": 12
+    },
+    "chaser_forgetting": {
+      "candidate_transitions": 874,
+      "examples_written": 12
+    },
+    "chaser_idle": {
+      "candidate_transitions": 263571,
+      "examples_written": 12
+    },
+    "chaser_toward_memory": {
+      "candidate_transitions": 46517,
+      "examples_written": 12
+    },
+    "patrol_idle": {
+      "candidate_transitions": 384675,
+      "examples_written": 12
+    },
+    "patrol_route_progress": {
+      "candidate_transitions": 85160,
+      "examples_written": 12
+    },
+    "patrol_nonprogress_candidates": {
+      "candidate_transitions": 15824,
+      "examples_written": 12
+    }
+  }
+}

@@ -40,6 +40,7 @@ Deviations from the paper (disclose in the report):
 - Never fit on an eval file or on the test seeds 10,000 and 13,000. Planner parameters are tuned on validation seeds 12,000 only.
 - The LLM that writes experts must not see the repository or the game source, only transitions written as text plus the helper names in section 5. The chaser oracle in `learning/chaser_expert.py` is a hand-written copy of the game rules and is never to be shown to that LLM or called PoE-World.
 - Report every result with its data file and record count (the JSON written by `run_fit.py` does this).
+- Save PoE fit reports and any presentation/report figures under `poe/results/`. Make plots only from clearly labelled measured outputs; do not present the initial weak sample-fit result as a final performance figure.
 - Say plainly what is measured, what is reasoned, what is not tested. No guesses stated as facts.
 - Commands run from `maze_world/` with the venv active (`..\.venv\Scripts\Activate.ps1` from the repo root), as `python -m poe.<module>`.
 
@@ -49,8 +50,8 @@ Deviations from the paper (disclose in the report):
 |---|---|---|
 | 0 | Feasibility checks (record format, larger maps, planner tables) | done |
 | 1 | Framework: objects, runner, weight fit, big levels, tests | done |
-| 2 | LLM writes the experts | not done |
-| 3 | Comparison with the MLP (accuracy, likelihood, sample efficiency) | not done |
+| 2 | LLM writes the experts | done (2 Dec; training-sample fit) |
+| 3 | Comparison with the MLP (accuracy, likelihood, sample efficiency) | partial (2 Dec; multi-step PoE error not measured) |
 | 4 | PoE planner (`PoEWorldSimulator`) and planner results | not done |
 | 5 | Larger-map generalization test | not done |
 | 6 | Slides, viewer agent, report and AI disclosure | not done |
@@ -80,7 +81,7 @@ Files (all in `maze_world/poe/`):
 | `big_levels.py` | Three larger test levels (Big15, Big20, Big20x2) with validation; `register()` appends them to `LEVELS`. |
 | `run_fit.py` | Command line: fit and evaluate, write a JSON with provenance. |
 | `trivial_experts.py` | Hand-typed experts used only to test the code. Not results. |
-| `test_framework.py` | Nine checks for the code. |
+| `test_framework.py` | Eleven checks for the code. |
 | `check_local_support.py` | Read-only measurement: does every object stay within its own cell plus walkable neighbours? |
 | `check_size_effect.py` | Measurement with the hand-typed test experts: does the choice of support change a fitted model's confidence on other map sizes? |
 
@@ -98,28 +99,43 @@ Policy for long expert outputs (`framework.py`): an output of more than `MAX_LIS
 
 Bigger levels (`big_levels.py`): Big15 (15x15, 1 patrol, 1 chaser), Big20 (20x20, 1 patrol, 1 chaser), Big20x2 (20x20, 2 patrols, 1 chaser), plus two unseen 10x10 layouts Fresh10A and Fresh10B (1 patrol, 1 chaser each; their walls and routes differ from the three training levels, checked by a test). `register()` returns indices 3, 4, 5, 6, 7. Patrol routes are rectangles whose edges are free of walls (checked by `validate_level`).
 
-### Step 2: the LLM writes the experts (not done)
+### Step 2: the LLM writes the experts (done, 2 Dec)
 
 Goal: a pool of experts for `player_*`, `patrol_*`, `chaser_*`, written by an LLM that sees only transitions.
 
 How to do it:
-1. Use a chat model that has not seen this repository (the paper used GPT-4o; any strong chat model is fine). Record the model name, the date and the prompts: they go into the AI disclosure in the report.
-2. Prepare the prompt text from the transition examples (this step writes `poe/prompts/` and a small script `poe/make_prompt_batches.py`; not written yet). Each example shows: the objects before (positions, patrol direction and next waypoint, chaser position, last seen cell and memory, tick), the action, and the objects after. Follow the paper's two-stage idea: first ask the LLM for short causal explanations in words, then ask it to turn each into a function.
+1. Use a **fresh, context-isolated chat** with a model that has not seen this repository or game source. Do not use a chat carrying prior project context to write the experts. Give that fresh chat only the generated transition prompt(s) and the expert API below; do not include repository files, source code, this plan, other conversation history, or extra game explanations. Record the model name, date and exact prompts for the AI disclosure.
+2. `poe/make_prompt_batches.py` prepares local prompt files under `poe/prompts/` from transition examples. It does not contact a model or send data anywhere. Each example shows the objects before (positions, patrol direction and next waypoint, chaser position, last seen cell and memory, tick), the action, and the objects after. Follow the paper's two-stage idea: first ask the fresh chat for short causal explanations in words, then provide the relevant examples and reviewed hypotheses to that same fresh chat to write functions.
 3. Choose batches on purpose, from `transitions_game2_train.pkl` only: chaser moves toward the player, chaser detecting, chaser forgetting (memory runs out), chaser idle ticks, patrol following its route, patrol random steps, patrol idle ticks, player wall bumps, player moves.
 4. Give the LLM the API of section 5 and nothing else about the game. Do not tell it the move intervals; it has to infer them from the `tick` in the examples.
 5. Save each LLM answer as a `.py` file in `poe/experts/` (for example `poe/experts/batch01.py`). Functions must follow the naming and signature in section 5.
-6. Run every expert over a sample of the training data: `python -m poe.run_fit --data transitions_game2_train.pkl --experts poe/experts/batch01.py --max-records 20000 --out poe/results/<new_name>.json`. Delete experts that crash (the `errors` column) or that never fire (coverage 0). Keep a note of what was removed and why.
+6. Run every expert over a sample of the training data: `python -m poe.run_fit --data transitions_game2_train.pkl --experts poe/experts/batch02.py --max-records 20000 --out poe/results/<new_name>.json`. Record experts that crash (the `errors` column), never fire (coverage 0), or are pruned to zero; do not erase earlier candidate files needed for audit.
 7. Experts are untrusted code written by an LLM; read them before running a large job.
 
-Done when: at least one working expert per kind, the pool has been run on a sample, and the removed experts are listed here.
+Done when: at least one working expert per kind, the pool has been run on a training sample, and any unused or pruned candidates are documented here.
 
-### Step 3: comparison with the MLP (not done)
+Current result (2 Dec): `poe.make_prompt_batches` generated nine Stage 1 prompt files with 12 examples each (108 total) from the 479,036-record training file; the manifest records the seed and candidate counts. A context-isolated fresh chat used only the prompt workspace, the expert API and its own transition-grounded hypotheses; no repository files or game source were provided. Its latest module is saved unchanged as `poe/experts/batch02.py`, including WAIT handling and phase-aware patrol/chaser functions.
 
-- Fit PoE on the full train file and on the planner-augmented file (two fits, reported separately). Report under the local support (primary, `--support local`, the default of `run_fit.py`) and, as a secondary measurement, under all walkable cells (`--support walkable`).
-- Evaluate on `transitions_game2_eval.pkl` and `transitions_game2_planner_eval.pkl`. Metrics: top-1 accuracy per kind, mean log-likelihood, patrol calibration (probability of following the route against the observed 0.873), and multi-step error.
-- Comparison metric caution: the MLP's patrol and chaser accuracy is an exact top-k set match per transition, while PoE here is per object. Make the two comparable before putting them in one table (for example by evaluating PoE as an exact set per transition, or the MLP per object) and say which was used.
-- Sample-efficiency curve: fit PoE and the MLP on 100, 1,000, 10,000 and all transitions (`--max-records`). Retrain the MLP with `learning.world_model` using new variant names (it refuses to overwrite saved weights).
-- MLP reference numbers (from `results/WORLD_MODEL_SUMMARY.md` and `CHASER_EXPERT.md`, measured by the partner): chaser 99.57% on the evaluation file, 95.38% within three cells on planner-visited states, 99.78% after planner-augmented training.
+Before fitting, `poe.measure_movement_phases` measured positions in all 479,036 training transitions and saved `poe/results/movement_phase_check.json` and `poe/results/movement_phase_rates.png`. Patrol movement occurred only at tick phases 4, 9 and 14 (98.4-98.6% moved at those phases); chaser movement occurred only at phases 2, 5, 8, 11 and 14 (42.2-57.1% moved at those phases). These are observed transition patterns, not proof of the underlying cause.
+
+`poe/experts/batch02.py` was fitted on the same reproducible 20,000-record training subset (seed 420), local support, `nu=0.01`, `l1=1.0`, prune `0.01`; report: `poe/results/batch02_sample.json`. Player: weight 2.694, coverage/precision 1.000/1.000, errors 0, top-1 1.000. Patrol: stay weight 2.739 (coverage 0.799, precision 1.000), waypoint weight 0.630 (coverage 0.201, precision 0.860), errors 0, top-1 0.9665. Chaser: stay weight 2.569 (coverage 0.661, precision 1.000), memory-progress weight 0.760 (coverage 0.161, precision 0.929), errors 0, top-1 0.8269. All five batch02 experts retained nonzero weights. The initial `batch01.py` remains as an audit record; its patrol and chaser candidates were pruned to zero and are not part of this candidate pool. Step 2 meets its sample-fit completion criterion; this does not establish held-out accuracy, unseen-map transfer, or planner performance (Steps 3-5). The exact model identifier is still unavailable from session metadata and must be recorded from the chat UI before final AI disclosure. This assistant has seen project source but did not author the LLM experts.
+
+### Step 3: comparison with the MLP (partial; multi-step PoE error not measured)
+
+**Measured, one-step held-out comparison (2 Dec):**
+- `poe/results/step3_comparable_metrics.json` records matched exact-set scores and patrol route calibration. Eight PoE fits cover base and planner-augmented training data (479,036 and 532,915 records), both supports, and both held-out files (`transitions_game2_eval.pkl`, 52,517 records; `transitions_game2_planner_eval.pkl`, 6,636 records). The PoE fit reports also contain one-step top-1 and NLL.
+- On the standard eval file, base/local PoE exact-set accuracy is player 1.0000, patrol 0.9644, chaser 0.7320; the base MLP reference is 0.9998, 0.9667, 0.9957. On planner-eval states, base/local PoE is 1.0000, 0.9658, 0.8183; base MLP is 0.9989, 0.9643, 0.9681. The MLP's exact-set metric selects top-k using the true number of occupied cells; this is a generous oracle input, unlike PoE's per-object MAP prediction.
+- Base/local PoE one-step NLL on standard eval: player 0.00000046, patrol 0.1118, chaser 0.4581. These are PoE likelihoods, not an apples-to-apples MLP likelihood comparison.
+- Patrol route calibration: on standard eval, observed route-follow is 0.8732, PoE's mean route-cell probability is 0.8265, and MLP's is 0.8476. On planner-eval, observed is 0.8780; base/local PoE is 0.8442 and MLP is 0.8245.
+- Planner-augmented training barely changes PoE exact-set scores; the augmented MLP chaser score on planner-eval rises to 0.9952 from 0.9681. Walkable-support PoE is similar for player and patrol, and slightly lower for chaser (0.7290 standard eval, 0.8143 planner-eval versus local 0.7320 and 0.8183).
+
+**Measured sample efficiency (one subset seed, 420; MLP torch seed 0):**
+- `poe/results/step3_sample_efficiency_metrics.json` and `poe/results/step3_sample_efficiency.png` compare 100, 1,000, 10,000 and 479,036 training transitions on the standard held-out set. The same deterministic nested subset sequence is used at each size; this is one run, not a repeated-seed estimate.
+- MLP exact-set scores (player / patrol / chaser): at 100 records, 0.0741 / 0.0619 / 0.7876; at 1,000, 0.0740 / 0.0664 / 0.7876; at 10,000, 0.2870 / 0.6212 / 0.8412; at 479,036, 0.9998 / 0.9667 / 0.9957.
+- PoE local-support scores at 100, 1,000 and 10,000 records remain 1.0000 / 0.9644 / 0.7320; full-data scores are the same. Walkable support gives the same player and patrol scores and chaser 0.7290 at each sample size. These results show that this expert pool reaches its measured plateau with little fit data; they do not establish robustness across other expert pools or random subsets.
+- Sample-size MLP reports and weights are saved as `poe/results/step3_mlp_sample_{100,1000,10000}.{json,pth}`. `poe/train_sample_mlp.py` reproduces these runs; `poe/evaluate_step3.py` creates the comparable metrics JSON and plot.
+
+**Not done / limits:** multi-step PoE error is not measured. The experts predict next cells, not complete next observations, so a state rollout requires the PoE simulator planned in Step 4. The MLP's top-k exact-set metric and PoE's per-object MAP aggregation differ as noted above; sample-efficiency MLP values therefore retain that caveat. Step 3 remains partial until the multi-step comparison is either measured after Step 4's simulator exists or explicitly removed from the agreed scope.
 
 ### Step 4: planner (not done)
 
@@ -202,3 +218,9 @@ python -m poe.run_fit --data transitions_game2_train.pkl --experts poe.trivial_e
 - 2 Dec 2026 (plan approved, changes done): the second outside review approved the combined plan. Implemented: local support as primary support (`framework.py`, `run_fit.py --support`); skipped-outside counting; two unseen 10x10 levels (Fresh10A, Fresh10B); `check_size_effect.py` and its measurement (see the review section); 11 checks in `test_framework.py`, all pass (new: exact 1/K per sample under both supports, support sizes and outside-skipping, the peak-probability formula, Fresh10 levels are 10x10 and unseen). Not done yet, as planned: the rule-based reward for large-map planning (Step 4) and the LLM experts (Step 2).
 - 2 Dec 2026 (size dependence): the second review round asked to settle the zero-shot protocol and the size-dependence claim. Protocol marked decided. The peak-probability formula in the proposals section was only valid for one expert, one cell, weight 1; replaced by the general expression (depends on `m`, `w`, `K`). Measured with `poe/check_local_support.py` that 0 objects leave their local support in both training files (see the proposals section). Local support as the primary support is proposed, not yet adopted. The separate `too_long` counter was reverted by the user and is not part of the code.
 - 2 Dec 2026: the user re-ran `python -m poe.test_framework` on their own machine; same 7 checks passed with the same output (player w_good=3.00, w_bad=0.00; no-opinion top1=0.0186; big level indices 3, 4, 5).
+- 2 Dec 2026: verified all 11 current framework checks; corrected the Step 1 file list from nine checks to eleven. Step 2 started: added `poe/make_prompt_batches.py`, generated nine local Stage 1 prompt batches (12 examples each) and a Stage 2 template from the training file only. No external model was used. Expert generation is reserved for a new, context-free chat that receives only transition prompts and the expert API.
+- 2 Dec 2026: the prompt-only fresh chat completed the Stage 1 causal-hypothesis pass. Its conclusions and uncertainty are recorded in Step 2 above. The same chat has been asked to generate the expert module using only those prompts, hypotheses and the Stage 2 template; code has not yet been received or tested.
+- 2 Dec 2026: ran the fresh-chat module on a 20,000-record training-only sample (seed 420). The player expert fit with nonzero weight; the patrol and chaser movement experts were pruned to zero despite having no runtime errors. Saved `poe/results/batch01_sample.json`. Asked the same prompt-only chat for a revised module based on the observed weak patrol/chaser fit; no new module received yet.
+- 2 Dec 2026: the fresh chat returned a second candidate module with separate stay-candidate experts for patrol and chaser. Before saving or running it, asked the same chat to compare tick values across its move and idle prompt examples and return a final replacement only if the examples support phase-aware rules.
+- 2 Dec 2026: verified movement phases over all 479,036 training transitions and saved the JSON/plot under `poe/results/`. The fresh chat returned a final WAIT-aware, phase-aware candidate, saved unchanged as `poe/experts/batch02.py`. Its 20,000-record training-only fit gave nonzero weights to all five experts (player top-1 1.000, patrol 0.9665, chaser 0.8269; zero runtime errors); report saved as `poe/results/batch02_sample.json`. All 11 framework checks pass. Step 2's sample-fit criterion is met; no held-out/generalization or planner claim is made.
+- 2 Dec 2026: completed Step 3's one-step held-out comparisons and the 100/1,000/10,000/full sample-efficiency runs. The new `poe/train_sample_mlp.py` and `poe/evaluate_step3.py` produce MLP sample reports, `poe/results/step3_sample_efficiency_metrics.json`, and `poe/results/step3_sample_efficiency.png`. Fixed a report-shape mismatch in the plot helper after the first run exposed it. Step 3 remains partial: multi-step PoE prediction requires the not-yet-built simulator in Step 4.

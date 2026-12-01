@@ -1,0 +1,124 @@
+{
+  "collection": {
+    "base_seed": 80000,
+    "episodes_per_policy_per_level": 10,
+    "policies": [
+      "random",
+      "q_greedy",
+      "q_epsilon",
+      "coin_exit",
+      "wall_bump",
+      "guard_seek",
+      "wait"
+    ],
+    "policy_seed_formula": "base_seed + 1000000 + global_episode_id",
+    "q_epsilon": 0.2,
+    "reset_seed_formula": "base_seed + global_episode_id"
+  },
+  "coverage": {
+    "episode_count": 210,
+    "event_tags": {
+      "chaser_detection": 97,
+      "chaser_memory_countdown": 51,
+      "chaser_movement": 458,
+      "coin_collection": 379,
+      "exit": 72,
+      "patrol_movement": 3146,
+      "patrol_off_route_step": 498,
+      "patrol_on_route_step": 2865,
+      "patrol_scheduled_movement": 3146,
+      "patrol_waypoint_change": 886,
+      "player_enemy_collision": 107,
+      "timeout": 31,
+      "wall_collision": 1179
+    },
+    "events": {
+      "chaser_detected": 97,
+      "coin_collected": 379,
+      "exit_reached": 72,
+      "player_caught": 107,
+      "timeout": 31,
+      "wait": 10363,
+      "wall_bump": 1179
+    },
+    "outcomes": {
+      "caught": 107,
+      "success": 72,
+      "timeout": 31
+    },
+    "transition_count": 16264,
+    "transitions_by_level": {
+      "0": 5913,
+      "1": 5373,
+      "2": 4978
+    },
+    "transitions_by_policy": {
+      "coin_exit": 461,
+      "guard_seek": 255,
+      "q_epsilon": 1608,
+      "q_greedy": 1223,
+      "random": 3197,
+      "wait": 8940,
+      "wall_bump": 580
+    }
+  },
+  "environment_config": {
+    "coin_reward": 2.0,
+    "max_steps": 300,
+    "patrol_random_p": 0.2,
+    "tick_period": 15
+  },
+  "environment_version": "v2",
+  "levels": {
+    "0": {
+      "index": 0,
+      "layout": [
+        "##########",
+        "#........#",
+        "#.##.....#",
+        "#........#",
+        "#.....##.#",
+        "#........#",
+        "#.##.....#",
+        "#........#",
+        "#........#",
+        "##########"
+      ],
+      "name": "The Courtyard"
+    },
+    "1": {
+      "index": 1,
+      "layout": [
+        "##########",
+        "#........#",
+        "#.##.##..#",
+        "#........#",
+        "#..##.##.#",
+        "#........#",
+        "#.##.##..#",
+        "#........#",
+        "#........#",
+        "##########"
+      ],
+      "name": "The Warrens"
+    },
+    "2": {
+      "index": 2,
+      "layout": [
+        "##########",
+        "#........#",
+        "#.##.##..#",
+        "#........#",
+        "#..##.##.#",
+        "#........#",
+        "#.##.##..#",
+        "#........#",
+        "#........#",
+        "##########"
+      ],
+      "name": "The Gauntlet"
+    }
+  },
+  "patrol_random_step_note": "patrol_off_route_step is direct evidence of a stochastic patrol move. A random move that coincides with the route step cannot be distinguished without changing MazeEnv to expose its internal random draw.",
+  "schema_version": 1
+}

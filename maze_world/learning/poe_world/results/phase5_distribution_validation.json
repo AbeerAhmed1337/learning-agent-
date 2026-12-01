@@ -1,0 +1,102 @@
+{
+  "dataset": "D:\\ADV AI ASSIGNMENT\\learning-agent-\\maze_world\\learning\\poe_world\\data\\poe_v2_trajectories.pkl",
+  "dataset_transition_count": 16264,
+  "expert_metrics": {
+    "chaser_movement": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.5295053757267286e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 246,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 1942
+    },
+    "chaser_perception": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.529300220829744e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 164,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 2024
+    },
+    "coin": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.527044742906831e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 256,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 1932
+    },
+    "enemy_collision": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.5397868702434395e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 128,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 2060
+    },
+    "episode_termination": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.5393747143688915e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 384,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 1804
+    },
+    "exit": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.5397868702434395e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 128,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 2060
+    },
+    "patrol_movement": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.5282747250441386e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 498,
+      "stochastic_attributes": 44,
+      "uniform_attributes": 1690
+    },
+    "player_movement": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.5282747250441386e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 128,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 2060
+    },
+    "tick_phase": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.537109194106165e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 128,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 2060
+    },
+    "wall_collision": {
+      "distribution_count": 2188,
+      "maximum_probability": 1.0,
+      "minimum_probability": 4.5397868702434395e-05,
+      "normalization_failures": 0,
+      "predicted_attributes": 128,
+      "stochastic_attributes": 0,
+      "uniform_attributes": 2060
+    }
+  },
+  "normalization_failure_count": 0,
+  "report_version": 1,
+  "sampling": "records[::max(1, len(records) // sample_size)][:sample_size]",
+  "scope": "Deterministic sample validation only; this checks categorical normalization and support, not held-out predictive performance.",
+  "smoothing_log_score": -10.0,
+  "transition_count": 128
+}

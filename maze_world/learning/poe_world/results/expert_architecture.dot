@@ -1,0 +1,38 @@
+digraph PoEWorldPhase4 {
+    rankdir=LR;
+    node [shape=box, style=rounded];
+
+    transition [label="Current structured state + action"];
+    player [label="Player movement\nplayer.position"];
+    wall [label="Wall collision\nevent.wall_bump"];
+    coin [label="Coin expert\ncoins.remaining, event.coin_collected"];
+    patrol [label="Patrol movement\nposition, path_index, direction"];
+    perception [label="Chaser perception\nlast_seen, memory_left"];
+    chaser [label="Chaser movement\nposition, path_index, direction"];
+    collision [label="Enemy collision\nevent.player_caught"];
+    exit [label="Exit expert\nevent.exit_reached"];
+    phase [label="Tick phase\ntick_phase"];
+    termination [label="Episode termination\nterminated, truncated, outcome"];
+    partial [label="Sparse per-attribute expert outputs\nPatrol branch masses remain explicit"];
+
+    transition -> player;
+    transition -> wall;
+    transition -> coin;
+    transition -> patrol;
+    transition -> perception;
+    transition -> chaser;
+    transition -> collision;
+    transition -> exit;
+    transition -> phase;
+    transition -> termination;
+    player -> partial;
+    wall -> partial;
+    coin -> partial;
+    patrol -> partial;
+    perception -> partial;
+    chaser -> partial;
+    collision -> partial;
+    exit -> partial;
+    phase -> partial;
+    termination -> partial;
+}

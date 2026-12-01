@@ -1,0 +1,280 @@
+{
+  "dataset": "D:\\ADV AI ASSIGNMENT\\learning-agent-\\maze_world\\learning\\poe_world\\data\\poe_v2_trajectories.pkl",
+  "experts": {
+    "chaser_movement": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "enemy[1].direction": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 5373,
+          "mean_observed_branch_mass": null,
+          "predictions": 5373,
+          "weighted_predictions": 0
+        },
+        "enemy[1].path_index": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 5373,
+          "mean_observed_branch_mass": null,
+          "predictions": 5373,
+          "weighted_predictions": 0
+        },
+        "enemy[1].position": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 5373,
+          "mean_observed_branch_mass": null,
+          "predictions": 5373,
+          "weighted_predictions": 0
+        },
+        "enemy[2].direction": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 4978,
+          "mean_observed_branch_mass": null,
+          "predictions": 4978,
+          "weighted_predictions": 0
+        },
+        "enemy[2].path_index": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 4978,
+          "mean_observed_branch_mass": null,
+          "predictions": 4978,
+          "weighted_predictions": 0
+        },
+        "enemy[2].position": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 4978,
+          "mean_observed_branch_mass": null,
+          "predictions": 4978,
+          "weighted_predictions": 0
+        }
+      },
+      "matches": 31053,
+      "mean_observed_branch_mass": null,
+      "predictions": 31053,
+      "weighted_predictions": 0
+    },
+    "chaser_perception": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "enemy[1].last_seen": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 5373,
+          "mean_observed_branch_mass": null,
+          "predictions": 5373,
+          "weighted_predictions": 0
+        },
+        "enemy[1].memory_left": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 5373,
+          "mean_observed_branch_mass": null,
+          "predictions": 5373,
+          "weighted_predictions": 0
+        },
+        "enemy[2].last_seen": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 4978,
+          "mean_observed_branch_mass": null,
+          "predictions": 4978,
+          "weighted_predictions": 0
+        },
+        "enemy[2].memory_left": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 4978,
+          "mean_observed_branch_mass": null,
+          "predictions": 4978,
+          "weighted_predictions": 0
+        }
+      },
+      "matches": 20702,
+      "mean_observed_branch_mass": null,
+      "predictions": 20702,
+      "weighted_predictions": 0
+    },
+    "coin": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "coins.remaining": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": null,
+          "predictions": 16264,
+          "weighted_predictions": 0
+        },
+        "event.coin_collected": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": null,
+          "predictions": 16264,
+          "weighted_predictions": 0
+        }
+      },
+      "matches": 32528,
+      "mean_observed_branch_mass": null,
+      "predictions": 32528,
+      "weighted_predictions": 0
+    },
+    "enemy_collision": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "event.player_caught": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": 0.8643518518518519,
+          "predictions": 16264,
+          "weighted_predictions": 36
+        }
+      },
+      "matches": 16264,
+      "mean_observed_branch_mass": 0.8643518518518519,
+      "predictions": 16264,
+      "weighted_predictions": 36
+    },
+    "episode_termination": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "outcome": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": 0.8643518518518519,
+          "predictions": 16264,
+          "weighted_predictions": 36
+        },
+        "terminated": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": 0.8643518518518519,
+          "predictions": 16264,
+          "weighted_predictions": 36
+        },
+        "truncated": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": 0.8666666666666667,
+          "predictions": 16264,
+          "weighted_predictions": 1
+        }
+      },
+      "matches": 48792,
+      "mean_observed_branch_mass": 0.8643835616438356,
+      "predictions": 48792,
+      "weighted_predictions": 73
+    },
+    "exit": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "event.exit_reached": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": null,
+          "predictions": 16264,
+          "weighted_predictions": 0
+        }
+      },
+      "matches": 16264,
+      "mean_observed_branch_mass": null,
+      "predictions": 16264,
+      "weighted_predictions": 0
+    },
+    "patrol_movement": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "enemy[0].direction": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": null,
+          "predictions": 16264,
+          "weighted_predictions": 0
+        },
+        "enemy[0].path_index": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": 0.7649282920469368,
+          "predictions": 16264,
+          "weighted_predictions": 767
+        },
+        "enemy[0].position": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": 0.7708147912693235,
+          "predictions": 16264,
+          "weighted_predictions": 3146
+        },
+        "enemy[1].direction": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 4978,
+          "mean_observed_branch_mass": null,
+          "predictions": 4978,
+          "weighted_predictions": 0
+        },
+        "enemy[1].path_index": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 4978,
+          "mean_observed_branch_mass": 0.7773504273504279,
+          "predictions": 4978,
+          "weighted_predictions": 312
+        },
+        "enemy[1].position": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 4978,
+          "mean_observed_branch_mass": 0.7607751129649009,
+          "predictions": 4978,
+          "weighted_predictions": 959
+        }
+      },
+      "matches": 63726,
+      "mean_observed_branch_mass": 0.7684799382716219,
+      "predictions": 63726,
+      "weighted_predictions": 5184
+    },
+    "player_movement": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "player.position": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": null,
+          "predictions": 16264,
+          "weighted_predictions": 0
+        }
+      },
+      "matches": 16264,
+      "mean_observed_branch_mass": null,
+      "predictions": 16264,
+      "weighted_predictions": 0
+    },
+    "tick_phase": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "tick_phase": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": null,
+          "predictions": 16264,
+          "weighted_predictions": 0
+        }
+      },
+      "matches": 16264,
+      "mean_observed_branch_mass": null,
+      "predictions": 16264,
+      "weighted_predictions": 0
+    },
+    "wall_collision": {
+      "accuracy_or_support_coverage": 1.0,
+      "attributes": {
+        "event.wall_bump": {
+          "accuracy_or_support_coverage": 1.0,
+          "matches": 16264,
+          "mean_observed_branch_mass": null,
+          "predictions": 16264,
+          "weighted_predictions": 0
+        }
+      },
+      "matches": 16264,
+      "mean_observed_branch_mass": null,
+      "predictions": 16264,
+      "weighted_predictions": 0
+    }
+  },
+  "report_version": 1,
+  "scope": "Development-dataset audit only; these transitions are not an untouched held-out evaluation set.",
+  "transition_count": 16264
+}

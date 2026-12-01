@@ -2,13 +2,16 @@
 
 Run from the maze_world directory, for example:
     python -m learning.watch_agent --agent true_dynamics --level 1 --seed 10003 --speed 5
-    python -m learning.watch_agent --agent uniform_wm_rule --level 2 --seed 10010
-    python -m learning.watch_agent --agent uniform_wm_rule --level 2 --panel bottom --scale 0.7
+    python -m learning.watch_agent --agent wm_rule --level 2 --seed 10010
+    python -m learning.watch_agent --agent wm_rule --level 2 --panel bottom --scale 0.7
 
-Agents: random, astar, q_learning (any level), true_dynamics, uniform_wm_rule,
-        uniform_wm_v2_or_rule, weighted_wm_rule, weighted_wm_v2_or_rule.
-Planners use the frozen alpha / beta from results/planner_alpha_beta_search.json
-(or --alpha / --beta) and the same models as learning/run_planner_depth1.py.
+The viewer plays the game (its environment settings are fixed; there is no game flag).
+Agents: random, astar, q_learning (the Q agent of the level), true_dynamics (K clone futures per
+action), wm_rule and wm_v2_or_rule (world model uniform_ce_all_e30_game2 + reward head
+reward_done_v2_game2, detector rule or "v2_or_rule"). The planners use the parameters (alpha, beta,
+alpha_c, K) tuned for the game in results/planner_params_game.json (the "world_model" entry for
+both world-model agents, the "true_dynamics" entry for true_dynamics); --alpha, --beta, --alpha-c
+and --samples override single values. The panel shows the models and the parameters.
 
 Keys: SPACE pause / resume, RIGHT one step while paused, R restart the same seed, ESC quit.
 The mouse is not used.
@@ -44,22 +47,32 @@ On screen
 --screenshot FILE.png runs a few steps, saves the real window to FILE and exits; with
 SDL_VIDEODRIVER=dummy no window opens. Use it to check the layout at a given --scale.
 
+Checks against results/planner_comparison_game.json (headless, no window opens):
+  --check-recorded N   replays the first N recorded episodes per level of wm_rule, wm_v2_or_rule
+                       and true_dynamics (--check-agents to change) through this viewer's own code
+                       and compares outcome and number of steps with the recording; also checks
+                       how the reward head's classes are decoded.
+  --demo-seeds         prints, per level, seeds where wm_rule won, where it lost to the chaser,
+                       and where it lost but q_learning and true_dynamics both won.
+
 game.py is not modified; this file subclasses MazeGame and only adds the viewer logic.
 """
 
 import argparse
+import json
 import math
+import os
 import time
 
 import pygame
 
 from environment import MazeEnv
-from version_args import add_version_args, resolve_env_kwargs
 from game import FPS, INK, MAX_FRAME_MS, MazeGame
 from game_config import HUD_HEIGHT, TICK_MS, WINDOW_HEIGHT, WINDOW_WIDTH
+from learning.results_io import RESULTS_DIR
 from learning.viewer_agents import (
-    ACTION_NAMES, AGENT_NAMES, actual_outcome, build_agent, compare_prediction,
-    guard_types_for_prediction, load_alpha_beta, outcome_title)
+    ACTION_NAMES, AGENT_NAMES, actual_outcome, build_agent, compare_prediction, game_env_kwargs,
+    guard_types_for_prediction, load_game_params, outcome_title)
 
 CREAM = (244, 237, 214)
 GOLD = (255, 207, 82)
@@ -180,15 +193,22 @@ Q_WORST_CASE_RIGHT = [
 ]
 
 
+WORST_CASE_INFO = ("world model: uniform_ce_all_e30_game2 | reward head: reward_done_v2_game2 | "
+                   "detector: v2_or_rule | alpha 0.05   beta 0.25   alpha_c 0.05")
+
+
 def panel_height_for(scale, kind="default"):
     """Logical height of the BOTTOM panel that holds the worst-case text at this scale.
-    kind "q" measures the Q-learning texts instead of the prediction block."""
+    kind "q" measures the Q-learning texts instead of the prediction block; kind "planner" adds
+    the lines with the models and parameters under the action scores."""
     sizes = fonts_for(scale)
     small, body = get_font("arial", sizes["small"]), get_font("arial", sizes["body"], True)
     line = small.get_linesize() + 1
     worst = Q_WORST_CASE_RIGHT if kind == "q" else WORST_CASE_RIGHT
     right = sum(len(wrap_text(t, small, RIGHT_WIDTH)) for t in worst) * line
     left = body.get_linesize() + 5 * line
+    if kind == "planner":
+        left += len(wrap_text(WORST_CASE_INFO, small, RIGHT_X - PAD - 16)) * line
     hint = len(wrap_text(HINT_TEXT, small, WINDOW_WIDTH - 2 * PAD)) * line
     return max(PANEL_MIN, PAD + max(left, right) + 4 + hint + PAD)
 
@@ -249,8 +269,8 @@ def choose_scale(requested, screen_width, screen_height, panel, kind="default"):
 
 class AgentViewer(MazeGame):
 
-    def __init__(self, agent, level, seed, speed, scale=1.0, panel="right", env_kwargs=None,
-                 game_info=None):
+    def __init__(self, agent, level, seed, speed, scale=1.0, panel="right", env_kwargs=None):
+        env_kwargs = dict(env_kwargs) if env_kwargs else game_env_kwargs()
         super().__init__(env_kwargs=env_kwargs)                    # creates a first full-size window (replaced below)
         self.scale = scale
         self.panel = panel
@@ -258,17 +278,15 @@ class AgentViewer(MazeGame):
         self.small_font = get_font("arial", sizes["small"])
         self.font = get_font("arial", sizes["body"], True)
         self.title_font = get_font("georgia", sizes["title"], True)
-        self.kind = "q" if agent.is_q else "default"
+        self.kind = "q" if agent.is_q else "planner" if agent.info_lines() else "default"
         self.side = None
         self.panel_height = panel_height_for(scale, self.kind) if panel == "bottom" else 0
         self.canvas_size = canvas_size_for(panel, scale, self.kind)
         self.window_size = (round(self.canvas_size[0] * scale), round(self.canvas_size[1] * scale))
         self.window = pygame.display.set_mode(self.window_size)
-        self.game_info = game_info or {"version": "v1", "patrol_random_p": 0.0, "coin_reward": 1.0}
-        caption = f"Maze World | watching {agent.name} | game {self.game_info['version']}"
-        if agent.is_q:
-            caption += f" | Q agent {agent.q_version}"
-        pygame.display.set_caption(caption)
+        self.game_info = {"patrol_random_p": env_kwargs.get("patrol_random_p", 0.0),
+                          "coin_reward": env_kwargs.get("coin_reward", 1.0)}
+        pygame.display.set_caption(f"Maze World | watching {agent.name}")
         # Every game.py draw_* method draws to self.screen: point it at the off-screen canvas.
         self.canvas = pygame.Surface(self.canvas_size).convert()
         self.screen = self.canvas
@@ -477,6 +495,25 @@ class AgentViewer(MazeGame):
             y += row_h
         return y
 
+    def game_text(self):
+        g = self.game_info
+        return (f"the game: patrols take a random step with probability "
+                f"{g['patrol_random_p']:g}, coin reward {g['coin_reward']:g}")
+
+    def draw_agent_section(self, y):
+        """Models and parameters of a planner agent (side panel); returns the y below it."""
+        lines = self.viewed.info_lines()
+        if not lines:
+            return y
+        lay = self.side
+        x0, margin = WINDOW_WIDTH, SIDE_MARGIN
+        inner = SIDE_PANEL_WIDTH - 2 * margin
+        y = self.side_section("AGENT", y)
+        for text in lines:
+            y = self.draw_wrapped(text, x0 + margin, y, CREAM, lay["small"], inner)
+        y = self.draw_wrapped(self.game_text(), x0 + margin, y, MUTED, lay["small"], inner)
+        return y + lay["gap"] // 2
+
     def draw_q_sections(self, y, chosen):
         """Side-panel sections for the Q-learning agent; returns the y below them."""
         lay = self.side
@@ -505,26 +542,19 @@ class AgentViewer(MazeGame):
             y += row_h
         y += gap // 2
 
-        # Which Q agent is loaded and which game version is played.
-        qv, gv = self.viewed.q_version, self.game_info
-        y = self.side_section("Q AGENT AND GAME", y)
-        y = self.draw_wrapped(f"Q agent: {qv}, trained on the {qv} game", x0 + margin, y, CREAM,
-                              small, inner)
-        game_text = (f"game played: {gv['version']} (patrol p = {gv['patrol_random_p']:g}, "
-                     f"coin reward {gv['coin_reward']:g})")
-        if qv != gv["version"]:
-            y = self.draw_wrapped(game_text + ": this agent was NOT trained on this game",
-                                  x0 + margin, y, RED, small, inner)
-        else:
-            y = self.draw_wrapped(game_text, x0 + margin, y, GREEN, small, inner)
+        # Which agent is loaded and the game it plays.
+        y = self.side_section("Q AGENT AND THE GAME", y)
+        y = self.draw_wrapped("Q agent: the best agent of this level, trained on the game",
+                              x0 + margin, y, CREAM, small, inner)
+        y = self.draw_wrapped(self.game_text(), x0 + margin, y, GREEN, small, inner)
         y += gap // 2
 
         if training is None:
             y = self.side_section("TRAINING", y)
-            y = self.draw_wrapped(f"training file not found: {self.viewed.training_path}",
+            y = self.draw_wrapped(f"training results not found: {self.viewed.training_path}",
                                   x0 + margin, y, MUTED, small, inner)
         else:
-            y = self.side_section(f"TRAINING ({training['file']})", y)
+            y = self.side_section("TRAINING (Q-learning run of this level)", y)
             for text, color in (
                     (f"trained on level {training['level']}: {training['level_name']}", CREAM),
                     (f"{training['states']:,} states in the Q-table, {training['episodes']:,} "
@@ -582,6 +612,7 @@ class AgentViewer(MazeGame):
                     y = self.draw_wrapped("This agent is not a planner: it does not expose "
                                           "action scores.", x0 + margin, y, MUTED, small, inner)
                 y += gap
+                y = self.draw_agent_section(y)
 
                 if self.viewed.has_prediction and last["comparison"]:
                     y = self.side_section("PREDICTED vs ACTUAL (chosen action)", y)
@@ -719,9 +750,8 @@ class AgentViewer(MazeGame):
             ry = self.draw_wrapped("state seen in training: yes" if q["seen"] else
                                    "state seen in training: no (defaults to UP)", RIGHT_X, ry,
                                    GREEN if q["seen"] else RED, small, RIGHT_WIDTH)
-            qv, gv = self.viewed.q_version, self.game_info["version"]
-            ry = self.draw_wrapped(f"Q agent: {qv}, trained on the {qv} game; game played: {gv}",
-                                   RIGHT_X, ry, GREEN if qv == gv else RED, small, RIGHT_WIDTH)
+            ry = self.draw_wrapped("Q agent: the best agent of this level, trained on the game",
+                                   RIGHT_X, ry, GREEN, small, RIGHT_WIDTH)
             ry = self.draw_wrapped(NO_MODEL_TEXT, RIGHT_X, ry, MUTED, small, RIGHT_WIDTH)
             self.text(f"outcome actual {outcome}", RIGHT_X, ry,
                       GREEN if outcome == "exit" else RED if outcome == "caught" else CREAM, small)
@@ -738,6 +768,9 @@ class AgentViewer(MazeGame):
                 self.text(f"{marker} {ACTION_NAMES[a]:<5}{score:+8.2f}{tie}", PAD + 4, y,
                           GOLD if is_chosen else CREAM, small)
                 y += line
+            if self.viewed.info_lines():
+                self.draw_wrapped(" | ".join(self.viewed.info_lines()), PAD + 4, y, MUTED, small,
+                                  RIGHT_X - PAD - 16)
 
         if self.viewed.has_prediction and last["comparison"]:
             y = y0
@@ -821,40 +854,139 @@ def parse_args(argv=None):
                         help="'auto' (fit the screen, <= 1.0) or a number; 1.0 = full size")
     parser.add_argument("--panel", choices=("right", "bottom"), default="right",
                         help="info panel to the right of the maze (default) or below it")
-    parser.add_argument("--alpha", type=float, default=None)
-    parser.add_argument("--beta", type=float, default=None)
+    parser.add_argument("--alpha", type=float, default=None,
+                        help="override the tuned alpha of a planner agent")
+    parser.add_argument("--beta", type=float, default=None, help="override the tuned beta")
+    parser.add_argument("--alpha-c", type=float, default=None, help="override the tuned alpha_c")
+    parser.add_argument("--samples", type=int, default=None,
+                        help="override K, the clone futures per action of true_dynamics")
+    parser.add_argument("--check-recorded", type=int, default=None, metavar="N",
+                        help="headless: replay the first N recorded episodes per level and "
+                             "compare outcome and steps (see the module docstring)")
+    parser.add_argument("--check-agents", nargs="*", default=["wm_rule", "wm_v2_or_rule",
+                                                               "true_dynamics"],
+                        choices=AGENT_NAMES, help="agents for --check-recorded")
+    parser.add_argument("--demo-seeds", action="store_true",
+                        help="print demo seeds from the recorded comparison and exit")
     parser.add_argument("--screenshot", default=None,
                         help="save the window to this PNG after --screenshot-steps steps, then exit")
     parser.add_argument("--screenshot-steps", type=int, default=12)
-    add_version_args(parser, default="v1")
-    parser.add_argument("--q-agent", choices=("auto", "v1", "v2"), default="auto",
-                        help="which trained Q agent to load: v1 (results/, learning/results/) or "
-                             "v2 (results_v2/); auto = the same as --version. 'v1' with "
-                             "--version v2 deliberately runs the v1 agent on the v2 game")
     args = parser.parse_args(argv)
     if args.speed <= 0:
         parser.error("--speed must be positive")
     return args
 
 
+COMPARISON_FILE = RESULTS_DIR / "planner_comparison_game.json"
+CONFIG_OF = {"wm_rule": "world_model+rule", "wm_v2_or_rule": "world_model+v2_or_rule",
+             "true_dynamics": "true_dynamics", "q_learning": "q_learning", "astar": "astar",
+             "random": "random"}
+
+
+def load_comparison():
+    if not COMPARISON_FILE.exists():
+        raise SystemExit(f"{COMPARISON_FILE} not found")
+    return json.loads(COMPARISON_FILE.read_text())
+
+
+def decode_check(params):
+    """The reward head's classes are decoded with the head's own values: every reward a world-model
+    simulator reports is one of the head's classes, and stepping onto a coin is predicted as the
+    game's coin transition (coin reward plus step cost)."""
+    from game_config import REWARDS
+    agent = build_agent("wm_rule", 0, params)
+    sim = agent.planner.simulator
+    env = MazeEnv(0, seed=10000, **game_env_kwargs())
+    env.player = (1, 3)                            # one step left of the coin at (1, 4)
+    steps = sim.expand(env)
+    classes = set(round(v, 2) for v in sim.reward_values)
+    coin = round(env.coin_reward + REWARDS["step"], 2)
+    in_classes = all(round(s.reward, 2) in classes for s in steps)
+    print(f"decode check: reward classes {tuple(sim.reward_values)}")
+    print(f"  all 5 predicted rewards are head classes: {in_classes}; stepping RIGHT onto the "
+          f"coin is predicted as {steps[3].reward:+.2f} (coin transition {coin:+.2f}); "
+          f"non-terminal classes {[sim.reward_values[i] for i in sim.non_terminal_idx]}")
+    return in_classes and abs(steps[3].reward - coin) < 1e-6
+
+
+def check_recorded(per_level, agent_names):
+    """Replays recorded episodes through the viewer (headless) and compares outcome and steps."""
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    data = load_comparison()
+    params = load_game_params()
+    recorded = data.get("planner_parameters", {})
+    for key, sim in (("world_model", "world_model"), ("true_dynamics", "true_dynamics")):
+        if recorded.get(key) and recorded[key] != params[sim]:
+            print(f"WARNING: the parameters in {COMPARISON_FILE.name} for {key} differ from the "
+                  "current parameter file; replays may differ")
+    ok_decode = decode_check(params)
+    print(f"\n{'agent':<15}{'level':>6}{'seed':>7}  {'recorded':<14}{'replay':<14}{'same':>5}")
+    matches = total = 0
+    for name in agent_names:
+        for level in (0, 1, 2):
+            episodes = sorted((e for e in data["results"][CONFIG_OF[name]]["episodes"]
+                               if e["level"] == level), key=lambda e: e["seed"])[:per_level]
+            agent = build_agent(name, level, params)
+            viewer = AgentViewer(agent, level, episodes[0]["seed"], 5.0, 1.0, "right")
+            for e in episodes:
+                viewer.seed = e["seed"]
+                viewer.restart()
+                while not viewer.finished():
+                    viewer.do_step()
+                got = (viewer.env.outcome, viewer.env.steps)
+                want = (e["outcome"], e["steps"])
+                total += 1
+                matches += got == want
+                print(f"{name:<15}{level + 1:>6}{e['seed']:>7}  {want[0] + '/' + str(want[1]):<14}"
+                      f"{got[0] + '/' + str(got[1]):<14}{'yes' if got == want else 'NO':>5}")
+    pygame.quit()
+    print(f"\n{matches} of {total} replays equal the recording (outcome and steps); "
+          f"reward-class decode check {'passed' if ok_decode else 'FAILED'}")
+    return matches == total and ok_decode
+
+
+def print_demo_seeds(count=3):
+    """Per level: seeds where wm_rule won, lost to the chaser, and lost while q_learning and
+    true_dynamics both won (from the recorded comparison)."""
+    data = load_comparison()
+    by = {name: {(e["level"], e["seed"]): e for e in data["results"][cfg]["episodes"]}
+          for name, cfg in CONFIG_OF.items() if cfg in data["results"]}
+    wm = by["wm_rule"]
+    print("Demo seeds (from results/planner_comparison_game.json). Command: "
+          "python -m learning.watch_agent --agent wm_rule --level <1-3> --seed <seed>")
+    for level in (0, 1, 2):
+        rows = sorted((e for (lv, _), e in wm.items() if lv == level), key=lambda e: e["seed"])
+        won = [e["seed"] for e in rows if e["outcome"] == "success"][:count]
+        chaser = [e["seed"] for e in rows if e["outcome"] == "caught"
+                  and "chaser" in (e.get("killed_by") or "")][:count]
+        both = [e["seed"] for e in rows if e["outcome"] == "caught"
+                and by["q_learning"][(level, e["seed"])]["outcome"] == "success"
+                and by["true_dynamics"][(level, e["seed"])]["outcome"] == "success"][:count]
+        print(f"  level {level + 1}: wm_rule won {won}")
+        print(f"           wm_rule lost to the chaser {chaser if chaser else 'none (no chaser on this level)' if level == 0 else chaser}")
+        print(f"           wm_rule lost, q_learning and true_dynamics both won {both}")
+
+
 def main(argv=None):
     args = parse_args(argv)
-    alpha, beta = load_alpha_beta(args.alpha, args.beta)
-    env_kwargs, version = resolve_env_kwargs(args)
-    q_version = version["version"] if args.q_agent == "auto" else args.q_agent
+    if args.demo_seeds:
+        print_demo_seeds()
+        return
+    if args.check_recorded:
+        raise SystemExit(0 if check_recorded(args.check_recorded, args.check_agents) else 1)
+    params = load_game_params() if args.agent in ("true_dynamics", "wm_rule", "wm_v2_or_rule") else None
+    overrides = {"alpha": args.alpha, "beta": args.beta, "alpha_c": args.alpha_c,
+                 "samples": args.samples}
     try:
-        agent = build_agent(args.agent, args.level, alpha, beta, q_version=q_version)
-    except FileNotFoundError as error:                  # e.g. a v2 Q agent that was never trained
-        raise SystemExit(f"ERROR: {error}\nNo other Q agent is used instead. Train it with "
-                         "learning.run_q_learning_v2 or pass --q-agent v1 to run the v1 agent.")
-    print("Game version:", version)
+        agent = build_agent(args.agent, args.level, params, overrides)
+    except FileNotFoundError as error:                  # e.g. a Q agent that was never trained
+        raise SystemExit(f"ERROR: {error} No other agent is used instead.")
+    env_kwargs = game_env_kwargs()
     if agent.is_q:
-        match = "" if q_version == version["version"] else " (NOT the game it was trained on)"
-        print(f"Q agent: {q_version}, trained on the {q_version} game; playing the "
-              f"{version['version']} game{match}.")
-    elif version["version"] != "v1" or env_kwargs:
-        print("Note: world models, reward model and the Q-table of the loaded agents were "
-              "trained on the v1 game; only A*, random and true_dynamics do not depend on that.")
+        print("Q agent: the best agent of this level, trained on the game.")
+    for line in agent.info_lines():
+        print(" ", line)
 
     # Desktop size BEFORE any window exists (display.Info() then reports the desktop).
     pygame.display.init()
@@ -863,12 +995,11 @@ def main(argv=None):
     screen_w, screen_h = info.current_w, info.current_h
     if not screen_w or screen_w <= 0 or not screen_h or screen_h <= 0:
         screen_w, screen_h = 1920, 1080
-    kind = "q" if agent.is_q else "default"
+    kind = "q" if agent.is_q else "planner" if agent.info_lines() else "default"
     scale = choose_scale(args.scale, screen_w, screen_h, args.panel, kind)
     canvas = canvas_size_for(args.panel, scale, kind)
     window = (round(canvas[0] * scale), round(canvas[1] * scale))
-    print(f"Watching {args.agent} on level {args.level}, seed {args.seed}, {args.speed:g} steps/s "
-          f"(alpha={alpha}, beta={beta}).")
+    print(f"Watching {args.agent} on level {args.level}, seed {args.seed}, {args.speed:g} steps/s.")
     if args.panel == "right":
         text_info = "side-panel font chosen after measuring the content (see below)"
     else:
@@ -879,7 +1010,7 @@ def main(argv=None):
           f"window {window[0]}x{window[1]}; {text_info}.")
 
     viewer = AgentViewer(agent, args.level, args.seed, args.speed, scale, args.panel,
-                         env_kwargs=env_kwargs, game_info=version)
+                         env_kwargs=env_kwargs)
     if args.panel == "right":
         size = viewer.side["size"]
         print(f"Side-panel small text {size} px logical = {size * scale:.1f} px on screen.")

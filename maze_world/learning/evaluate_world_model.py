@@ -20,16 +20,22 @@ EVAL_PATH = "transitions_eval.pkl"
 PLAYER_INPUT_SLICE = slice(3 * GRID_CELLS, 4 * GRID_CELLS)   # player channel in the input
 
 
-def load_eval_records():
-    """Random-policy transitions on held-out seeds (never used for training)."""
-    if os.path.exists(EVAL_PATH):
-        return load_transitions(EVAL_PATH)
+def load_eval_records(path=EVAL_PATH, env_kwargs=None,
+                      episodes_per_level=EVAL_EPISODES_PER_LEVEL, base_seed=EVAL_BASE_SEED):
+    """Random-policy transitions on held-out seeds (never used for training).
+
+    path selects the eval file and env_kwargs the game it is built in (only used if the file is
+    missing and has to be built). With the defaults this is the original eval cache, exactly as
+    before. An existing file is loaded, never rebuilt."""
+    if os.path.exists(path):
+        return load_transitions(path)
     records = collect_transitions(
         levels=[0, 1, 2],
-        episodes_per_level=EVAL_EPISODES_PER_LEVEL,
-        base_seed=EVAL_BASE_SEED,
+        episodes_per_level=episodes_per_level,
+        base_seed=base_seed,
+        env_kwargs=env_kwargs,
     )
-    save_transitions(records, EVAL_PATH)
+    save_transitions(records, path)
     return records
 
 

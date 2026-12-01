@@ -39,3 +39,14 @@ def update_result(variant, **sections):
 def seed_range(records):
     seeds = [r["seed"] for r in records]
     return [min(seeds), max(seeds)]
+
+
+def read_data_meta(data_path):
+    """The .meta.json sidecar of a transition file (game parameters, seeds, counts), or None.
+    transitions_game2_train.pkl -> transitions_game2_train.meta.json (relative paths are
+    taken from the maze_world directory, like the training scripts)."""
+    path = Path(data_path)
+    if not path.is_absolute():
+        path = MAZE_ROOT / path
+    meta = path.with_suffix(".meta.json")
+    return json.loads(meta.read_text()) if meta.exists() else None

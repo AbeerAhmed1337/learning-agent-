@@ -1,0 +1,414 @@
+{
+  "date": "2026-12-01",
+  "game": {
+    "patrol_random_p": 0.2,
+    "coin_reward": 2.0
+  },
+  "validation_seeds": [
+    5000,
+    5029
+  ],
+  "episodes_per_level": 30,
+  "grid": {
+    "alpha": 0.05,
+    "beta": [
+      0.0,
+      0.25,
+      0.5
+    ],
+    "alpha_c": [
+      0.0,
+      0.05,
+      0.1
+    ]
+  },
+  "selection_rule": "max success, then max mean return, then smaller beta, then smaller alpha_c",
+  "planner": "depth-1, tie-break seed 0 (reseeded per episode)",
+  "simulators": {
+    "true_dynamics": "env.clone(), K = 8 clones per action, mean score",
+    "world_model": "uniform_ce_all_e30_game2 + reward_done_v2_game2, detector rule"
+  },
+  "true_dynamics_samples": 8,
+  "world_model": {
+    "world": "uniform_ce_all_e30_game2",
+    "reward_head": "reward_done_v2_game2"
+  },
+  "results": {
+    "true_dynamics": {
+      "rows": [
+        {
+          "alpha": 0.05,
+          "beta": 0.0,
+          "alpha_c": 0.0,
+          "overall": {
+            "success_rate": 0.9555555555555556,
+            "caught_rate": 0.044444444444444446,
+            "timeout_rate": 0.0,
+            "mean_reward": 11.337777777777779,
+            "mean_coins": 1.288888888888889,
+            "mean_steps": 17.5
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.9666666666666667,
+            "2": 0.9
+          },
+          "seconds": 5.041708400000061
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.0,
+          "alpha_c": 0.05,
+          "overall": {
+            "success_rate": 0.9555555555555556,
+            "caught_rate": 0.044444444444444446,
+            "timeout_rate": 0.0,
+            "mean_reward": 13.225333333333335,
+            "mean_coins": 2.3222222222222224,
+            "mean_steps": 26.4
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.9666666666666667,
+            "2": 0.9
+          },
+          "seconds": 7.057072000000062
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.0,
+          "alpha_c": 0.1,
+          "overall": {
+            "success_rate": 0.9222222222222223,
+            "caught_rate": 0.07777777777777778,
+            "timeout_rate": 0.0,
+            "mean_reward": 13.837000000000002,
+            "mean_coins": 3.011111111111111,
+            "mean_steps": 31.177777777777777
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.9,
+            "2": 0.8666666666666667
+          },
+          "seconds": 8.5170363000002
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.25,
+          "alpha_c": 0.0,
+          "overall": {
+            "success_rate": 0.8555555555555555,
+            "caught_rate": 0.07777777777777778,
+            "timeout_rate": 0.06666666666666667,
+            "mean_reward": 10.105666666666668,
+            "mean_coins": 1.8333333333333333,
+            "mean_steps": 50.077777777777776
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.7,
+            "2": 0.8666666666666667
+          },
+          "seconds": 12.953935600000023
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.25,
+          "alpha_c": 0.05,
+          "overall": {
+            "success_rate": 0.9333333333333333,
+            "caught_rate": 0.044444444444444446,
+            "timeout_rate": 0.022222222222222223,
+            "mean_reward": 13.86433333333334,
+            "mean_coins": 2.988888888888889,
+            "mean_steps": 44.422222222222224
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.9,
+            "2": 0.9
+          },
+          "seconds": 12.065293099999963
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.25,
+          "alpha_c": 0.1,
+          "overall": {
+            "success_rate": 0.8444444444444444,
+            "caught_rate": 0.07777777777777778,
+            "timeout_rate": 0.07777777777777778,
+            "mean_reward": 13.551222222222242,
+            "mean_coins": 3.811111111111111,
+            "mean_steps": 67.18888888888888
+          },
+          "by_level_success": {
+            "0": 0.9666666666666667,
+            "1": 0.9666666666666667,
+            "2": 0.6
+          },
+          "seconds": 19.306625499999882
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.5,
+          "alpha_c": 0.0,
+          "overall": {
+            "success_rate": 0.8555555555555555,
+            "caught_rate": 0.07777777777777778,
+            "timeout_rate": 0.06666666666666667,
+            "mean_reward": 10.078222222222221,
+            "mean_coins": 1.8222222222222222,
+            "mean_steps": 50.08888888888889
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.7,
+            "2": 0.8666666666666667
+          },
+          "seconds": 13.380118599999605
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.5,
+          "alpha_c": 0.05,
+          "overall": {
+            "success_rate": 0.9333333333333333,
+            "caught_rate": 0.044444444444444446,
+            "timeout_rate": 0.022222222222222223,
+            "mean_reward": 13.837666666666676,
+            "mean_coins": 2.977777777777778,
+            "mean_steps": 44.422222222222224
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.9,
+            "2": 0.9
+          },
+          "seconds": 12.099228799999764
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.5,
+          "alpha_c": 0.1,
+          "overall": {
+            "success_rate": 0.8555555555555555,
+            "caught_rate": 0.06666666666666667,
+            "timeout_rate": 0.07777777777777778,
+            "mean_reward": 13.72922222222224,
+            "mean_coins": 3.811111111111111,
+            "mean_steps": 69.06666666666666
+          },
+          "by_level_success": {
+            "0": 0.9666666666666667,
+            "1": 0.9666666666666667,
+            "2": 0.6333333333333333
+          },
+          "seconds": 19.25489050000033
+        }
+      ],
+      "chosen": {
+        "alpha": 0.05,
+        "beta": 0.0,
+        "alpha_c": 0.05
+      }
+    },
+    "world_model": {
+      "rows": [
+        {
+          "alpha": 0.05,
+          "beta": 0.0,
+          "alpha_c": 0.0,
+          "overall": {
+            "success_rate": 0.36666666666666664,
+            "caught_rate": 0.6333333333333333,
+            "timeout_rate": 0.0,
+            "mean_reward": -0.5197777777777777,
+            "mean_coins": 1.2,
+            "mean_steps": 12.655555555555555
+          },
+          "by_level_success": {
+            "0": 0.9666666666666667,
+            "1": 0.0,
+            "2": 0.13333333333333333
+          },
+          "seconds": 1.1844828000002963
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.0,
+          "alpha_c": 0.05,
+          "overall": {
+            "success_rate": 0.43333333333333335,
+            "caught_rate": 0.5666666666666667,
+            "timeout_rate": 0.0,
+            "mean_reward": 2.284111111111111,
+            "mean_coins": 1.988888888888889,
+            "mean_steps": 17.988888888888887
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.06666666666666667,
+            "2": 0.23333333333333334
+          },
+          "seconds": 1.6857639999998355
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.0,
+          "alpha_c": 0.1,
+          "overall": {
+            "success_rate": 0.3111111111111111,
+            "caught_rate": 0.6888888888888889,
+            "timeout_rate": 0.0,
+            "mean_reward": 0.8826666666666685,
+            "mean_coins": 2.522222222222222,
+            "mean_steps": 19.144444444444446
+          },
+          "by_level_success": {
+            "0": 0.8333333333333334,
+            "1": 0.0,
+            "2": 0.1
+          },
+          "seconds": 1.8194469000000026
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.25,
+          "alpha_c": 0.0,
+          "overall": {
+            "success_rate": 0.5333333333333333,
+            "caught_rate": 0.4666666666666667,
+            "timeout_rate": 0.0,
+            "mean_reward": 3.165777777777778,
+            "mean_coins": 1.5444444444444445,
+            "mean_steps": 29.211111111111112
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.23333333333333334,
+            "2": 0.36666666666666664
+          },
+          "seconds": 2.750522799999999
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.25,
+          "alpha_c": 0.05,
+          "overall": {
+            "success_rate": 0.5111111111111111,
+            "caught_rate": 0.4888888888888889,
+            "timeout_rate": 0.0,
+            "mean_reward": 4.855111111111114,
+            "mean_coins": 2.6,
+            "mean_steps": 28.3
+          },
+          "by_level_success": {
+            "0": 0.9666666666666667,
+            "1": 0.1,
+            "2": 0.4666666666666667
+          },
+          "seconds": 2.775466999999935
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.25,
+          "alpha_c": 0.1,
+          "overall": {
+            "success_rate": 0.4777777777777778,
+            "caught_rate": 0.5222222222222223,
+            "timeout_rate": 0.0,
+            "mean_reward": 5.3541111111111155,
+            "mean_coins": 3.2222222222222223,
+            "mean_steps": 32.1
+          },
+          "by_level_success": {
+            "0": 0.8666666666666667,
+            "1": 0.26666666666666666,
+            "2": 0.3
+          },
+          "seconds": 3.0332680000001346
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.5,
+          "alpha_c": 0.0,
+          "overall": {
+            "success_rate": 0.5333333333333333,
+            "caught_rate": 0.4666666666666667,
+            "timeout_rate": 0.0,
+            "mean_reward": 3.165777777777778,
+            "mean_coins": 1.5444444444444445,
+            "mean_steps": 29.211111111111112
+          },
+          "by_level_success": {
+            "0": 1.0,
+            "1": 0.23333333333333334,
+            "2": 0.36666666666666664
+          },
+          "seconds": 2.8767352999998366
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.5,
+          "alpha_c": 0.05,
+          "overall": {
+            "success_rate": 0.5111111111111111,
+            "caught_rate": 0.4888888888888889,
+            "timeout_rate": 0.0,
+            "mean_reward": 4.855111111111114,
+            "mean_coins": 2.6,
+            "mean_steps": 28.3
+          },
+          "by_level_success": {
+            "0": 0.9666666666666667,
+            "1": 0.1,
+            "2": 0.4666666666666667
+          },
+          "seconds": 2.7993870999998762
+        },
+        {
+          "alpha": 0.05,
+          "beta": 0.5,
+          "alpha_c": 0.1,
+          "overall": {
+            "success_rate": 0.4777777777777778,
+            "caught_rate": 0.5222222222222223,
+            "timeout_rate": 0.0,
+            "mean_reward": 5.345777777777783,
+            "mean_coins": 3.2333333333333334,
+            "mean_steps": 33.544444444444444
+          },
+          "by_level_success": {
+            "0": 0.8666666666666667,
+            "1": 0.26666666666666666,
+            "2": 0.3
+          },
+          "seconds": 3.28327470000022
+        }
+      ],
+      "chosen": {
+        "alpha": 0.05,
+        "beta": 0.25,
+        "alpha_c": 0.0
+      }
+    }
+  },
+  "chosen": {
+    "true_dynamics": {
+      "alpha": 0.05,
+      "beta": 0.0,
+      "alpha_c": 0.05
+    },
+    "world_model": {
+      "alpha": 0.05,
+      "beta": 0.25,
+      "alpha_c": 0.0
+    }
+  },
+  "notes": [
+    "one model seed per world model / reward head; one tie-break seed",
+    "the detector v2_or_rule uses the parameters tuned with the rule detector"
+  ]
+}

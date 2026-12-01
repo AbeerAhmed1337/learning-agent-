@@ -1,31 +1,30 @@
 """Agent construction and bookkeeping for the pygame viewer (no pygame import here).
 
-Builds the same agents as learning/run_planner_depth1.py: the same frozen alpha / beta
-(from results/planner_alpha_beta_search.json), the same world models, reward_done_v2,
-detectors, A*, random and the partner's greedy Q-learning agent.
+Builds the agents of learning/run_planner_game.py for the game: random, A*, the greedy Q-learning
+agent of each level (results_v2), the true-dynamics planner (K clone futures per action) and the
+world-model planners wm_rule / wm_v2_or_rule (world model uniform_ce_all_e30_game2, reward head
+reward_done_v2_game2 loaded with its own reward classes and checked against the game's coin
+reward, detector rule or v2_or_rule). The planner parameters (alpha, beta, alpha_c, K) come from
+results/planner_params_game.json: the "world_model" entry for both world-model agents, the
+"true_dynamics" entry for the true-dynamics agent.
 """
 
 import json
 from pathlib import Path
 
-from game_config import LEVELS
+from game_config import LEVELS, env_kwargs
 from learning.astar_agent import AStarAgent, RandomAgent
 from learning.planner import (
     CAUGHT, CONTINUE, EXIT, DepthOnePlanner, TrueDynamicsSimulator, WorldModelSimulator,
     guard_counts)
 from learning.results_io import RESULTS_DIR
 
-AGENT_NAMES = ("random", "astar", "q_learning", "true_dynamics",
-               "uniform_wm_rule", "uniform_wm_v2_or_rule",
-               "weighted_wm_rule", "weighted_wm_v2_or_rule",
-               "tempo_wm_rule", "tempo_wm_v2_or_rule",
-               "chaser_mix_wm_rule", "chaser_mix_wm_v2_or_rule")
-WORLD_MODELS = {
-    "uniform": "uniform_ce_all_e30",
-    "weighted": "critical3_ce_all_e30",
-    "tempo": "tempo_vdiff_ce_all_e30",
-    "chaser_mix": "uniform_chaser_mix_ce_all_e30",
-}
+AGENT_NAMES = ("random", "astar", "q_learning", "true_dynamics", "wm_rule", "wm_v2_or_rule")
+WORLD_MODEL = "uniform_ce_all_e30_game2"
+REWARD_HEAD = "reward_done_v2_game2"
+DETECTOR_OF = {"wm_rule": "rule", "wm_v2_or_rule": "v2_or_rule"}
+PARAMS_FILES = ("planner_params_game.json", "planner_params_game_true_dynamics.json",
+                "planner_params_game_world_model.json")
 SEARCH_FILE = RESULTS_DIR / "planner_alpha_beta_search.json"
 # The partner's Q-learning results live in learning/results/ (older ones in results/).
 Q_AGENT_DIRS = (RESULTS_DIR, Path(__file__).resolve().parent / "results")
@@ -79,6 +78,31 @@ def load_alpha_beta(alpha=None, beta=None, search_file=SEARCH_FILE):
                          "pass --alpha and --beta.")
     chosen = json.loads(path.read_text())["chosen"]
     return chosen["alpha"], chosen["beta"]
+
+
+def game_env_kwargs():
+    """The game's environment settings (MazeEnv keyword arguments)."""
+    return env_kwargs("v2")
+
+
+def load_game_params(files=None):
+    """Planner parameters of the game, from results/planner_params_game.json (or, if the two
+    simulators were tuned separately, planner_params_game_<simulator>.json):
+    {"true_dynamics": {alpha, beta, alpha_c}, "world_model": {...}, "samples": K}.
+    Stops with a clear message naming the files searched if a simulator has no entry."""
+    chosen, samples = {}, None
+    searched = [Path(f) for f in (files or [RESULTS_DIR / name for name in PARAMS_FILES])]
+    for path in searched:
+        if path.exists():
+            data = json.loads(path.read_text())
+            for sim, values in data["chosen"].items():
+                chosen.setdefault(sim, values)
+            samples = samples or data.get("true_dynamics_samples")
+    missing = {"true_dynamics", "world_model"} - set(chosen)
+    if missing:
+        raise SystemExit(f"no tuned planner parameters for {sorted(missing)}; searched "
+                         + ", ".join(str(p) for p in searched))
+    return {**chosen, "samples": samples or 8}
 
 
 def q_training_info(agent, level_index, q_version="v1"):
@@ -171,9 +195,10 @@ class ViewedAgent:
     For the Q-learning agent, q_state(env) describes the state the agent is about to act in
     (call it BEFORE decide / env.step)."""
 
-    def __init__(self, name, factory, level, planner=None, q_version="v1"):
+    def __init__(self, name, factory, level, planner=None, q_version="v1", info=None):
         self.name, self.factory, self.level = name, factory, level
         self.q_version = q_version
+        self.info = info or {}
         self.planner = planner
         self.agent = None if planner else factory()
         self.has_scores = planner is not None
@@ -182,6 +207,20 @@ class ViewedAgent:
         self.is_q = name == "q_learning"
         self.training = q_training_info(self.agent, level, q_version) if self.is_q else None
         self.training_path = q_training_path(level, q_version) if self.is_q else None
+
+    def info_lines(self):
+        """Short texts for the panel: the models and the planner parameters of a planner agent."""
+        i = self.info
+        if not i:
+            return []
+        lines = []
+        if "world_model" in i:
+            lines += [f"world model: {i['world_model']}", f"reward head: {i['reward_head']}",
+                      f"detector: {i['detector']}"]
+        else:
+            lines.append(f"true dynamics: K = {i['samples']} clone futures per action (mean score)")
+        lines.append(f"alpha {i['alpha']:g}   beta {i['beta']:g}   alpha_c {i['alpha_c']:g}")
+        return lines
 
     def q_state(self, env):
         """The Q-table entry of the current state, whether the state is in the table, and the
@@ -211,8 +250,10 @@ class ViewedAgent:
         return int(self.agent(env)), None, None
 
 
-def build_agent(name, level, alpha, beta, q_version="v1"):
-    """q_version ("v1" | "v2") only matters for name == "q_learning": which Q agent to load."""
+def build_agent(name, level, params=None, overrides=None, q_version="v2"):
+    """One agent for the game. params: load_game_params() (read from the results folder if None);
+    overrides: optional {"alpha", "beta", "alpha_c", "samples"} that replace the tuned values.
+    q_version only matters for q_learning: the Q agents of the game are in results_v2."""
     if name not in AGENT_NAMES:
         raise ValueError(f"unknown agent {name!r}; choose from {AGENT_NAMES}")
     if name == "random":
@@ -222,12 +263,29 @@ def build_agent(name, level, alpha, beta, q_version="v1"):
     if name == "q_learning":
         agent = load_q_agent(level, q_version)  # greedy: QAgent.__call__ never explores
         return ViewedAgent(name, lambda: agent, level, q_version=q_version)
+    params = params or load_game_params()
+    values = dict(params["true_dynamics" if name == "true_dynamics" else "world_model"])
+    samples = params["samples"]
+    for key, value in (overrides or {}).items():
+        if value is None:
+            continue
+        if key == "samples":
+            samples = int(value)
+        else:
+            values[key] = value
+    info = {"alpha": values["alpha"], "beta": values["beta"], "alpha_c": values["alpha_c"]}
     if name == "true_dynamics":
-        sim = TrueDynamicsSimulator()
+        sim = TrueDynamicsSimulator(n_samples=samples)
+        info["samples"] = samples
     else:
-        family, _, detector = name.partition("_wm_")
-        sim = WorldModelSimulator(WORLD_MODELS[family], detector=detector)
-    return ViewedAgent(name, None, level, planner=DepthOnePlanner(sim, alpha, beta, seed=0))
+        # The reward head is loaded with its own classes and checked against the game's coin reward.
+        sim = WorldModelSimulator(WORLD_MODEL, REWARD_HEAD, detector=DETECTOR_OF[name],
+                                  coin_reward=game_env_kwargs()["coin_reward"])
+        info.update({"world_model": WORLD_MODEL, "reward_head": REWARD_HEAD,
+                     "detector": DETECTOR_OF[name]})
+    planner = DepthOnePlanner(sim, values["alpha"], values["beta"], seed=0,
+                              alpha_c=values["alpha_c"])
+    return ViewedAgent(name, None, level, planner=planner, info=info)
 
 
 def actual_outcome(env):

@@ -8,7 +8,7 @@ import torch.optim as optim
 import argparse
 import time
 from pathlib import Path
-from learning.results_io import seed_range, update_result, weights_path
+from learning.results_io import read_data_meta, seed_range, update_result, weights_path
 
 
 STATIC_CHANNELS = 2           # wall, exit
@@ -49,24 +49,29 @@ def dynamic_part(grid):
     return grid[STATIC_CHANNELS:]   # shape: (7, 10, 10)
 
 
-def build_dataset(records):
-    X_list = []
-    Y_list = []
-    for r in records:
+def build_inputs(records):
+    """The model inputs X, shape (N, INPUT_SIZE), float32: encoded state + tick phase + action
+    one-hot. Memory-safe: X is allocated once and filled row by row (the encoders return float32;
+    a row is cast on assignment), and the returned tensor shares that memory (no copy)."""
+    X = np.empty((len(records), INPUT_SIZE), dtype=np.float32)
+    for i, r in enumerate(records):
         grid, aux = encode_observation(r["obs"], r["level"])
-        state_vec = flatten_state(grid, aux)
-        action_vec = action_to_one_hot(r["action"]).numpy()
-        x = np.concatenate([state_vec, action_vec])
+        X[i, :STATE_SIZE] = flatten_state(grid, aux)
+        X[i, STATE_SIZE:] = 0.0
+        X[i, STATE_SIZE + int(r["action"])] = 1.0
+    return torch.from_numpy(X)
 
+
+def build_dataset(records):
+    """(X, Y): inputs as in build_inputs and targets Y, shape (N, OUTPUT_SIZE), float32 (the
+    dynamic channels of the next state). Both arrays are preallocated and filled row by row, so
+    the peak memory is the size of X and Y plus one row; the tensors are views, not copies."""
+    X = build_inputs(records)
+    Y = np.empty((len(records), OUTPUT_SIZE), dtype=np.float32)
+    for i, r in enumerate(records):
         next_grid, _ = encode_observation(r["next_obs"], r["level"])
-        y = dynamic_part(next_grid).ravel()
-
-        X_list.append(x)
-        Y_list.append(y)
-
-    X = torch.tensor(np.array(X_list), dtype=torch.float32)
-    Y = torch.tensor(np.array(Y_list), dtype=torch.float32)
-    return X, Y
+        Y[i] = dynamic_part(next_grid).ravel()
+    return X, torch.from_numpy(Y)
 
 PLAYER_CHANNEL = 1   # index of the player grid among the 7 dynamic channels
 PLAYER_SLICE = slice(PLAYER_CHANNEL * GRID_CELLS, (PLAYER_CHANNEL + 1) * GRID_CELLS)
@@ -295,6 +300,7 @@ if __name__ == "__main__":
         },
         dataset={
             "file": args.data,
+            "data_meta": read_data_meta(args.data),     # game parameters etc., if a sidecar exists
             "train_transitions": len(records),
             "train_seed_range": seed_range(records),
             "critical_fraction": sum(r["critical"] for r in records) / len(records),

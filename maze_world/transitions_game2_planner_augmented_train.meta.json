@@ -1,0 +1,155 @@
+{
+  "file": "transitions_game2_planner_augmented_train.pkl",
+  "kind": "merged training",
+  "date": "2026-12-01",
+  "game": {
+    "patrol_random_p": 0.2,
+    "coin_reward": 2.0
+  },
+  "collection": {
+    "planner": "world-model baseline with detector=rule; no exact chaser expert and no sampled patrol futures",
+    "world_model": "uniform_ce_all_e30_game2",
+    "reward_head": "reward_done_v2_game2",
+    "planner_parameters": {
+      "alpha": 0.05,
+      "beta": 0.25,
+      "alpha_c": 0.0
+    },
+    "near_chaser_manhattan_distance": 3,
+    "training_collection": {
+      "episodes_per_level": 200,
+      "seed_ranges_by_level": {
+        "2": [
+          20000,
+          20199
+        ],
+        "3": [
+          20000,
+          20199
+        ]
+      },
+      "transitions": 53879,
+      "actual_transitions": 14379,
+      "near_chaser_states": 9335,
+      "branched_states": 9335,
+      "branch_transitions": 39500,
+      "branch_duplicates_skipped": 7175,
+      "episode_outcomes": {
+        "caught": 299,
+        "success": 100,
+        "timeout": 1
+      }
+    },
+    "held_out_collection": {
+      "episodes_per_level": 100,
+      "seed_ranges_by_level": {
+        "2": [
+          11000,
+          11099
+        ],
+        "3": [
+          11000,
+          11099
+        ]
+      },
+      "transitions": 6636,
+      "actual_transitions": 6636,
+      "near_chaser_states": 4051,
+      "branched_states": 0,
+      "branch_transitions": 0,
+      "branch_duplicates_skipped": 0,
+      "episode_outcomes": {
+        "caught": 149,
+        "success": 51
+      }
+    },
+    "training_seeds": {
+      "2": [
+        20000,
+        20199
+      ],
+      "3": [
+        20000,
+        20199
+      ]
+    },
+    "held_out_seeds": {
+      "2": [
+        11000,
+        11099
+      ],
+      "3": [
+        11000,
+        11099
+      ]
+    },
+    "base_training_file": "transitions_game2_train.pkl",
+    "base_training_transitions": 479036,
+    "augmentation_file": "transitions_game2_planner_aug.pkl",
+    "augmentation_transitions": 53879
+  },
+  "report": {
+    "transitions": 532915,
+    "source_counts": {
+      "random": 154817,
+      "targeted": 150003,
+      "q_policy": 174216,
+      "planner_baseline": 14379,
+      "planner_counterfactual": 39500
+    },
+    "scenario_counts": {
+      "random": 154817,
+      "hover": 22532,
+      "branch": 115903,
+      "stand_still": 8187,
+      "lure": 6442,
+      "mixed": 9652,
+      "approach_retreat_wait": 19336,
+      "patrol_approach": 7451,
+      "q_policy": 174216,
+      "planner_visited": 14379
+    },
+    "critical_transitions": 136484,
+    "by_level": {
+      "1": {
+        "transitions": 165200,
+        "actual_transitions": 161407,
+        "branch_transitions": 3793,
+        "episodes": 1682,
+        "episode_outcomes": {
+          "success": 512,
+          "caught": 656,
+          "timeout": 135,
+          "capped": 379
+        },
+        "critical_transitions": 11018
+      },
+      "2": {
+        "transitions": 191756,
+        "actual_transitions": 135578,
+        "branch_transitions": 56178,
+        "episodes": 3294,
+        "episode_outcomes": {
+          "caught": 1803,
+          "success": 369,
+          "capped": 1120,
+          "timeout": 2
+        },
+        "critical_transitions": 61415
+      },
+      "3": {
+        "transitions": 175959,
+        "actual_transitions": 120027,
+        "branch_transitions": 55932,
+        "episodes": 3405,
+        "episode_outcomes": {
+          "caught": 2056,
+          "capped": 979,
+          "success": 369,
+          "timeout": 1
+        },
+        "critical_transitions": 64051
+      }
+    }
+  }
+}

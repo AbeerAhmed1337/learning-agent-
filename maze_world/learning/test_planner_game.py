@@ -11,7 +11,7 @@ import numpy as np
 from environment import MazeEnv
 from game_config import env_kwargs
 from learning.planner import (
-    CONTINUE, DepthOnePlanner, Step, TrueDynamicsSimulator, WorldModelSimulator,
+    CONTINUE, DepthOnePlanner, Step, TrueDynamicsSimulator, WorldModelSimulator, guard_counts,
     check_reward_classes, coin_distance, score_step)
 from learning.results_io import weights_path
 from learning.reward_model import REWARD_VALUES
@@ -94,6 +94,53 @@ class TestSamples(unittest.TestCase):
         scores, _ = planner.scores(env)
         self.assertEqual(len(scores), 5)
         self.assertTrue(np.isfinite(scores).all())
+
+    def test_world_model_samples_patrol_futures_and_averages_their_scores(self):
+        if not (weights_path("uniform_ce_all_e30_game2").exists()
+                and (weights_path("uniform_ce_all_e30_game2").parent
+                     / "reward_done_v2_game2.pth").exists()):
+            self.skipTest("game models missing")
+
+        env = MazeEnv(1, seed=7, **GAME)
+        for _ in range(4):
+            env.step(4)
+        simulator = WorldModelSimulator(
+            "uniform_ce_all_e30_game2", "reward_done_v2_game2", patrol_samples=64)
+        planner = DepthOnePlanner(simulator, 0.05, 0.25, alpha_c=0.05)
+        scores, steps = planner.scores(env)
+        patrol_count, _ = guard_counts(env.level_index)
+
+        for action, step in enumerate(steps):
+            samples = step.extra["samples"]
+            self.assertEqual(len(samples), 64)
+            self.assertGreater(len({tuple(s.guards[:patrol_count]) for s in samples}), 1)
+            for sample in samples:
+                self.assertEqual(sample.player, step.player)
+                self.assertEqual(sample.guards[patrol_count:], step.guards[patrol_count:])
+            expected = np.mean([
+                score_step(s, env.level_index, 0.05, 0.25, 0.05) for s in samples])
+            self.assertAlmostEqual(scores[action], expected)
+
+    def test_sampled_patrol_futures_keep_exact_chaser_positions(self):
+        if not (weights_path("uniform_ce_all_e30_game2").exists()
+                and (weights_path("uniform_ce_all_e30_game2").parent
+                     / "reward_done_v2_game2.pth").exists()):
+            self.skipTest("game models missing")
+
+        env = MazeEnv(1, seed=7, **GAME)
+        for _ in range(4):
+            env.step(4)
+        simulator = WorldModelSimulator(
+            "uniform_ce_all_e30_game2", "reward_done_v2_game2",
+            chaser_expert=True, patrol_samples=8)
+        steps = simulator.expand(env)
+        patrol_count, _ = guard_counts(env.level_index)
+
+        for action, step in enumerate(steps):
+            expected = [state.pos for state in predict_chasers(env, action)]
+            self.assertEqual(step.guards[patrol_count:], expected)
+            for sample in step.extra["samples"]:
+                self.assertEqual(sample.guards[patrol_count:], expected)
 
 
 if __name__ == "__main__":

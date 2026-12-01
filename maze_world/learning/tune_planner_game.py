@@ -88,6 +88,8 @@ def main():
     parser.add_argument("--betas", type=parse_floats, default=(0.0, 0.25, 0.5))
     parser.add_argument("--alpha-cs", type=parse_floats, default=(0.0, 0.05, 0.1))
     parser.add_argument("--episodes", type=int, default=30, help="validation episodes per level")
+    parser.add_argument("--validation-start", type=int, default=VAL_START,
+                        help="first validation seed (default: 5000)")
     parser.add_argument("--samples", type=int, default=8,
                         help="K: clones per action for the true-dynamics planner")
     parser.add_argument("--world", default="uniform_ce_all_e30_game2")
@@ -103,7 +105,7 @@ def main():
         raise SystemExit(f"{out} already exists; not overwriting")
 
     kwargs = env_kwargs("v2")
-    seeds = list(range(VAL_START, VAL_START + args.episodes))
+    seeds = list(range(args.validation_start, args.validation_start + args.episodes))
     print("game:", {"patrol_random_p": kwargs["patrol_random_p"],
                     "coin_reward": kwargs["coin_reward"]}, "| validation seeds",
           f"{seeds[0]}-{seeds[-1]} per level")

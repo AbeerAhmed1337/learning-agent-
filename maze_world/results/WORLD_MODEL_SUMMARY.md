@@ -680,6 +680,8 @@ At the end of an episode a banner shows success, "caught by a patrol/chaser" or 
 | `planner_depth1.json`, `planner_depth1_qlearning_all_levels.json` | planner results, per-episode records, paired tests |
 | `planner_depth1_tempo_vdiff.json` | paired planner comparison including the value-difference model |
 | `planner_depth1_chaser_mix_paired.json` | chaser-mixed held-out planner comparison and paired uniform/mixed tests |
+| `planner_sampled_patrol_game2.json` | paired game2 planner test with eight sampled patrol futures per action |
+| `planner_rule_based_guard_hybrid_game2.json` | four-way paired test of learned/exact chaser and learned/sampled patrol variants |
 | `uniform_chaser_mix_ce_all_e30.json`, `uniform_chaser_mix_ce_all_e30_guard_channels.json` | chaser-mixed training record and held-out prediction evaluation |
 | `multistep_error_chaser_mix.json` (and `.png`) | 10-step accuracy including the chaser-mixed model |
 | `planner_beta_tempo_vdiff_search.json`, `planner_depth1_tempo_beta.json` | validation beta selection and held-out beta comparison |
@@ -692,11 +694,15 @@ At the end of an episode a banner shows success, "caught by a patrol/chaser" or 
 
 **Weights in `maze_world/`.** `world_model_uniform.pth` (the `ce` run), `world_model_uniform_ce_all.pth`
 (10 epochs), `world_model_uniform_ce_all_e30.pth`, `world_model_critical3_ce_all_e30.pth`,
-`world_model_tempo_vdiff_ce_all_e30.pth`,
+`world_model_tempo_vdiff_ce_all_e30.pth`, `world_model_uniform_ce_all_e30_game2.pth`,
+`world_model_tempo_vdiff_ce_all_e30_game2.pth`,
 `reward_done_v1.pth`, `reward_done_v2.pth`, `world_model_uniform_ce_all_e30_holdout{2,0}.pth`,
-`reward_done_v2_holdout{2,0}.pth`. There is no saved model for the flat-MSE run.
+`reward_done_v2_holdout{2,0}.pth`, and `reward_done_v2_game2.pth`. There is no saved model for the
+flat-MSE run.
 
-**Data.** `transitions_uniform.pkl` (training), `transitions_eval.pkl` (held-out episodes).
+**Data.** `transitions_uniform.pkl` (training), `transitions_eval.pkl` (held-out episodes), and
+`transitions_game2_train.pkl` / `transitions_game2_eval.pkl` with their `.meta.json` sidecars. The
+game2 pickle files are local/ignored; their metadata sidecars are tracked.
 
 **Commands** (from `maze_world/`, with `..\.venv\Scripts\python.exe -m ...`):
 
@@ -708,6 +714,8 @@ At the end of an episode a banner shows success, "caught by a patrol/chaser" or 
 | caught detectors | `learning.compare_caught_detectors` |
 | multi-step error | `learning.multistep_error` (the TEMPO run used `--out-prefix results/multistep_error_tempo_vdiff`) |
 | planner | `learning.tune_planner`, then `learning.run_planner_depth1` (`--q-all-levels` for Q-learning) |
+| sampled patrol | `learning.run_planner_game --only world_model+rule world_model+rule+sampled_patrol --patrol-samples 8 --out results/planner_sampled_patrol_game2.json` |
+| exact guard rules | `learning.run_planner_game --only world_model+rule world_model+rule+chaser_expert world_model+rule+sampled_patrol world_model+rule+sampled_patrol+chaser_expert --patrol-samples 8 --out results/planner_rule_based_guard_hybrid_game2.json` |
 | generalization | `learning.train_holdout --holdout-level L`, then `learning.generalization_holdout --holdout-level L` |
 | figures | `learning.make_figures`; TEMPO comparison only: `learning.make_figures --tempo-only` |
 | viewer | `learning.watch_agent` (section 11) |
@@ -780,3 +788,142 @@ new-level generalization is deferred.
 `tempo_vdiff_ce_all_e30_game2.json`,
 `tempo_vdiff_ce_all_e30_game2_guard_channels.json`, and
 `multistep_game2_tempo.json` / `.png`.
+
+## Sampled-patrol planning experiment (2026-12-01)
+
+The first planner change tests whether the world-model planner benefits from representing the
+patrol's 20% random-step behavior as multiple futures. For each action, eight patrol futures are
+sampled from the game's patrol rules on patrol-move ticks; on other ticks, the current patrol
+positions are repeated. The planner averages the scores across those futures. The player, chaser,
+and reward predictions still come from the learned models. This is a hybrid simulator, not a pure
+world-model prediction. It uses the same planner weights as the learned-patrol baseline and does
+not tune on the evaluation seeds. (source: `planner_sampled_patrol_game2.json`)
+
+**Held-out result.** Both agents ran 100 episodes per level on the same seeds 10000-10099.
+
+| Metric | Learned patrol | Sampled patrol |
+|---|---:|---:|
+| Overall success | 50% | 52% |
+| Overall caught | 50% | 48% |
+| Timeout | 0% | 0% |
+| Mean return | 2.64 | 3.00 |
+| Mean decision time | 0.74 ms | 1.51 ms |
+| Success by level (1 / 2 / 3) | 96% / 25% / 29% | 98% / 26% / 31% |
+
+Across the 300 games, patrol-caused losses fell from 9 to 3, while chaser-caused losses were
+essentially unchanged (141 to 142). In paired comparisons, the sampled-patrol planner won 7 games
+that the baseline lost, while the baseline won 2 that the sampled planner lost; this success-rate
+difference was not statistically significant (p = 0.180). Mean return improved by 0.36 (paired
+sign-test p = 0.033), but success did not show a clear improvement. The sampled version also took
+about twice as long per decision. (source: `planner_sampled_patrol_game2.json`)
+
+**Conclusion.** Explicitly sampling patrol randomness reduced the already small number of
+patrol-caused losses, but did not solve the planner's main problem: chaser-caused losses. This is a
+limited positive result for step one, not evidence that patrol randomness explains the low win rate.
+
+## Rule-based terminal checks and combined guard hybrid (2026-12-01)
+
+The caught/exit rules were already in `WorldModelSimulator`: with `detector="rule"`, caught is
+decided by player/guard position overlap and checked before exit; exit is decided by comparing the
+predicted player cell with the known exit. The reward/done termination head does not decide these
+outcomes. Before this experiment, however, guard positions in that check were learned unless an
+expert override was enabled.
+
+The combined variant turns on both known guard rules: `predict_chasers()` supplies the exact chaser
+positions, and eight `env.clone()` futures supply patrol positions on patrol-move ticks. On other
+ticks, patrol positions remain unchanged. The planner applies the same caught-before-exit check to
+each sampled future and averages its scores. The player and non-terminal reward predictions remain
+model-based. It uses the same planner weights as `world_model+rule` (`alpha=0.05`, `beta=0.25`,
+`alpha_c=0.0`); no planner retuning, model retraining, or data changes were made.
+(source: `planner_rule_based_guard_hybrid_game2.json`)
+
+**Held-out comparison.** Four planners ran 100 episodes per level on the same seeds 10000-10099:
+
+| Variant | Overall success | Level 1 | Level 2 | Level 3 | Caught | Timeout | Mean return |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Learned chaser + learned patrol | 50.0% | 96% | 25% | 29% | 50.0% | 0.0% | 2.64 |
+| Exact chaser + learned patrol | 78.3% | 96% | 60% | 79% | 10.7% | 11.0% | 8.69 |
+| Learned chaser + sampled patrol | 51.7% | 98% | 26% | 31% | 48.3% | 0.0% | 3.00 |
+| Exact chaser + sampled patrol | 81.3% | 98% | 63% | 83% | 7.7% | 11.0% | 9.32 |
+
+The logged causes for the exact-chaser-only planner were 19 patrol and 13 chaser losses; with
+sampled patrols they were 12 patrol and 11 chaser losses. Both exact-chaser variants had 33
+timeouts (11%). In the paired comparison, the combined variant won 12 games that exact-chaser-only
+lost, while the reverse happened in 3 games (success sign-test `p = 0.035`). Its mean return was
+0.62 higher (paired sign-test `p = 0.021`). This is a modest gain on the same reused evaluation
+seeds, not independent confirmation. The timeout rate remains an important tradeoff.
+(source: `planner_rule_based_guard_hybrid_game2.json`)
+
+**Conclusion.** The rule-based terminal check itself was not new; the experiment improved its
+inputs by replacing both guard predictions with known rules. The combined hybrid reached 81.3%
+success but still timed out in 11% of games. It does not change the training data and is not a
+PoE-World implementation.
+
+## Planner-visited training data experiment (2026-12-01)
+
+This follow-up targeted the chaser coverage gap with learned dynamics rather than a chaser expert.
+The new collector records real actions from the failing `world_model+rule` planner and branches all
+five candidate actions only at states where the chaser is within three Manhattan cells. Training
+uses the original 479,036-record file plus a separate 53,879-record augmentation, producing a new
+532,915-record file; the supplied train and evaluation files are unchanged. Of the augmentation,
+14,379 records are real planner actions and 39,500 are near-chaser counterfactuals. It visited
+9,335 near-chaser states and skipped 7,175 duplicate counterfactuals. (sources:
+`transitions_game2_planner_aug.meta.json`, `transitions_game2_planner_augmented_train.meta.json`)
+
+An independent evaluation file contains 6,636 real planner transitions from seeds 11,000-11,099;
+4,051 (61.0%) are within three cells of the chaser. The planner-data training episodes used
+seeds 20,000-20,199 and did not overlap the original train or evaluation seed ranges. The new
+`uniform_ce_all_e30_game2_planner_aug` world model was trained for 30 epochs with the original
+`ce_all` settings and seed 0. The reward head was unchanged.
+
+On the original random/Q-policy evaluation set, overall chaser accuracy changed only slightly
+(99.57% to 99.62%); critical-transition accuracy rose from 98.26% to 98.52%. On the held-out
+planner-visited states, chaser accuracy rose from 96.81% to 99.52%. More directly, within three
+cells it rose from 95.38% to 99.78%; on near-chaser transitions where the chaser actually moved,
+it rose from 86.25% to 99.69%. The far-chaser result remained about 99.1%. (sources:
+`uniform_ce_all_e30_game2_planner_aug_eval_original_guard_channels.json`,
+`uniform_ce_all_e30_game2_planner_aug_eval_planner_visits_guard_channels.json`)
+
+On the same fresh planner seeds (11,000-11,099, 100 episodes per level), success rose from 50.0%
+to 78.7%; Level 2 rose from 21% to 59%, and Level 3 from 30% to 78%. The paired result was
+87 augmented-only wins versus 1 baseline-only win (`p = 5.75e-25`), with mean return increasing
+by 6.19 (`p = 2.10e-15`). Catches fell from 50.0% to 13.3%, but timeouts rose from 0% to 8.0%;
+most augmented-model timeouts occurred on Level 2. (sources:
+`planner_game2_planner_aug_baseline_eval.json`, `planner_game2_planner_aug_model_eval.json`)
+
+The auxiliary `chaser_target` specificity regressed (33.27% to 2.70% on the original evaluation
+set and 20.98% to 0% on planner-visited states). The current depth-one planner does not use this
+channel to score actions, but it is a limitation for any future multi-step use. Results are from
+one training seed and one held-out seed range, so they do not establish training-seed robustness
+or generalization to new levels. Full methods, commands, results, and caveats are in
+[CHASER_EXPERT.md](../CHASER_EXPERT.md).
+
+## Planner retuning for the augmented model (2026-12-01)
+
+The planner-augmented model initially used the original planner parameters. Since it improved
+success but had more timeouts, the same parameter grid was tuned only for the augmented model:
+alpha fixed at 0.05, beta in {0, 0.25, 0.5}, alpha_c in {0, 0.05, 0.1}. Tuning used new
+validation seeds 12,000-12,029, 30 episodes per level. The existing selection rule chose
+beta=0.25, alpha_c=0.05 (validation success 88.9%, timeout 2.2%, mean return 13.03); the old
+settings were beta=0.25, alpha_c=0.0. (source:
+`planner_params_game_world_model_planner_aug.json`)
+
+On the same untouched test seeds 13,000-13,099 (100 episodes per level), the original model and
+parameters achieved 53.0% success; the augmented model with old parameters reached 77.7%; and the
+augmented model with retuned parameters reached 86.7%. By level, the retuned result was 96% /
+85% / 79%. Its timeout rate was 0.7% (two games), versus 8.7% with the old augmented-model
+parameters. Mean return rose from 8.38 to 12.50. (sources:
+`planner_game2_tuning_fresh_baseline.json`,
+`planner_game2_tuning_fresh_aug_original_params.json`,
+`planner_game2_tuning_fresh_aug_tuned_params.json`)
+
+In paired comparisons, retuning beat the augmented model with old parameters (51 wins only for
+retuned vs 24 only for old parameters, `p = 0.00244`; mean return difference +4.12, `p = 7.12e-28`).
+Against the original model and parameters, it won 113 games only for retuned vs 12 only for
+baseline (`p = 9.25e-22`; mean return difference +9.47, `p = 5.29e-40`). Chaser-caused losses
+fell from 130 to 20. (sources: the same three planner JSON files above)
+
+This improves the tradeoff on the held-out seed range, but does not test new maps or model-seed
+variation. The 13,000 test seeds must remain untouched for any further parameter selection.
+The tuning harness now accepts `--validation-start`; its default remains the original 5,000.
+Full reproduction commands and caveats are in [CHASER_EXPERT.md](../CHASER_EXPERT.md).

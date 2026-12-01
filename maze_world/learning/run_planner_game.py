@@ -11,17 +11,24 @@ Agents
     world_model+rule  depth-1 planner, uniform_ce_all_e30_game2 + reward_done_v2_game2, detector rule
     world_model+v2_or_rule   the same models, detector "v2_or_rule" (the rule OR the termination head)
     world_model+rule+chaser_expert  same as world_model+rule, but exact chaser-rule positions
+    world_model+rule+sampled_patrol  same as world_model+rule, but samples patrol futures from
+                                    the known game rule and averages their scores
+    world_model+rule+sampled_patrol+chaser_expert
+                                    sampled patrol futures plus exact chaser-rule positions
 The planners use the parameters (alpha, beta, alpha_c) chosen by learning.tune_planner_game on
 validation seeds, separately per simulator (the detector v2_or_rule uses the world model's values).
+The sampled-patrol and combined hybrid planners reuse the ordinary world-model planner's
+parameters. Both are opt-in through --only; existing default comparisons are unchanged.
 
 Per-episode records: config, level, seed, outcome, return (also "reward"), steps, coins, killed_by,
 decision_ms, plus waits / back_and_forth / distinct_cells. Per level and overall: success, caught,
 timeout, mean return, mean coins, mean steps, decision time, and where agents die.
 Paired comparisons by (level, seed): the world-model planner against the true-dynamics planner and
 against Q-learning, rule against v2_or_rule, and the chaser expert against the learned-chaser
-baseline. The expert comparison reuses the baseline's tuned parameters to isolate the chaser
-prediction change. Only the initial state is shared between two paired episodes; once two agents
-choose different actions the episodes diverge.
+baseline; sampled patrol against both the learned-patrol baseline and true dynamics. The expert
+and sampled-patrol comparisons reuse the baseline's tuned parameters to isolate the prediction
+change. Only the initial state is shared between two paired episodes; once two agents choose
+different actions the episodes diverge.
 
 Run from the maze_world directory:
     python -m learning.run_planner_game
@@ -46,13 +53,21 @@ from learning.viewer_agents import load_q_agent, q_agent_path
 EVAL_START = 10_000
 LEVEL_LABELS = ("level_0", "level_1", "level_2")
 CONFIG_ORDER = ("random", "astar", "q_learning", "true_dynamics", "world_model+rule",
-                "world_model+v2_or_rule", "world_model+rule+chaser_expert")
+                "world_model+v2_or_rule", "world_model+rule+chaser_expert",
+                "world_model+rule+sampled_patrol",
+                "world_model+rule+sampled_patrol+chaser_expert")
 AGENT_WIDTH = max(map(len, CONFIG_ORDER)) + 1
 PAIRS = (("world_model+rule", "true_dynamics"), ("world_model+v2_or_rule", "true_dynamics"),
          ("world_model+rule", "q_learning"), ("world_model+v2_or_rule", "q_learning"),
          ("world_model+rule", "world_model+v2_or_rule"),
          ("world_model+rule+chaser_expert", "world_model+rule"),
-         ("world_model+rule+chaser_expert", "true_dynamics"))
+         ("world_model+rule+chaser_expert", "true_dynamics"),
+         ("world_model+rule+sampled_patrol", "world_model+rule"),
+         ("world_model+rule+sampled_patrol", "true_dynamics"),
+         ("world_model+rule+sampled_patrol+chaser_expert",
+          "world_model+rule+sampled_patrol"),
+         ("world_model+rule+sampled_patrol+chaser_expert",
+          "world_model+rule+chaser_expert"))
 
 
 def load_params(files=None):
@@ -76,15 +91,17 @@ def load_params(files=None):
     return chosen, samples
 
 
-def build_agents(chosen, samples, world, reward, coin_reward):
+def build_agents(chosen, samples, world, reward, coin_reward, patrol_samples=8,
+                 include_sampled_patrol=False, include_sampled_patrol_chaser=False):
     td, wm = chosen["true_dynamics"], chosen["world_model"]
 
-    def world_planner(detector, chaser_expert=False):
+    def world_planner(detector, chaser_expert=False, sampled_patrols=1):
         sim = WorldModelSimulator(world, reward, detector=detector, coin_reward=coin_reward,
-                                  chaser_expert=chaser_expert)
+                                  chaser_expert=chaser_expert,
+                                  patrol_samples=sampled_patrols)
         return DepthOnePlanner(sim, wm["alpha"], wm["beta"], seed=0, alpha_c=wm["alpha_c"])
 
-    return {
+    agents = {
         "random": RandomAgent(seed=0),
         "astar": AStarAgent(),
         "true_dynamics": DepthOnePlanner(TrueDynamicsSimulator(n_samples=samples), td["alpha"],
@@ -93,6 +110,13 @@ def build_agents(chosen, samples, world, reward, coin_reward):
         "world_model+v2_or_rule": world_planner("v2_or_rule"),
         "world_model+rule+chaser_expert": world_planner("rule", chaser_expert=True),
     }
+    if include_sampled_patrol:
+        agents["world_model+rule+sampled_patrol"] = world_planner(
+            "rule", sampled_patrols=patrol_samples)
+    if include_sampled_patrol_chaser:
+        agents["world_model+rule+sampled_patrol+chaser_expert"] = world_planner(
+            "rule", chaser_expert=True, sampled_patrols=patrol_samples)
+    return agents
 
 
 def tag_episodes(res, logged, name):
@@ -141,12 +165,16 @@ def print_table(results):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--episodes", type=int, default=100, help="per level")
+    parser.add_argument("--eval-start", type=int, default=EVAL_START,
+                        help="first evaluation seed (default: 10000)")
     parser.add_argument("--samples", type=int, default=None,
                         help="K for the true-dynamics planner (default: the tuned K)")
+    parser.add_argument("--patrol-samples", type=int, default=8,
+                        help="sampled patrol futures per action for the sampled-patrol planner")
     parser.add_argument("--world", default="uniform_ce_all_e30_game2")
     parser.add_argument("--reward", default="reward_done_v2_game2")
     parser.add_argument("--only", nargs="*", default=None, choices=CONFIG_ORDER,
-                        help="subset of agents (the paired comparisons use what is available)")
+                        help="subset of agents; new sampled-patrol variants run only when selected")
     parser.add_argument("--params", nargs="*", default=None,
                         help="tuned-parameter file(s) (default: results/planner_params_game*.json)")
     parser.add_argument("--out", default=str(RESULTS_DIR / "planner_comparison_game.json"))
@@ -158,13 +186,20 @@ def main():
     kwargs = env_kwargs("v2")
     chosen, tuned_samples = load_params(args.params)
     samples = args.samples or tuned_samples or 8
-    seeds = list(range(EVAL_START, EVAL_START + args.episodes))
+    seeds = list(range(args.eval_start, args.eval_start + args.episodes))
     print("game:", {"patrol_random_p": kwargs["patrol_random_p"],
                     "coin_reward": kwargs["coin_reward"]}, f"| evaluation seeds {seeds[0]}-{seeds[-1]}")
     print("planner parameters:", chosen, f"| true-dynamics K = {samples}")
+    print("sampled-patrol futures per action:", args.patrol_samples)
 
-    agents = build_agents(chosen, samples, args.world, args.reward, kwargs["coin_reward"])
-    wanted = set(args.only) if args.only else set(CONFIG_ORDER)
+    wanted = (set(args.only) if args.only
+              else set(CONFIG_ORDER) - {"world_model+rule+sampled_patrol",
+                                        "world_model+rule+sampled_patrol+chaser_expert"})
+    agents = build_agents(chosen, samples, args.world, args.reward, kwargs["coin_reward"],
+                          patrol_samples=args.patrol_samples,
+                          include_sampled_patrol="world_model+rule+sampled_patrol" in wanted,
+                          include_sampled_patrol_chaser=(
+                              "world_model+rule+sampled_patrol+chaser_expert" in wanted))
     results = {}
     for name, agent in agents.items():
         if name not in wanted:
@@ -209,6 +244,7 @@ def main():
         "eval_seeds": [seeds[0], seeds[-1]], "episodes_per_level": args.episodes,
         "harness": "evaluate.evaluate (shared), same seeds for every agent",
         "planner_parameters": chosen, "true_dynamics_samples": samples,
+        "sampled_patrol_futures": args.patrol_samples,
         "world_model": {"world": args.world, "reward_head": args.reward},
         "q_learning": None if "q_learning" not in results else {
             "source_files": results["q_learning"]["source_files"],
@@ -225,6 +261,10 @@ def main():
                   "true dynamics excludes the -5 timeout reward from its score",
                   "world_model+rule+chaser_expert replaces only the predicted chaser cells with "
                   "the exact game rule and uses the same tuned parameters as world_model+rule",
+                  "world_model+rule+sampled_patrol uses sampled patrol positions from env.clone() "
+                  "and the same parameters as world_model+rule",
+                  "world_model+rule+sampled_patrol+chaser_expert adds exact chaser-rule positions "
+                  "to sampled patrol positions and uses the same parameters as world_model+rule",
                   "the world-model planner with the detector v2_or_rule uses the parameters tuned "
                   "with the rule detector"],
     }, indent=2) + "\n")

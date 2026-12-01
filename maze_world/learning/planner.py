@@ -6,7 +6,7 @@ with a simulator, score each result, play the best action in the real game.
 Simulators (same interface: expand(env) -> list of 5 Step, one per action)
   TrueDynamicsSimulator   env.clone() + step          (Experiment 3); n_samples = K clones per action
   WorldModelSimulator     world model + a reward head (Experiments 4 and 5)
-                          optional exact chaser-rule override for an ablation
+                          optional exact chaser-rule override and sampled patrol futures
 
 Score of an action (identical for every simulator, same alpha and beta)
   outcome "exit"    -> exactly +10   (REPLACES the predicted reward)
@@ -30,11 +30,13 @@ World-model outcome rules
     exit   : predicted player cell == exit cell
     caught : detector "rule"       -> predicted player cell is in the predicted guard cells
              detector "v2_or_rule" -> the rule OR the reward_done_v2 termination head says caught
-    guards : top-k cells of the predicted patrol channel plus top-k cells of the predicted
-             chaser channel, k = number of guards of that type in the level config.
+    guards : top-k cells of the predicted patrol and chaser channels, k = number of guards of
+             that type in the level config. With patrol_samples > 1, each future instead gets
+             patrol cells from env.clone() using the exact game patrol rule.
     Caught is checked before exit, as in environment.py.
-With chaser_expert=True, only the chaser cells come from the exact game rule; player, patrol,
-reward, and termination predictions remain model-based.
+With chaser_expert=True, chaser cells come from the exact game rule. With patrol_samples > 1,
+patrol cells also come from that rule. The player and non-terminal reward remain model-based;
+with detector="rule", the termination head does not decide caught/exit.
 """
 
 from collections import deque
@@ -45,7 +47,7 @@ import torch
 
 from env_utils import encode_state, flatten_state
 from environment import manhattan
-from game_config import LEVELS, NUM_ACTIONS, REWARDS
+from game_config import LEVELS, NUM_ACTIONS, PATROL_MOVE_EVERY, REWARDS
 from learning.results_io import weights_path
 from learning.chaser_expert import predict_chasers
 from learning.reward_model import REWARD_VALUES, TERM_CAUGHT, load_reward_model
@@ -210,16 +212,22 @@ class WorldModelSimulator:
     The head is loaded with load_reward_model(variant), i.e. with the reward classes recorded
     for that head (derived from its training data), not with the default classes. The classes are
     checked against the game's coin transition reward: at construction if coin_reward is given,
-    otherwise on the first expand() from env.coin_reward."""
+    otherwise on the first expand() from env.coin_reward. If patrol_samples > 1, each action is
+    evaluated across that many patrol futures; the planner averages their scores."""
 
     def __init__(self, world_variant, reward_variant="reward_done_v2", detector="rule",
                  world_hidden=256, reward_hidden=128, coin_reward=None,
-                 chaser_expert=False):
+                 chaser_expert=False, patrol_samples=1):
         if detector not in DETECTORS:
             raise ValueError(f"detector must be one of {DETECTORS}")
+        if patrol_samples < 1:
+            raise ValueError("patrol_samples must be at least 1")
         self.detector = detector
         self.chaser_expert = chaser_expert
-        self.name = f"{world_variant}+{detector}" + ("+chaser_expert" if chaser_expert else "")
+        self.patrol_samples = patrol_samples
+        self.name = (f"{world_variant}+{detector}"
+                     + ("+chaser_expert" if chaser_expert else "")
+                     + ("+sampled_patrol" if patrol_samples > 1 else ""))
         self.world = WorldModel(hidden_size=world_hidden)
         self.world.load_state_dict(torch.load(weights_path(world_variant)))
         self.world.eval()
@@ -238,8 +246,51 @@ class WorldModelSimulator:
         state_vec = flatten_state(*encode_state(env))
         chaser_predictions = ([predict_chasers(env, action) for action in range(NUM_ACTIONS)]
                               if self.chaser_expert else None)
-        return self.expand_vector(state_vec, env.level_index, coins=env.coins_remaining,
-                                  chaser_predictions=chaser_predictions)
+        steps = self.expand_vector(state_vec, env.level_index, coins=env.coins_remaining,
+                                   chaser_predictions=chaser_predictions)
+        if self.patrol_samples == 1:
+            return steps
+
+        patrol_count, _ = guard_counts(env.level_index)
+        for action, step in enumerate(steps):
+            samples = []
+            for patrols in self._sample_patrol_positions(env, action):
+                guards = patrols + step.guards[patrol_count:]
+                caught = step.player in guards
+                if self.detector == "v2_or_rule":
+                    caught = caught or step.extra["termination_caught"]
+                if caught:
+                    outcome = CAUGHT
+                elif step.player == tuple(LEVELS[env.level_index]["exit"]):
+                    outcome = EXIT
+                else:
+                    outcome = CONTINUE
+                reward = (step.extra["non_terminal_reward"] if outcome == CONTINUE
+                          else step.reward)
+                samples.append(Step(
+                    reward, outcome, step.player, guards, state=step.state,
+                    extra=dict(step.extra), coins=step.coins))
+            steps[action] = samples[0]
+            steps[action].extra["samples"] = samples
+        return steps
+
+    def _sample_patrol_positions(self, env, action):
+        """Sample patrol outcomes only; keep player, chaser, and reward predictions model-based."""
+        patrols_now = [enemy["pos"] for enemy in env.enemies if enemy["type"] == "patrol"]
+        if (env.steps + 1) % PATROL_MOVE_EVERY:
+            return [patrols_now] * self.patrol_samples
+
+        # Use the known patrol dynamics for these futures; discard each clone's other predictions.
+        sample_count = self.patrol_samples if env.patrol_random_p > 0 else 1
+        patrol_samples = []
+        for _ in range(sample_count):
+            sim = env.clone()
+            sim.step(action)
+            patrol_samples.append(
+                [enemy["pos"] for enemy in sim.enemies if enemy["type"] == "patrol"])
+        if sample_count == 1:
+            patrol_samples *= self.patrol_samples
+        return patrol_samples
 
     def expand_vector(self, state_vec, level_index, coins=None, chaser_predictions=None):
         """state_vec: the 915-number encoded state. Returns 5 Steps (one per action).
@@ -277,8 +328,13 @@ class WorldModelSimulator:
             else:
                 reward = float(self.reward_values[reward_idx[a]])   # informational; not scored
             remaining = None if coins is None else frozenset(c for c in coins if c != player)
-            steps.append(Step(reward, outcome, player, guards, extra={"pred": pred[a]},
-                              coins=remaining))
+            steps.append(Step(
+                reward, outcome, player, guards,
+                extra={"pred": pred[a],
+                       "non_terminal_reward": float(
+                           self.reward_values[self.non_terminal_idx[restricted[a]]]),
+                       "termination_caught": bool(term_pred[a] == TERM_CAUGHT)},
+                coins=remaining))
         return steps
 
 

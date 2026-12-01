@@ -298,16 +298,14 @@ python -m learning.run_planner_game --only world_model+rule --episodes 100 --eva
 python -m pytest learning -q
 ```
 
-The original focused chaser-expert test command passed **33 tests**. After adding the sampled-patrol
-and combined-hybrid tests, `python -m pytest learning -q` passed **30 tests**. The planner-data and
-sparse-evaluation focused tests also pass. The collector and trainer refuse to overwrite existing
-data files and model weights; choose new output names and a new model variant for another run.
+The current `python -m pytest learning -q` suite passed **35 tests**, including the planner-data
+collector and sparse-evaluation tests. The collector and trainer refuse to overwrite existing data
+files and model weights; choose new output names and a new model variant for another run.
 
 To retrain, use new variant names because the existing saved weights are protected from
 overwriting. Retraining was not necessary for the results above.
 
 ## Worktree state
 
-The transition pickle files and model weights are local and ignored by Git. The expert, planner
-integration, planner-data collector, evaluation updates, tests, `.gitignore` adjustment, reports,
-and result JSON files have not been committed.
+The transition pickle files are ignored by Git and must be transferred separately. Their metadata
+sidecars and the trained `.pth` checkpoint are separate Git-visible files.

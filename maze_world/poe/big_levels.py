@@ -10,6 +10,9 @@ Levels (all have a patrol route that is a rectangle and one chaser):
   Big15    15x15, 1 patrol, 1 chaser
   Big20    20x20, 1 patrol, 1 chaser
   Big20x2  20x20, 2 patrols, 1 chaser
+  Fresh10A 10x10, 1 patrol, 1 chaser   (unseen layout, not one of the three training levels)
+  Fresh10B 10x10, 1 patrol, 1 chaser   (unseen layout)
+New levels are appended at the end of this list, so earlier indices do not change.
 """
 
 from collections import deque
@@ -95,7 +98,20 @@ def make_levels():
     big20 = _build(20, "Big20", walls20, coins20, [_rect(4, 4, 14, 14)], (16, 16))
     big20x2 = _build(20, "Big20x2", walls20, coins20,
                      [_rect(4, 4, 14, 14), _rect(6, 6, 12, 12)], (16, 16))
-    levels = [big15, big20, big20x2]
+    # Two UNSEEN 10x10 layouts (different walls and routes from the three training levels).
+    fresh10a = _build(
+        10, "Fresh10A",
+        inner_walls=[(2, 2), (2, 3), (2, 4), (4, 4), (8, 3), (8, 4), (5, 8), (6, 8)],
+        coins=[(1, 6), (5, 4), (8, 1)],
+        routes=[_rect(3, 3, 6, 6)],
+        chaser_spawn=(7, 7))
+    fresh10b = _build(
+        10, "Fresh10B",
+        inner_walls=[(3, 4), (3, 7), (4, 7), (5, 7), (7, 2), (7, 3)],
+        coins=[(1, 4), (6, 6), (8, 2)],
+        routes=[_rect(2, 3, 5, 5)],
+        chaser_spawn=(7, 7))
+    levels = [big15, big20, big20x2, fresh10a, fresh10b]
     for level in levels:
         validate_level(level)
     return levels

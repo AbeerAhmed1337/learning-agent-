@@ -4,7 +4,16 @@ Model (per object feature, e.g. "the next cell of patrol j"):
 
     p(x | scene, action) = (1/Z) * prod_i p_i(x | scene, action) ** w_i ,   Z = sum_x' prod_i p_i(x')^w_i
 
-x ranges over the WALKABLE cells of the level (a hard constraint: walls get probability 0).
+x ranges over a SUPPORT (a hard constraint: cells outside it get probability 0):
+  support="local"    (primary) the object's own cell plus its walkable 4-neighbours, at most 5
+                     cells. Valid because every object moves at most one cell per tick (measured:
+                     0 exceptions in 1.4M player, patrol and chaser transitions of the training
+                     data, see poe/check_local_support.py). The distribution then does not depend
+                     on the map size, only on the number of neighbours (2 to 5).
+  support="walkable" (secondary) all walkable cells of the level; its confidence falls as the
+                     map grows. Kept to measure the difference.
+A transition whose true next cell lies outside the support is skipped and counted
+(Samples.skipped_outside); it can never be scored.
 
 An expert is a Python function  f(scene, me, action) -> cell | list of cells | None.
   - None            : the expert has no opinion (abstains); its distribution is uniform and
@@ -12,13 +21,13 @@ An expert is a Python function  f(scene, me, action) -> cell | list of cells | N
   - a cell          : single peak at that cell.
   - a list of cells : equal mass on each listed cell (deviation from the paper, which uses
                       single peaks; needed e.g. for a patrol's random step).
-Cells that are walls / outside the map are dropped (hard constraint); if nothing is left the
-output counts as invalid and the expert abstains for that sample.
+Cells that are walls / outside the map / outside the support are dropped (hard constraint); if
+nothing is left the output counts as invalid and the expert abstains for that sample.
 
 Noise: a peaked expert puts a per-cell likelihood ratio R = 1/nu between each listed cell and each
-unlisted cell (divided by m for m listed cells). Using a per-cell ratio (not a total mass spread
-over all cells) keeps an expert's strength independent of the map size, so fitted weights can be
-reused on larger maps.
+unlisted cell (divided by m for m listed cells). With m cells listed, weight w and no other
+expert voting, a listed cell gets  P = (R/m)^w / ( m (R/m)^w + K - m )  where K is the support
+size. With the walkable support K grows with the map; with the local support K is 2 to 5.
 
 Policy for long lists: an output of more than MAX_LIST_CELLS cells is invalid (counted, ignored),
 and a_i is clamped at 0 so that a long list can never lower the score of the cells it names.
@@ -112,7 +121,7 @@ class Samples:
     kind: str
     expert_names: list
     n: int
-    k_cells: np.ndarray          # (n,) number of walkable cells of the sample's level
+    k_cells: np.ndarray          # (n,) size of the support of each sample
     truth: np.ndarray            # (n,) index (into the level's walkable cells) of the true next cell
     level: np.ndarray            # (n,) level index of the sample
     vote_sample: np.ndarray      # (V,) sample id of each vote
@@ -123,11 +132,16 @@ class Samples:
     correct: np.ndarray          # (E,) of those, samples where the true cell was listed
     invalid: np.ndarray          # (E,) outputs dropped by the hard constraint (or empty)
     errors: np.ndarray           # (E,) calls that raised an exception
+    support: str = "local"       # "local" or "walkable"
+    cell_space: int = 1          # largest number of walkable cells of any level in the samples
+    skipped_outside: int = 0     # objects whose true next cell was outside the support
 
 
 class _Acc:
     def __init__(self, n_experts):
         self.n = 0
+        self.skipped = 0
+        self.cell_space = 1
         self.k_cells, self.truth, self.level = [], [], []
         self.vs, self.vc, self.ve, self.vm = [], [], [], []
         self.fired = [0] * n_experts
@@ -154,11 +168,17 @@ def load_records(path, max_records=None, seed=0):
                      "records_used": len(records), "subset_seed": seed, "meta": meta}
 
 
-def compute_samples(records, experts):
+SUPPORTS = ("local", "walkable")
+
+
+def compute_samples(records, experts, support="local"):
     """Run every expert on every object of its kind for every record.
 
-    Returns {kind: Samples} for the kinds that have at least one expert.
+    `support` is "local" (own cell + walkable neighbours; primary) or "walkable" (all walkable
+    cells; secondary). Returns {kind: Samples} for the kinds that have at least one expert.
     """
+    if support not in SUPPORTS:
+        raise ValueError(f"support must be one of {SUPPORTS}")
     by_kind = {k: [e for e in experts if e.kind == k] for k in KINDS}
     acc = {k: _Acc(len(by_kind[k])) for k in KINDS if by_kind[k]}
     for rec in records:
@@ -167,11 +187,16 @@ def compute_samples(records, experts):
         truths = next_cells(rec["next_obs"], lm)
         action = rec["action"]
         for kind, a in acc.items():
+            a.cell_space = max(a.cell_space, len(lm.cells))
             for j, me in enumerate(scene.instances(kind)):
                 true_cell = truths[kind][j]
+                cand = {me.pos, *lm.neighbors(me.pos)} if support == "local" else None
+                if cand is not None and true_cell not in cand:
+                    a.skipped += 1
+                    continue
                 sid = a.n
                 a.n += 1
-                a.k_cells.append(len(lm.cells))
+                a.k_cells.append(len(cand) if cand is not None else len(lm.cells))
                 a.truth.append(lm.index[true_cell])
                 a.level.append(rec["level"])
                 for ei, ex in enumerate(by_kind[kind]):
@@ -186,6 +211,11 @@ def compute_samples(records, experts):
                     if not cells or len(cells) > MAX_LIST_CELLS:
                         a.invalid[ei] += 1
                         continue
+                    if cand is not None:
+                        cells = [c for c in cells if c in cand]
+                        if not cells:
+                            a.invalid[ei] += 1
+                            continue
                     a.fired[ei] += 1
                     m = len(cells)
                     hit = False
@@ -206,7 +236,8 @@ def compute_samples(records, experts):
             vote_sample=np.array(a.vs, dtype=np.int64), vote_cell=np.array(a.vc, dtype=np.int64),
             vote_expert=np.array(a.ve, dtype=np.int64), vote_m=np.array(a.vm, dtype=np.float64),
             fired=np.array(a.fired), correct=np.array(a.correct),
-            invalid=np.array(a.invalid), errors=np.array(a.errors))
+            invalid=np.array(a.invalid), errors=np.array(a.errors),
+            support=support, cell_space=a.cell_space, skipped_outside=a.skipped)
     return out
 
 
@@ -220,7 +251,7 @@ class _Problem:
         self.s = s
         self.n = s.n
         n = s.n
-        self.maxk = int(s.k_cells.max()) if n else 1
+        self.maxk = max(int(s.cell_space), 1)   # size of the cell-index space (not the support)
         key = s.vote_sample * self.maxk + s.vote_cell
         ukeys, inv = np.unique(key, return_inverse=True)
         self.n_keys = len(ukeys)

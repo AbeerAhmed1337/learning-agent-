@@ -101,22 +101,72 @@ def test_good_expert_beats_bad_expert():
 
 
 def test_ties_are_shared():
-    """With no opinions at all, top1 is about 1/K (not 0 and not 1)."""
-    s = compute_samples(fresh_records(500, 5), [_experts()["patrol_always_abstains"]])["patrol"]
-    m = evaluate(s, np.zeros(1))
-    assert abs(m["nll"] - m["uniform_nll"]) < 1e-9
-    assert 0.0 < m["top1"] < 0.1, m
-    print(f"ok  no-opinion model: top1={m['top1']:.4f} (about 1/K)")
+    """With no opinions at all, every sample scores exactly 1/K (ties are shared)."""
+    for support in ("local", "walkable"):
+        s = compute_samples(fresh_records(500, 5), [_experts()["patrol_always_abstains"]],
+                            support=support)["patrol"]
+        m = evaluate(s, np.zeros(1))
+        assert abs(m["nll"] - m["uniform_nll"]) < 1e-9
+        assert abs(m["top1"] - float(np.mean(1.0 / s.k_cells))) < 1e-9, (support, m)
+    print(f"ok  no-opinion model scores exactly 1/K per sample (both supports); "
+          f"last top1={m['top1']:.4f}")
+
+
+def test_support_sizes_and_skipping():
+    records = fresh_records(1200, 7)
+    ex = [_experts()["patrol_stays_put"], _experts()["player_moves_as_commanded"],
+          _experts()["chaser_stays_put"]]
+    local = compute_samples(records, ex, support="local")
+    walk = compute_samples(records, ex, support="walkable")
+    for kind, s in local.items():
+        assert s.skipped_outside == 0, (kind, s.skipped_outside)
+        assert 2 <= s.k_cells.min() and s.k_cells.max() <= 5, (kind, s.k_cells.min(), s.k_cells.max())
+        assert s.n == walk[kind].n
+        assert walk[kind].k_cells.min() >= 40          # all walkable cells of a 10x10 level
+    # a transition whose true next cell is outside the local support is skipped and counted
+    rec = next(r for r in records if r["level"] == 0)
+    lm = level_map(0)
+    pos = tuple(rec["obs"][2][0][1])
+    far = next(c for c in lm.cells if abs(c[0] - pos[0]) + abs(c[1] - pos[1]) > 1)
+    bad = dict(rec)
+    enemies = [list(e) for e in rec["next_obs"][2]]
+    enemies[0][1] = far
+    bad["next_obs"] = (rec["next_obs"][0], rec["next_obs"][1],
+                       tuple(tuple(e) for e in enemies), rec["next_obs"][3])
+    one = compute_samples([bad], [_experts()["patrol_stays_put"]], support="local")["patrol"]
+    assert one.n == 0 and one.skipped_outside == 1, (one.n, one.skipped_outside)
+    one = compute_samples([bad], [_experts()["patrol_stays_put"]], support="walkable")["patrol"]
+    assert one.n == 1 and one.skipped_outside == 0
+    print("ok  local support: size 2..5 and no object outside it; an outside transition is skipped "
+          "and counted")
+
+
+def test_peak_probability_formula():
+    """P = (R/m)^w / (m (R/m)^w + K - m) for one expert listing m cells (walkable support)."""
+    K, m, w, nu = 10, 3, 2.0, 0.01
+    R = 1.0 / nu
+    s = framework.Samples(
+        kind="patrol", expert_names=["x"], n=1, k_cells=np.array([K]), truth=np.array([0]),
+        level=np.array([0]), vote_sample=np.zeros(m, dtype=np.int64),
+        vote_cell=np.arange(m, dtype=np.int64), vote_expert=np.zeros(m, dtype=np.int64),
+        vote_m=np.full(m, float(m)), fired=np.array([1]), correct=np.array([1]),
+        invalid=np.array([0]), errors=np.array([0]), support="walkable", cell_space=K)
+    got = evaluate(s, np.array([w]), nu)["mean_prob_true"]
+    want = (R / m) ** w / (m * (R / m) ** w + K - m)
+    assert abs(got - want) < 1e-12, (got, want)
+    print(f"ok  peak probability formula matches the code (P={got:.4f})")
 
 
 def test_long_expert_outputs_are_safe():
     ex = _experts()
     records = fresh_records(800, 6)
-    # 1. a list longer than MAX_LIST_CELLS is invalid and ignored
-    s = compute_samples(records, [ex["patrol_lists_every_cell"]])["patrol"]
-    assert s.invalid[0] == s.n and s.fired[0] == 0 and len(s.vote_sample) == 0
+    # 1. a list longer than MAX_LIST_CELLS is invalid and ignored (both supports)
+    for support in ("local", "walkable"):
+        s = compute_samples(records, [ex["patrol_lists_every_cell"]], support=support)["patrol"]
+        assert s.invalid[0] == s.n and s.fired[0] == 0 and len(s.vote_sample) == 0
     # 2. a short list with a large noise floor (R = 2 < m = 5) must not LOWER its cells' scores
-    s = compute_samples(records, [ex["patrol_lists_self_and_neighbors"]])["patrol"]
+    s = compute_samples(records, [ex["patrol_lists_self_and_neighbors"]],
+                        support="walkable")["patrol"]
     assert s.fired[0] > 0 and s.vote_m.max() <= framework.MAX_LIST_CELLS
     for nu in (0.5, 0.9):
         m = evaluate(s, np.array([3.0]), nu)
@@ -171,6 +221,12 @@ def test_big_levels_are_valid_and_playable():
         raise AssertionError("ragged layout was not rejected")
     indices = register()
     assert register() == indices            # idempotent
+    from game_config import LEVELS
+    training_layouts = [tuple(LEVELS[i]["layout"]) for i in range(3)]
+    for name in ("Fresh10A", "Fresh10B"):
+        layout = LEVELS[indices[name]]["layout"]
+        assert len(layout) == 10 and all(len(r) == 10 for r in layout), name
+        assert tuple(layout) not in training_layouts, name
     rng = random.Random(0)
     for name, idx in indices.items():
         lm = level_map(idx)
@@ -193,6 +249,8 @@ def main():
     test_crash_is_counted_not_fatal()
     test_good_expert_beats_bad_expert()
     test_ties_are_shared()
+    test_support_sizes_and_skipping()
+    test_peak_probability_formula()
     test_long_expert_outputs_are_safe()
     test_run_fit_rejects_same_file()
     test_big_levels_are_valid_and_playable()

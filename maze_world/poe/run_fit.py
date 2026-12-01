@@ -30,6 +30,9 @@ def main():
     parser.add_argument("--eval-max-records", type=int, default=None)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--nu", type=float, default=0.01, help="per-cell noise floor 1/R")
+    parser.add_argument("--support", choices=("local", "walkable"), default="local",
+                        help="cells a prediction may take: own cell + walkable neighbours "
+                             "(default) or all walkable cells")
     parser.add_argument("--l1", type=float, default=1.0)
     parser.add_argument("--prune", type=float, default=0.01)
     parser.add_argument("--out", required=True)
@@ -57,22 +60,25 @@ def main():
     t0 = time.time()
     records, train_prov = load_records(args.data, args.max_records, args.seed)
     print(f"train records used: {len(records)} of {train_prov['records_in_file']}")
-    samples = compute_samples(records, experts)
+    samples = compute_samples(records, experts, support=args.support)
     t_run = time.time() - t0
     eval_samples, eval_prov = {}, None
     if args.eval_data:
         eval_records, eval_prov = load_records(args.eval_data, args.eval_max_records, args.seed)
-        eval_samples = compute_samples(eval_records, experts)
+        eval_samples = compute_samples(eval_records, experts, support=args.support)
 
     result = {"train_data": train_prov, "eval_data": eval_prov,
-              "hyperparameters": {"nu": args.nu, "l1": args.l1, "prune": args.prune},
+              "hyperparameters": {"nu": args.nu, "l1": args.l1, "prune": args.prune,
+                                  "support": args.support},
               "expert_run_seconds": round(t_run, 1), "kinds": {}}
     for kind, s in samples.items():
         w, info = fit_weights(s, l1=args.l1, nu=args.nu, prune=args.prune)
         entry = {"fit": info, "train": evaluate(s, w, args.nu),
+                 "skipped_outside_support_train": s.skipped_outside,
                  "experts": expert_report(s, w)}
         if kind in eval_samples:
             entry["eval"] = evaluate(eval_samples[kind], w, args.nu)
+            entry["skipped_outside_support_eval"] = eval_samples[kind].skipped_outside
         result["kinds"][kind] = entry
         print(f"[{kind}] n={s.n} train top1={entry['train']['top1']:.4f} "
               f"nll={entry['train']['nll']:.3f} (uniform {entry['train']['uniform_nll']:.3f})"

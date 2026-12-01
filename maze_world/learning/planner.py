@@ -6,6 +6,7 @@ with a simulator, score each result, play the best action in the real game.
 Simulators (same interface: expand(env) -> list of 5 Step, one per action)
   TrueDynamicsSimulator   env.clone() + step          (Experiment 3); n_samples = K clones per action
   WorldModelSimulator     world model + a reward head (Experiments 4 and 5)
+                          optional exact chaser-rule override for an ablation
 
 Score of an action (identical for every simulator, same alpha and beta)
   outcome "exit"    -> exactly +10   (REPLACES the predicted reward)
@@ -32,6 +33,8 @@ World-model outcome rules
     guards : top-k cells of the predicted patrol channel plus top-k cells of the predicted
              chaser channel, k = number of guards of that type in the level config.
     Caught is checked before exit, as in environment.py.
+With chaser_expert=True, only the chaser cells come from the exact game rule; player, patrol,
+reward, and termination predictions remain model-based.
 """
 
 from collections import deque
@@ -44,6 +47,7 @@ from env_utils import encode_state, flatten_state
 from environment import manhattan
 from game_config import LEVELS, NUM_ACTIONS, REWARDS
 from learning.results_io import weights_path
+from learning.chaser_expert import predict_chasers
 from learning.reward_model import REWARD_VALUES, TERM_CAUGHT, load_reward_model
 from learning.world_model import GRID_CELLS, WorldModel
 
@@ -209,11 +213,13 @@ class WorldModelSimulator:
     otherwise on the first expand() from env.coin_reward."""
 
     def __init__(self, world_variant, reward_variant="reward_done_v2", detector="rule",
-                 world_hidden=256, reward_hidden=128, coin_reward=None):
+                 world_hidden=256, reward_hidden=128, coin_reward=None,
+                 chaser_expert=False):
         if detector not in DETECTORS:
             raise ValueError(f"detector must be one of {DETECTORS}")
         self.detector = detector
-        self.name = f"{world_variant}+{detector}"
+        self.chaser_expert = chaser_expert
+        self.name = f"{world_variant}+{detector}" + ("+chaser_expert" if chaser_expert else "")
         self.world = WorldModel(hidden_size=world_hidden)
         self.world.load_state_dict(torch.load(weights_path(world_variant)))
         self.world.eval()
@@ -230,11 +236,15 @@ class WorldModelSimulator:
             check_reward_classes(self.reward_values, env.coin_reward, self.reward_variant)
             self._classes_checked = True
         state_vec = flatten_state(*encode_state(env))
-        return self.expand_vector(state_vec, env.level_index, coins=env.coins_remaining)
+        chaser_predictions = ([predict_chasers(env, action) for action in range(NUM_ACTIONS)]
+                              if self.chaser_expert else None)
+        return self.expand_vector(state_vec, env.level_index, coins=env.coins_remaining,
+                                  chaser_predictions=chaser_predictions)
 
-    def expand_vector(self, state_vec, level_index, coins=None):
+    def expand_vector(self, state_vec, level_index, coins=None, chaser_predictions=None):
         """state_vec: the 915-number encoded state. Returns 5 Steps (one per action).
-        coins: the real state's remaining coins (used for Step.coins; None = unknown)."""
+        coins: the real state's remaining coins (used for Step.coins; None = unknown).
+        chaser_predictions: optional exact chaser states, one sequence per action."""
         x = np.concatenate([np.tile(state_vec, (NUM_ACTIONS, 1)),
                             np.eye(NUM_ACTIONS, dtype=np.float32)], axis=1)
         x = torch.tensor(x, dtype=torch.float32)
@@ -250,6 +260,8 @@ class WorldModelSimulator:
         for a in range(NUM_ACTIONS):
             player = decode_player(pred[a])
             patrols, chasers = decode_guards(pred[a], level_index)
+            if chaser_predictions is not None:
+                chasers = [state.pos for state in chaser_predictions[a]]
             guards = patrols + chasers
             caught = player in guards
             if self.detector == "v2_or_rule":

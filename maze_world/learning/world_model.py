@@ -193,6 +193,10 @@ if __name__ == "__main__":
     parser.add_argument("--tempo-value-weighting", action="store_true",
                         help="weight samples by the Q-value difference between true and "
                              "reference-model next states (weights 0.75 to 1.25)")
+    parser.add_argument("--tempo-reference-variant", default="uniform_ce_all_e30",
+                        help="saved world-model variant used to compute TEMPO-inspired weights")
+    parser.add_argument("--tempo-q-agent-version", choices=["legacy", "v2"], default="legacy",
+                        help="Q-agent files to use for TEMPO-inspired weights")
     parser.add_argument("--seed", type=int, default=0,
                         help="torch seed set before building the model and before training")
     args = parser.parse_args()
@@ -217,17 +221,19 @@ if __name__ == "__main__":
         from learning.q_learning import QAgent
         from learning.tempo_value_weighting import build_tempo_value_weights
 
-        reference_variant = "uniform_ce_all_e30"
+        reference_variant = args.tempo_reference_variant
         reference_path = weights_path(reference_variant)
         if not reference_path.exists():
             raise FileNotFoundError(f"reference world-model weights not found: {reference_path}")
-        reference_model = WorldModel(hidden_size=256)
+        reference_model = WorldModel(hidden_size=args.hidden_size)
         reference_model.load_state_dict(torch.load(reference_path, map_location="cpu"))
         q_agents = {}
-        q_directories = (Path(__file__).resolve().parent / "results",
-                         Path(__file__).resolve().parent.parent / "results")
+        q_version_prefix = "v2_" if args.tempo_q_agent_version == "v2" else ""
+        q_directory_name = "results_v2" if args.tempo_q_agent_version == "v2" else "results"
+        q_directories = (Path(__file__).resolve().parent / q_directory_name,
+                         Path(__file__).resolve().parent.parent / q_directory_name)
         for level in sorted({record["level"] for record in records}):
-            name = f"q_learning_level{level + 1}_best_agent.pkl"
+            name = f"q_learning_{q_version_prefix}level{level + 1}_best_agent.pkl"
             q_path = next((folder / name for folder in q_directories
                            if (folder / name).exists()), None)
             if q_path is None:
@@ -238,7 +244,8 @@ if __name__ == "__main__":
                                  f"expected level {level + 1}")
             q_agents[level] = agent
         weights, value_weighting_info = build_tempo_value_weights(
-            records, X, reference_model, q_agents
+            records, X, reference_model, q_agents,
+            reference_model_variant=reference_variant,
         )
         print("TEMPO-inspired value-difference weights:",
               f"mean={weights.mean().item():.4f}",
@@ -291,6 +298,12 @@ if __name__ == "__main__":
             "torch_seed": args.seed,
             "critical_weight": args.critical_weight,
             "tempo_value_weighting": bool(args.tempo_value_weighting),
+            "tempo_reference_variant": (
+                args.tempo_reference_variant if args.tempo_value_weighting else None
+            ),
+            "tempo_q_agent_version": (
+                args.tempo_q_agent_version if args.tempo_value_weighting else None
+            ),
             "tempo_value_weighting_details": value_weighting_info,
             "weight_application": (
                 "loss = mean over the batch of (per_sample_loss * weight); "

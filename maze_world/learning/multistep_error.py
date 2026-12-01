@@ -19,7 +19,8 @@ and compare the step-k prediction with the TRUE state k steps later.
 Run from the maze_world directory:
     python -m learning.multistep_error
     python -m learning.multistep_error --self-check      # decoder check only
-Writes results/multistep_error.json and results/multistep_error.png; refuses to overwrite.
+    python -m learning.multistep_error --eval-data transitions_game2_eval.pkl --variants uniform_ce_all_e30_game2 tempo_vdiff_ce_all_e30_game2 --out-prefix results/multistep_game2_tempo
+Writes JSON and PNG outputs under the selected prefix; refuses to overwrite.
 """
 
 import argparse
@@ -30,8 +31,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from env_utils import load_transitions
 from learning.evaluate_world_model import (
-    CHANNELS_TO_EVALUATE, EVAL_PATH, _cells, _exact_match, load_eval_records)
+    CHANNELS_TO_EVALUATE, EVAL_PATH, _cells, _exact_match)
 from learning.results_io import RESULTS_DIR, seed_range, weights_path
 from learning.rollout import decode_next_state, rollout_predictions
 from learning.world_model import STATE_SIZE, WorldModel, build_dataset
@@ -111,7 +113,7 @@ def self_check(records, X, Y):
 
 def run_variant(variant, X, Y, records, remaining, limit):
     model = WorldModel(hidden_size=256)
-    model.load_state_dict(torch.load(weights_path(variant)))
+    model.load_state_dict(torch.load(weights_path(variant), map_location="cpu"))
     model.eval()
 
     n = len(records) if limit is None else limit
@@ -185,9 +187,10 @@ def make_plot(all_results, path):
 
     names = ("player", "patrol", "chaser")
     fig, axes = plt.subplots(len(SCOPES), len(names), figsize=(14, 12), sharex=True)
-    colors = {"uniform_ce_all_e30": "tab:blue", "critical3_ce_all_e30": "tab:red",
-              "tempo_vdiff_ce_all_e30": "tab:purple",
-              "uniform_chaser_mix_ce_all_e30": "tab:green"}
+    palette = ("tab:blue", "tab:red", "tab:purple", "tab:green", "tab:orange")
+    colors = {variant: palette[i % len(palette)]
+              for i, variant in enumerate(all_results)}
+    baseline_results = next(iter(all_results.values()))
     ks = list(range(1, MAX_K + 1))
     for r, scope in enumerate(SCOPES):
         for c, name in enumerate(names):
@@ -201,7 +204,7 @@ def make_plot(all_results, path):
                         color=colors[variant], label=f"{variant} (model)")
                 drew = True
             if drew:
-                base = all_results[VARIANTS[0]][name][scope]
+                base = baseline_results[name][scope]
                 ax.plot(ks, [base[k]["baseline_accuracy"] * 100 for k in ks], "k--",
                         label="nothing moves (baseline)")
             else:
@@ -224,12 +227,16 @@ def make_plot(all_results, path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out-prefix", default=str(RESULTS_DIR / "multistep_error"))
+    parser.add_argument("--eval-data", default=EVAL_PATH,
+                        help="held-out transition file (default: transitions_eval.pkl)")
+    parser.add_argument("--variants", nargs="+", default=None,
+                        help="world-model variants to compare (default: built-in legacy set)")
     parser.add_argument("--limit", type=int, default=None,
                         help="use only the first N eval records as start points (smoke tests)")
     parser.add_argument("--self-check", action="store_true", help="only run the decoder check")
     args = parser.parse_args()
 
-    records = load_eval_records()
+    records = load_transitions(args.eval_data)
     X, Y = build_dataset(records)
     check = self_check(records, X, Y)
     if args.self_check:
@@ -245,16 +252,24 @@ def main():
         f"k={k}: {int((remaining >= k).sum())}" for k in range(1, MAX_K + 1)))
 
     all_results, sanity = {}, {}
-    available_variants = [variant for variant in VARIANTS if weights_path(variant).exists()]
-    missing_variants = sorted(set(VARIANTS) - set(available_variants))
+    requested_variants = args.variants or VARIANTS
+    available_variants = [variant for variant in requested_variants
+                          if weights_path(variant).exists()]
+    missing_variants = sorted(set(requested_variants) - set(available_variants))
     if missing_variants:
         print("Skipping variants with no saved weights:", ", ".join(missing_variants))
+    if not available_variants:
+        raise SystemExit("No requested world-model variants have saved weights.")
     for variant in available_variants:
         print(f"\nRolling out {variant} ...")
         all_results[variant] = run_variant(variant, X, Y, records, remaining, args.limit)
         ref_path = RESULTS_DIR / f"{variant}_guard_channels.json"
         if ref_path.exists() and args.limit is None:
-            ref = json.loads(ref_path.read_text())["results"]
+            ref_data = json.loads(ref_path.read_text())
+            if ref_data.get("eval_file") != args.eval_data:
+                print(f"  Skipping k=1 cross-check: {ref_path.name} used a different eval file")
+                continue
+            ref = ref_data["results"]
             sanity[variant] = {}
             for name in ("player", "patrol", "chaser"):
                 old = ref[name]["overall"]["all"]["model_accuracy"]
@@ -279,7 +294,7 @@ def main():
     json_path.parent.mkdir(exist_ok=True)
     json_path.write_text(json.dumps({
         "date": date.today().isoformat(),
-        "eval_file": EVAL_PATH, "eval_seed_range": seed_range(records),
+        "eval_file": args.eval_data, "eval_seed_range": seed_range(records),
         "eval_transitions": len(records), "max_k": MAX_K,
         "start_points_per_k": {str(k): int((remaining >= k).sum()) for k in range(1, MAX_K + 1)},
         "limit": args.limit,

@@ -95,11 +95,11 @@ Partner files are marked (P). Everything else was written for the world-model wo
 
 | Task | Module and flags |
 |---|---|
-| Train a world model | `world_model --variant NAME [--loss ce\|ce_all\|mse] [--epochs N] [--critical-weight W] [--tempo-value-weighting] [--seed S] [--lr] [--batch-size] [--hidden-size] [--data]` |
-| Evaluate a world model | `evaluate_world_model --variant NAME --guard-channels [--compare-variant OTHER] [--hidden-size]` |
+| Train a world model | `world_model --variant NAME [--loss ce\|ce_all\|mse] [--epochs N] [--critical-weight W] [--tempo-value-weighting] [--tempo-reference-variant NAME] [--tempo-q-agent-version legacy\|v2] [--seed S] [--lr] [--batch-size] [--hidden-size] [--data]` |
+| Evaluate a world model | `evaluate_world_model --variant NAME --guard-channels [--compare-variant OTHER] [--eval-data FILE] [--hidden-size]` |
 | Train / evaluate the reward model | `reward_model --variant NAME [--class-weights] [--epochs] [--seed]`; `evaluate_reward_model --variant NAME` |
 | Caught detectors | `compare_caught_detectors [--v1 --v2 --world-model --head-hidden --world-hidden]` |
-| Multi-step error | `multistep_error [--out-prefix P] [--limit N] [--self-check]` |
+| Multi-step error | `multistep_error [--out-prefix P] [--eval-data FILE] [--variants NAME ...] [--limit N] [--self-check]` |
 | Planner | `tune_planner [--episodes N --out F]`; `tune_tempo_beta [--episodes N --out F]`; `run_planner_depth1 [--q-all-levels] [--only NAMES] [--episodes N] [--alpha --beta] [--compare-tempo-beta-zero] [--out F]` |
 | Generalization | `train_holdout --holdout-level L [--world-variant --reward-variant --epochs --seed]`; `generalization_holdout --holdout-level L [--world-variant --reward-variant --episodes --out-prefix]` |
 | Figures, data check | `make_figures [--force] [--tempo-only] [--beta-only]`; `inspect_reward_data [--data]` |
@@ -109,13 +109,15 @@ Partner files are marked (P). Everything else was written for the world-model wo
 **Defaults that bite:** `world_model` defaults to `--loss ce` and `--epochs 10`. The reference models need `--loss ce_all --epochs 30` (weighted: add `--critical-weight 3`). The reward model reference needs `--class-weights`.
 
 **Value-difference weighting experiment:** `world_model --tempo-value-weighting` uses the
-`uniform_ce_all_e30` model to predict next states for the training transitions, then compares
-the saved per-level Q agent's value for each actual next state with its value for the imagined
-next state. Absolute differences are scaled by the 95th percentile of positive differences and
-mapped to weights in `[0.75, 1.25]`; unseen Q-table states have value zero. This uses training
-transitions only and does not change the model interface. It is a fixed, TEMPO-inspired
-value-difference weighting experiment, **not** TEMPO's learned meta-weighter or bi-level
-optimization. It cannot be combined with `--critical-weight`.
+reference model selected by `--tempo-reference-variant` (default: `uniform_ce_all_e30`) to
+predict next states for the training transitions, then compares the saved per-level Q agent's
+value for each actual next state with its value for the imagined next state. Select legacy or
+v2 Q-agent files with `--tempo-q-agent-version` (default: `legacy`). Absolute differences are
+scaled by the 95th percentile of positive differences and mapped to weights in `[0.75, 1.25]`;
+unseen Q-table states have value zero. This uses training transitions only and does not change
+the model interface. It is a fixed, TEMPO-inspired value-difference weighting experiment,
+**not** TEMPO's learned meta-weighter or bi-level optimization. It cannot be combined with
+`--critical-weight`.
 Run the new experiment as:
 
 ```powershell
@@ -123,6 +125,17 @@ Run the new experiment as:
 ..\.venv\Scripts\python.exe -m learning.evaluate_world_model --variant tempo_vdiff_ce_all_e30 --guard-channels --compare-variant uniform_ce_all_e30
 ..\.venv\Scripts\python.exe -m learning.run_planner_depth1 --only true_dynamics uniform_wm+rule weighted_wm+rule tempo_wm+rule --out results/planner_depth1_tempo_vdiff.json
 ```
+
+For the game2 training/evaluation files and v2 Q tables:
+
+```powershell
+..\.venv\Scripts\python.exe -m learning.world_model --variant tempo_vdiff_ce_all_e30_game2 --data transitions_game2_train.pkl --loss ce_all --epochs 30 --seed 0 --tempo-value-weighting --tempo-reference-variant uniform_ce_all_e30_game2 --tempo-q-agent-version v2
+..\.venv\Scripts\python.exe -m learning.evaluate_world_model --variant tempo_vdiff_ce_all_e30_game2 --eval-data transitions_game2_eval.pkl --guard-channels --compare-variant uniform_ce_all_e30_game2
+..\.venv\Scripts\python.exe -m learning.multistep_error --eval-data transitions_game2_eval.pkl --variants uniform_ce_all_e30_game2 tempo_vdiff_ce_all_e30_game2 --out-prefix results/multistep_game2_tempo
+```
+
+`--eval-data` and `--variants` preserve their original defaults, so existing v1 runs still work.
+Multi-step evaluation writes a separate result and plot for the supplied output prefix.
 
 The follow-up beta experiment holds alpha at 0.05, selects beta using validation seeds 5000-5029
 with `learning.tune_tempo_beta`, and evaluates the selected beta on the held-out planner seeds.
@@ -190,7 +203,7 @@ target prediction is not sufficient evidence.
 ## 7. Checklist for reporting a new world model
 
 1. One-step accuracy for player, patrol, patrol target, chaser; all, critical and non-critical: `evaluate_world_model --guard-channels`.
-2. Multi-step k = 1..10: `multistep_error` (add the variant to `VARIANTS` first).
+2. Multi-step k = 1..10: `multistep_error --variants NEW [BASELINE]`.
 3. Planner success, caught and timeout per level, rule detector: `run_planner_depth1` (add a configuration first).
 4. Both generalization folds (`--holdout-level 2` and `0`): `train_holdout`, then `generalization_holdout`.
 5. Training time, recorded in the JSON.
@@ -223,7 +236,7 @@ New architecture: it needs its own class, trainer and the places below. Do not r
 | `world_model.py` line 219 | `WorldModel(hidden_size=args.hidden_size)` in the trainer |
 | `evaluate_world_model.py` lines 622, 640 | `WorldModel(hidden_size=args.hidden_size)` for `--variant` and `--compare-variant` (one `--hidden-size` for both) |
 | `planner.py` line 152 | `WorldModelSimulator(world_variant, ..., world_hidden=256)` builds and loads `WorldModel` |
-| `multistep_error.py` line 108 and `VARIANTS` (line 39) | `WorldModel(hidden_size=256)`; `VARIANTS = ("uniform_ce_all_e30", "critical3_ce_all_e30")` |
+| `multistep_error.py` line 108 | `WorldModel(hidden_size=256)`; variants can be selected with `--variants` (default is the legacy built-in list) |
 | `generalization_holdout.py` line 272 | `WorldModel(hidden_size=256)`; full model name `uniform_ce_all_e30` |
 | `train_holdout.py` line 80 | `WorldModel(hidden_size=256)` (reward model 128 on line 116) |
 | `compare_caught_detectors.py` line 131 | `WorldModel(hidden_size=args.world_hidden)`, default 256 |

@@ -10,6 +10,7 @@ Agents
     true_dynamics     depth-1 planner, env.clone(), K clones per action (default: the K of the tuning)
     world_model+rule  depth-1 planner, uniform_ce_all_e30_game2 + reward_done_v2_game2, detector rule
     world_model+v2_or_rule   the same models, detector "v2_or_rule" (the rule OR the termination head)
+    world_model+rule+chaser_expert  same as world_model+rule, but exact chaser-rule positions
 The planners use the parameters (alpha, beta, alpha_c) chosen by learning.tune_planner_game on
 validation seeds, separately per simulator (the detector v2_or_rule uses the world model's values).
 
@@ -17,8 +18,10 @@ Per-episode records: config, level, seed, outcome, return (also "reward"), steps
 decision_ms, plus waits / back_and_forth / distinct_cells. Per level and overall: success, caught,
 timeout, mean return, mean coins, mean steps, decision time, and where agents die.
 Paired comparisons by (level, seed): the world-model planner against the true-dynamics planner and
-against Q-learning, and rule against v2_or_rule. Only the initial state is shared between two
-paired episodes; once two agents choose different actions the episodes diverge.
+against Q-learning, rule against v2_or_rule, and the chaser expert against the learned-chaser
+baseline. The expert comparison reuses the baseline's tuned parameters to isolate the chaser
+prediction change. Only the initial state is shared between two paired episodes; once two agents
+choose different actions the episodes diverge.
 
 Run from the maze_world directory:
     python -m learning.run_planner_game
@@ -43,10 +46,13 @@ from learning.viewer_agents import load_q_agent, q_agent_path
 EVAL_START = 10_000
 LEVEL_LABELS = ("level_0", "level_1", "level_2")
 CONFIG_ORDER = ("random", "astar", "q_learning", "true_dynamics", "world_model+rule",
-                "world_model+v2_or_rule")
+                "world_model+v2_or_rule", "world_model+rule+chaser_expert")
+AGENT_WIDTH = max(map(len, CONFIG_ORDER)) + 1
 PAIRS = (("world_model+rule", "true_dynamics"), ("world_model+v2_or_rule", "true_dynamics"),
          ("world_model+rule", "q_learning"), ("world_model+v2_or_rule", "q_learning"),
-         ("world_model+rule", "world_model+v2_or_rule"))
+         ("world_model+rule", "world_model+v2_or_rule"),
+         ("world_model+rule+chaser_expert", "world_model+rule"),
+         ("world_model+rule+chaser_expert", "true_dynamics"))
 
 
 def load_params(files=None):
@@ -73,8 +79,9 @@ def load_params(files=None):
 def build_agents(chosen, samples, world, reward, coin_reward):
     td, wm = chosen["true_dynamics"], chosen["world_model"]
 
-    def world_planner(detector):
-        sim = WorldModelSimulator(world, reward, detector=detector, coin_reward=coin_reward)
+    def world_planner(detector, chaser_expert=False):
+        sim = WorldModelSimulator(world, reward, detector=detector, coin_reward=coin_reward,
+                                  chaser_expert=chaser_expert)
         return DepthOnePlanner(sim, wm["alpha"], wm["beta"], seed=0, alpha_c=wm["alpha_c"])
 
     return {
@@ -84,6 +91,7 @@ def build_agents(chosen, samples, world, reward, coin_reward):
                                          td["beta"], seed=0, alpha_c=td["alpha_c"]),
         "world_model+rule": world_planner("rule"),
         "world_model+v2_or_rule": world_planner("v2_or_rule"),
+        "world_model+rule+chaser_expert": world_planner("rule", chaser_expert=True),
     }
 
 
@@ -116,7 +124,7 @@ def evaluate_q_learning(seeds, kwargs):
 
 
 def print_table(results):
-    print(f"\n{'agent':<24}{'scope':<9}{'success':>8}{'caught':>8}{'timeout':>9}{'return':>8}"
+    print(f"\n{'agent':<{AGENT_WIDTH}}{'scope':<9}{'success':>8}{'caught':>8}{'timeout':>9}{'return':>8}"
           f"{'coins':>7}{'steps':>7}{'ms/step':>9}")
     for name in CONFIG_ORDER:
         if name not in results:
@@ -125,7 +133,7 @@ def print_table(results):
         rows = [("overall", res["overall"])] + [(f"level {l + 1}", res["by_level"][l])
                                                 for l in (0, 1, 2)]
         for scope, m in rows:
-            print(f"{name:<24}{scope:<9}{m['success_rate']:>8.2f}{m['caught_rate']:>8.2f}"
+            print(f"{name:<{AGENT_WIDTH}}{scope:<9}{m['success_rate']:>8.2f}{m['caught_rate']:>8.2f}"
                   f"{m['timeout_rate']:>9.2f}{m['mean_reward']:>8.2f}{m['mean_coins']:>7.2f}"
                   f"{m['mean_steps']:>7.1f}{m['mean_decision_ms']:>9.2f}")
 
@@ -180,7 +188,7 @@ def main():
     for name in CONFIG_ORDER:
         if name in results:
             for scope, s in results[name]["log_summary"].items():
-                print(f"  {name:<24}{scope:<9} killed_by={s['killed_by']} "
+                print(f"  {name:<{AGENT_WIDTH}}{scope:<9} killed_by={s['killed_by']} "
                       f"timeouts={s['timeout_episodes']}")
 
     comparisons = {f"{a} vs {b}": paired(results[a]["episodes"], results[b]["episodes"])
@@ -215,6 +223,8 @@ def main():
                   "paired = same initial state per (level, seed); trajectories diverge",
                   "terminal scoring: exit = +10 and caught = -10 replace the predicted reward; "
                   "true dynamics excludes the -5 timeout reward from its score",
+                  "world_model+rule+chaser_expert replaces only the predicted chaser cells with "
+                  "the exact game rule and uses the same tuned parameters as world_model+rule",
                   "the world-model planner with the detector v2_or_rule uses the parameters tuned "
                   "with the rule detector"],
     }, indent=2) + "\n")

@@ -114,7 +114,8 @@ def map_value_differences(differences, minimum=0.75, maximum=1.25,
 
 
 def build_tempo_value_weights(records, X, reference_model, q_agents,
-                              batch_size=1024, minimum=0.75, maximum=1.25):
+                              batch_size=1024, minimum=0.75, maximum=1.25,
+                              reference_model_variant="uniform_ce_all_e30"):
     """Weight transitions by the Q-value change between actual and imagined next states.
 
     The reference model is used only to compute training-set weights. Q values come
@@ -165,7 +166,7 @@ def build_tempo_value_weights(records, X, reference_model, q_agents,
     positive = differences[differences > 0]
     return torch.tensor(weights, dtype=torch.float32), {
         "method": "absolute Q-value difference between true and reference-model next states",
-        "reference_model": "uniform_ce_all_e30",
+        "reference_model": reference_model_variant,
         "q_value": "max action value from the saved per-level Q-learning table; unseen state = 0",
         "minimum_weight": minimum,
         "maximum_weight": maximum,

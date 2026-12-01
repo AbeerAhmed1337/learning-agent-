@@ -1,13 +1,13 @@
 # Maze World: learning a world model and planning with it
 
-Status: 2026-11-25. This file is the single source of truth for the report. Every number carries a
-`(source: <file>.json)` tag; the files are in `maze_world/results/` unless they start with
-`learning/results/`. Numbers are copied from the saved JSON files; nothing here was recomputed,
-except the starting-configuration counts in section 2, which were counted from the environment and
-say so. **Every result comes from one model seed per model** (torch seed 0), so small differences
-between models can be seed noise. Levels are numbered 1 to 3 in this text; the code and JSON files
-use the indices 0, 1, 2 (Level 1 = The Courtyard = index 0, Level 2 = The Warrens = index 1,
-Level 3 = The Gauntlet = index 2).
+Status: 2026-12-01. Sections 1–13 preserve the original report; the game2 TEMPO-inspired follow-up
+is appended at the end. Every number carries a `(source: <file>.json)` tag; the files are in
+`maze_world/results/` unless they start with `learning/results/`. Numbers are copied from the saved
+JSON files; nothing here was recomputed, except the starting-configuration counts in section 2,
+which were counted from the environment and say so. **Every result comes from one model seed per
+model** (torch seed 0), so small differences between models can be seed noise. Levels are numbered
+1 to 3 in this text; the code and JSON files use the indices 0, 1, 2 (Level 1 = The Courtyard =
+index 0, Level 2 = The Warrens = index 1, Level 3 = The Gauntlet = index 2).
 
 Figures are in `results/figures/` (see `results/figures/FIGURES.md`).
 
@@ -721,3 +721,62 @@ the scripts named above.
 *Note on comparisons with "do nothing".* Every evaluation script also computed a "no-change baseline"
 (the current state used as the prediction of the next state). Those numbers are saved in the JSON files
 listed above and are deliberately left out of the tables in this file.
+
+---
+
+## Game2 follow-up: TEMPO-inspired weighting and multi-step evaluation (2026-12-01)
+
+This follow-up applies the repository's fixed Q-value-difference weighting to the game2 dataset.
+It is **TEMPO-inspired, not a full TEMPO implementation**: the weighting is not learned through a
+meta-weighter or bilevel optimization.
+
+**Training setup.** The weighted model used all 479,036 transitions from
+`transitions_game2_train.pkl`, with `ce_all`, 30 epochs, batch size 256, learning rate 0.001,
+hidden size 256 and seed 0. The reference model was `uniform_ce_all_e30_game2`; the Q tables were
+the three v2 agents. The resulting weights ranged from 0.75 to 1.25 and averaged 0.7706. Only
+9.43% of transitions had a positive Q-value difference; unseen Q-table states were assigned value
+zero. The true next state was missing from its Q table for 75,481 transitions, and 164,446 of
+635,403 imagined-state assignments were missing. These coverage limitations matter when
+interpreting the weighting result. (source: `tempo_vdiff_ce_all_e30_game2.json`)
+
+**One-step accuracy on the held-out game2 file.** The same 52,517 transitions (seeds 10,000–10,199)
+were used for both models. Accuracy is exact-match percentage. Chaser accuracy is over the 28,683
+transitions on levels with a chaser; chaser-target cell accuracy is over the 6,028 transitions
+where a target exists.
+
+| Channel | Uniform | TEMPO-inspired |
+|---|---:|---:|
+| Player | 99.981 | 99.983 |
+| Patrol | 96.673 | 96.679 |
+| Patrol target | 99.090 | 99.115 |
+| Chaser | 99.568 | 99.508 |
+| Chaser target cell | 57.979 | 58.311 |
+
+(source: `tempo_vdiff_ce_all_e30_game2_guard_channels.json`)
+
+**Multi-step accuracy** (model fed its own decoded predictions, compared with the recorded
+trajectory; exact-match percentage):
+
+| Channel | Uniform k=1 | Weighted k=1 | Uniform k=5 | Weighted k=5 | Uniform k=10 | Weighted k=10 |
+|---|---:|---:|---:|---:|---:|---:|
+| Player | 99.98 | 99.98 | 99.72 | 99.70 | 99.39 | 99.41 |
+| Patrol | 96.67 | 96.68 | 83.55 | 83.45 | 71.84 | 71.54 |
+| Chaser | 99.57 | 99.51 | 94.09 | 95.01 | 88.92 | 90.85 |
+| Coin | 99.88 | 99.85 | 99.56 | 99.29 | 99.22 | 98.76 |
+
+At k=10, the weighted model is 1.93 points higher on chaser but 0.30 points lower on patrol and
+0.46 points lower on coin; player differs by only 0.02 points. The chaser sample counts are
+27,083 at k=5 and 25,089 at k=10; all other channels use 50,117 and 47,123 starts respectively.
+For both models, k=1 matched the existing one-step report exactly (zero difference), and the decoder
+self-check reproduced all 51,917 consecutive game2 state pairs exactly. (source:
+`multistep_game2_tempo.json`)
+
+**Conclusion and limits.** The one-step changes are small and mixed; multi-step chaser accuracy
+improved while patrol and coin accuracy declined. With one seed per model, this does not establish
+an overall improvement. The evaluation uses the existing three maps, not new validation levels;
+new-level generalization is deferred.
+
+**Artifacts:** `world_model_tempo_vdiff_ce_all_e30_game2.pth`,
+`tempo_vdiff_ce_all_e30_game2.json`,
+`tempo_vdiff_ce_all_e30_game2_guard_channels.json`, and
+`multistep_game2_tempo.json` / `.png`.

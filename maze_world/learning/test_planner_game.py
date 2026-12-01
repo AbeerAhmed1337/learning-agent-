@@ -15,6 +15,7 @@ from learning.planner import (
     check_reward_classes, coin_distance, score_step)
 from learning.results_io import weights_path
 from learning.reward_model import REWARD_VALUES
+from learning.chaser_expert import predict_chasers
 
 GAME = env_kwargs("v2")
 
@@ -42,6 +43,21 @@ class TestRewardClassCheck(unittest.TestCase):
             wrong.expand(env)
         right = WorldModelSimulator("uniform_ce_all_e30_game2", "reward_done_v2_game2")
         self.assertEqual(len(right.expand(env)), 5)
+
+    @unittest.skipUnless(
+        weights_path("uniform_ce_all_e30_game2").exists()
+        and (weights_path("reward_done_v2_game2").parent / "reward_done_v2_game2.pth").exists(),
+        "game models missing")
+    def test_world_model_simulator_can_replace_chaser_prediction_with_expert(self):
+        env = MazeEnv(1, seed=7, **GAME)
+        simulator = WorldModelSimulator(
+            "uniform_ce_all_e30_game2", "reward_done_v2_game2", chaser_expert=True)
+
+        steps = simulator.expand(env)
+        patrol_count = sum(enemy["type"] == "patrol" for enemy in env.enemies)
+        for action, step in enumerate(steps):
+            expected = [state.pos for state in predict_chasers(env, action)]
+            self.assertEqual(step.guards[patrol_count:], expected)
 
 
 class TestCoinTerm(unittest.TestCase):

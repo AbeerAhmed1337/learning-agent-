@@ -609,6 +609,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--variant", default="uniform_ce",
                         help="run name whose weights (world_model_<variant>.pth) to evaluate")
+    parser.add_argument("--eval-data", default=EVAL_PATH,
+                        help="transition file to evaluate (default: transitions_eval.pkl)")
     parser.add_argument("--weights-file", default=None,
                         help="explicit weights file, overrides the variant's default path")
     parser.add_argument("--hidden-size", type=int, default=256)
@@ -619,7 +621,7 @@ if __name__ == "__main__":
                              "printed side by side (its weights are world_model_<variant>.pth)")
     args = parser.parse_args()
 
-    records = load_eval_records()
+    records = load_eval_records(path=args.eval_data)
     X, Y = build_dataset(records)
     print("Held-out eval set:", X.shape, Y.shape,
           f"(seeds {EVAL_BASE_SEED}+)")
@@ -697,7 +699,7 @@ if __name__ == "__main__":
                 "critical_training_fraction": info.get("dataset", {}).get("critical_fraction"),
                 "mean_sample_weight": info.get("dataset", {}).get("mean_sample_weight"),
             },
-            "eval_file": EVAL_PATH,
+            "eval_file": args.eval_data,
             "eval_seed_range": seed_range(records),
             "eval_transitions": len(records),
             "metric_definitions": "see the comment block above CHANNELS_TO_EVALUATE in learning/evaluate_world_model.py",
@@ -746,7 +748,7 @@ if __name__ == "__main__":
         args.variant,
         evaluation={
             "eval_set": "held-out (random policy)",
-            "eval_file": EVAL_PATH,
+            "eval_file": args.eval_data,
             "eval_transitions": len(records),
             "eval_seed_range": seed_range(records),
             "metrics": metrics,

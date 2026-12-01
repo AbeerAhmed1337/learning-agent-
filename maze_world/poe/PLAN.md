@@ -89,7 +89,9 @@ How the fit works (see the docstring at the top of `framework.py`):
 - Evaluation: top-1 accuracy with shared ties (credit `1/ties` if the true cell is among the tied best cells, so "no opinion" scores about `1/K`), mean negative log-likelihood against the uniform baseline, per-level breakdown, and per-expert coverage and precision.
 
 **Measured on 2 December:**
-- `python -m poe.test_framework`: all 7 checks pass (about 13 s). They verify: scene patrol targets equal the MLP encoding's patrol-target channel; `bfs_path` and `neighbors` equal the environment's (test-only comparison); an always-abstaining expert changes nothing; an expert that raises is counted and skipped; a good expert gets a large weight and a bad one 0; the no-opinion model scores about `1/K`; big levels validate, ragged layouts are rejected, random play on them runs.
+- `python -m poe.test_framework`: all 9 checks pass (about 17 s; first version had 7, see the update log). The tests read no project data file: they generate their own random-play transitions with env seeds from 70,000 upward (a range no training, validation, planner or test set uses). They verify: scene patrol targets equal the MLP encoding's patrol-target channel; `bfs_path` and `neighbors` equal the environment's (test-only comparison); an always-abstaining expert changes nothing; an expert that raises is counted and skipped; a good expert gets a large weight and a bad one 0; the no-opinion model scores about `1/K`; an expert that lists more than 25 cells is rejected and a negative score is clamped to 0; `run_fit.py` refuses the same file as train and eval and eval-named training files; big levels validate, ragged layouts are rejected, random play on them runs.
+
+Policy for long expert outputs (`framework.py`): an output of more than `MAX_LIST_CELLS = 25` cells is invalid (counted in the `invalid` column, ignored). The per-cell strength `a = log((1/nu)/m)` is clamped at 0, because for `m > 1/nu` it would be negative and a long list would lower the score of the cells it names.
 - End-to-end run on 50,000 train records with the hand-typed test experts took 15 s (the full 479,036 file is estimated at about 2.5 minutes with 6 experts and longer with ~30; reasoned). Test-expert numbers are not results: player "moves as commanded" 100% on train and eval subsets, patrol "stays put" about 80% (a patrol moves every 5th tick), chaser "stays put" 84% train and 94% on a 10,000-record eval subset (different mix of situations). Output: `poe/results/trivial_check.json`.
 
 Bigger levels (`big_levels.py`): Big15 (15x15, 1 patrol, 1 chaser), Big20 (20x20, 1 patrol, 1 chaser), Big20x2 (20x20, 2 patrols, 1 chaser). `register()` returned indices 3, 4, 5. Patrol routes are rectangles whose edges are free of walls (checked by `validate_level`).
@@ -139,6 +141,14 @@ Done when: at least one working expert per kind, the pool has been run on a samp
 - Viewer: a `poe_wm` agent with the predicted-versus-actual overlay (in `poe/`, not by editing `viewer_agents.py`).
 - Report: AI-use disclosure (which LLM wrote the experts, the dates), the deviations in section 1, and the limitations.
 
+### Proposed changes from the outside review (not decided, not implemented)
+
+1. **Zero-shot protocol:** all learned numbers (expert weights, `nu`, `l1`, planner parameters) stay frozen on unseen maps and are chosen using training maps and validation seeds only. Fitting weights on an unseen map is reported separately as map-specific adaptation (state the adaptation data amount; test on other episodes of that map). LLM-written experts must not be edited after looking at unseen-map results.
+2. **Size dependence:** with a per-cell noise ratio the probability of an expert's peak cell is about `R/(R+K-1)`, so confidence falls as the number of cells `K` grows, and likelihoods on different maps are not comparable (reasoned, not tested). Option: restrict each prediction to the cells reachable in one step (stay plus walkable neighbours, at most 5), since every object moves at most one cell per tick; this is an extra assumption to disclose. Keep the all-walkable-cells version as a secondary measurement.
+3. **Reward on large maps:** the existing reward head is an MLP with a fixed 10x10 input and cannot run on larger maps. For large-map planning use a rule (step cost, wall bump, coin reward when the next cell holds a coin), labelled non-PoE. Step 4 above says the reward head is used; that holds for 10x10 only.
+4. **Unseen 10x10 maps:** add two or three new 10x10 layouts to `big_levels.py` (it has only 15x15 and 20x20 now).
+5. **Reporting:** per map; each map has only a few distinct start configurations, so 100 episodes are not 100 independent games. For the stochastic patrol report log-likelihood and calibration, not only top-1 (exact-match ceiling about 97%).
+
 ## 5. Expert API (what the LLM may use)
 
 An expert is a function whose name starts with `player_`, `patrol_` or `chaser_` and has the signature `f(scene, me, action)`.
@@ -175,4 +185,5 @@ python -m poe.run_fit --data transitions_game2_train.pkl --experts poe.trivial_e
 ## 7. Update log
 
 - 2 Dec 2026: plan written. Step 0 checks done. Step 1 built and tested (7 checks pass); trivial-expert run saved as `poe/results/trivial_check.json` (code check only).
+- 2 Dec 2026 (review fixes): an outside review of the pushed files found three problems, all confirmed and fixed. (1) `test_framework.py` read `transitions_game2_eval.pkl` and fitted on it, against our own rule; it now generates fresh transitions (seeds 70,000+) and reads no project data file. (2) `run_fit.py` only checked the file name; it now also refuses when `--data` and `--eval-data` are the same file (`os.path.samefile`) or missing. (3) Experts listing more than 100 cells got a negative score with the default `nu`; see the long-output policy in Step 1. Two new checks added (9 in total), all pass.
 - 2 Dec 2026: the user re-ran `python -m poe.test_framework` on their own machine; same 7 checks passed with the same output (player w_good=3.00, w_bad=0.00; no-opinion top1=0.0186; big level indices 3, 4, 5).

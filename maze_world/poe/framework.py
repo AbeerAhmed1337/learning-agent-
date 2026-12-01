@@ -20,6 +20,9 @@ unlisted cell (divided by m for m listed cells). Using a per-cell ratio (not a t
 over all cells) keeps an expert's strength independent of the map size, so fitted weights can be
 reused on larger maps.
 
+Policy for long lists: an output of more than MAX_LIST_CELLS cells is invalid (counted, ignored),
+and a_i is clamped at 0 so that a long list can never lower the score of the cells it names.
+
 With that choice log p_i(x) = const + a_i * 1[x in S_i] with a_i = log(R / m_i), so the unnormalised
 log-score of a cell is the sum over experts of  w_i * a_i  for the experts that list it. Cells that
 no expert lists have score 0, which makes Z cheap to compute exactly.
@@ -47,6 +50,10 @@ import numpy as np
 import torch
 
 from poe.objects import KINDS, level_map, make_scene, next_cells
+
+# An expert may list at most this many cells for one prediction. A longer list is not an
+# opinion about where the object goes, so it is counted as an invalid output and ignored.
+MAX_LIST_CELLS = 25
 
 
 # ----------------------------------------------------------------------
@@ -176,7 +183,7 @@ def compute_samples(records, experts):
                     if ret is None:
                         continue
                     cells = sorted({c for c in ret if c in lm.index})
-                    if not cells:
+                    if not cells or len(cells) > MAX_LIST_CELLS:
                         a.invalid[ei] += 1
                         continue
                     a.fired[ei] += 1
@@ -220,7 +227,10 @@ class _Problem:
         self.inv = torch.from_numpy(inv.astype(np.int64))
         self.key_sample = torch.from_numpy((ukeys // self.maxk).astype(np.int64))
         self.vote_e = torch.from_numpy(s.vote_expert)
-        self.vote_a = torch.from_numpy(np.log((1.0 / nu) / s.vote_m)).double()
+        # a = log(R / m) is negative when an expert lists m > R = 1/nu cells; such a list would
+        # say "these cells are LESS likely than the others", which no expert means. Clamp at 0
+        # (no information). With MAX_LIST_CELLS = 25 this only matters for nu > 0.04.
+        self.vote_a = torch.from_numpy(np.maximum(np.log((1.0 / nu) / s.vote_m), 0.0)).double()
         truth_key = np.arange(n, dtype=np.int64) * self.maxk + s.truth
         if self.n_keys:
             pos = np.minimum(np.searchsorted(ukeys, truth_key), self.n_keys - 1)

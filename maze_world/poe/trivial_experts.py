@@ -30,6 +30,16 @@ def patrol_always_abstains(scene, me, action):
     return None
 
 
+def patrol_lists_every_cell(scene, me, action):
+    """Lists every walkable cell (far more than the allowed maximum): must be rejected."""
+    return list(scene.level.cells)
+
+
+def patrol_lists_self_and_neighbors(scene, me, action):
+    """Lists the patrol's own cell and its walkable neighbours (at most 5 cells)."""
+    return [me.pos] + scene.neighbors(me.pos)
+
+
 def patrol_crashes(scene, me, action):
     """Raises an exception; the framework must count it and carry on."""
     raise RuntimeError("deliberate crash for the framework test")

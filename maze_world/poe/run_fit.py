@@ -37,6 +37,14 @@ def main():
 
     if "eval" in os.path.basename(args.data).lower():
         raise SystemExit("refusing to fit on a file whose name contains 'eval'")
+    if not os.path.exists(args.data):
+        raise SystemExit(f"training file not found: {args.data}")
+    if args.eval_data:
+        if not os.path.exists(args.eval_data):
+            raise SystemExit(f"evaluation file not found: {args.eval_data}")
+        if os.path.samefile(args.data, args.eval_data):
+            raise SystemExit("--data and --eval-data are the same file; the evaluation "
+                             "file must be a different file from the one being fitted")
     if os.path.exists(args.out):
         raise SystemExit(f"{args.out} already exists; choose a new name")
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

@@ -2,6 +2,7 @@
 
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from poe.big_levels import register
@@ -11,10 +12,77 @@ LEVEL_INDICES = register()
 from environment import MazeEnv
 from game_config import env_kwargs
 from poe.evaluate_generalization import _resolve_poe_parameters
+from poe.experts import batch03
 from poe.simulator import PoEWorldSimulator
 
 FIT_REPORT = "poe/results/step3_base_local_eval.json"
 EXPERT_FILE = "poe/experts/batch02.py"
+
+
+class _GridScene:
+    def __init__(self, player, chaser, patrols=(), tick=2):
+        self.player = SimpleNamespace(pos=player)
+        self.chasers = [chaser]
+        self.patrols = [SimpleNamespace(pos=cell) for cell in patrols]
+        self.tick = tick
+
+    def step_cell(self, cell, action):
+        deltas = {0: (-1, 0), 1: (1, 0), 2: (0, -1), 3: (0, 1), 4: (0, 0)}
+        dr, dc = deltas[action]
+        return cell[0] + dr, cell[1] + dc
+
+    def neighbors(self, cell):
+        row, col = cell
+        return [(row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)]
+
+    def distance(self, first, second):
+        return self.manhattan(first, second)
+
+    @staticmethod
+    def manhattan(first, second):
+        return abs(first[0] - second[0]) + abs(first[1] - second[1])
+
+
+class TestBatch03ChaserExperts(unittest.TestCase):
+    def test_detected_target_uses_player_cell_after_action(self):
+        chaser = SimpleNamespace(pos=(2, 7), memory_left=0, last_seen=None)
+        scene = _GridScene(player=(2, 1), chaser=chaser)
+
+        candidates = batch03.chaser_detected_target_phase_candidates(scene, chaser, 3)
+
+        self.assertEqual(candidates, [(2, 6)])
+
+    def test_untracked_chaser_stays_when_player_is_outside_detection_range(self):
+        chaser = SimpleNamespace(pos=(2, 8), memory_left=0, last_seen=None)
+        scene = _GridScene(player=(2, 1), chaser=chaser)
+
+        prediction = batch03.chaser_untracked_stay_phase_candidate(scene, chaser, 3)
+
+        self.assertEqual(prediction, chaser.pos)
+        self.assertIsNone(batch03.chaser_detected_target_phase_candidates(scene, chaser, 3))
+
+    def test_player_collision_before_chaser_move_predicts_stay(self):
+        chaser = SimpleNamespace(pos=(2, 7), memory_left=0, last_seen=None)
+        scene = _GridScene(player=(2, 1), chaser=chaser, patrols=[(2, 2)])
+
+        self.assertEqual(
+            batch03.chaser_untracked_stay_phase_candidate(scene, chaser, 3),
+            chaser.pos,
+        )
+        self.assertIsNone(
+            batch03.chaser_detected_target_phase_candidates(scene, chaser, 3)
+        )
+
+    def test_new_rules_abstain_when_chaser_has_active_memory(self):
+        chaser = SimpleNamespace(pos=(2, 7), memory_left=2, last_seen=(2, 1))
+        scene = _GridScene(player=(2, 1), chaser=chaser)
+
+        self.assertIsNone(
+            batch03.chaser_untracked_stay_phase_candidate(scene, chaser, 3)
+        )
+        self.assertIsNone(
+            batch03.chaser_detected_target_phase_candidates(scene, chaser, 3)
+        )
 
 
 class TestStep5PlannerParameterOverrides(unittest.TestCase):

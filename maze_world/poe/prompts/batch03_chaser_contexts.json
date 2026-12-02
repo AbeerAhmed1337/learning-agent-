@@ -1,0 +1,19 @@
+{
+  "data_file": "transitions_game2_train.pkl",
+  "training_records": 479036,
+  "seed": 420,
+  "examples_per_situation": 30,
+  "candidate_transitions_by_situation": {
+    "new_detection_on_chaser_move_tick": 2005,
+    "no_memory_and_outside_detection_range": 52758,
+    "active_memory_on_chaser_move_tick": 49891,
+    "player_hits_current_guard_before_enemy_move": 447
+  },
+  "examples_written_by_situation": {
+    "new_detection_on_chaser_move_tick": 30,
+    "no_memory_and_outside_detection_range": 30,
+    "active_memory_on_chaser_move_tick": 30,
+    "player_hits_current_guard_before_enemy_move": 30
+  },
+  "model_contacted": false
+}

@@ -157,6 +157,16 @@ Yeh pichle Step 5 ka **strict zero-shot result nahi**: parameters pichle diagnos
 python -m poe.evaluate_generalization --episodes-per-map 60 --transition-seed 76000 --planner-seed-start 76000 --alpha 0.05 --beta 0.5 --alpha-c 0.05 --out poe\results\step5_adapted_params_seed76000_rerun.json
 ```
 
+**Batch03 chaser follow-up (same known maps, new seeds):** `batch03.py` ke training-data-derived chaser experts ne large-map one-step prediction ko teeno maps par 99.5-99.9% tak pohanchaya; batch02 par yeh 73.6-74.0% thi. Player aur patrol scores unchanged rahe. Lekin same planner settings (`.05, .5, .05`) aur same 60 seeds per map par PoE success dono expert pools ke liye **Big15 98.3%, Big20 83.3%, Big20x2 85.0% (88.9% overall)** rahi. Batch02 aur batch03 ke tamam 180 paired episode outcomes same thay. Is run mein chaser prediction improve hui, game success nahi. Yeh ek fresh-seed comparison hai, unseen-layout test nahi; planner settings map-adapted hain.
+
+| Map | Chaser top-1: batch02 | Chaser top-1: batch03 | PoE success: batch02 / batch03 |
+|---|---:|---:|---:|
+| Big15 | 74.0% | 99.5% | 98.3% / 98.3% |
+| Big20 | 73.7% | 99.7% | 83.3% / 83.3% |
+| Big20x2 | 73.6% | 99.9% | 85.0% / 85.0% |
+
+Full paired reports: [batch02 baseline](./results/step5_batch02_adapted_seed79000.json) and [batch03 candidate](./results/step5_batch03_adapted_seed79000.json). Yeh result yeh nahi dikhata ke chaser prediction hamesha planner ke liye irrelevant hai—sirf itna ke in parameters aur is 60-seed batch mein accuracy gain se success-rate gain nahi hua.
+
 ## 5. Presentation ke liye short summary
 
 > “Humne Product of Experts par mabni modular world model implement kiya. Iske experts player, patrol aur chaser ki movement predict karte hain; fitted predictions ko depth-1 planner actions score karne ke liye use karta hai. 10x10 par PoE planner MLP ke kareeb tha, magar Q-learning se neeche—khaas taur par Level 3 par. Strict zero-shot mein large maps par one-step predictions transfer hui lekin planner Big20 par 1.7% aur Big20x2 par 0% jeeta. Baad ke parameter-adapted run mein same map layouts ke fresh seeds par 89.4% overall success mila; yeh unseen-layout generalization ka proof nahi. Result PoE ki feasibility aur uski limitations dono dikhata hai.”

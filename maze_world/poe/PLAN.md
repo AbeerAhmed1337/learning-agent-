@@ -52,9 +52,9 @@ Deviations from the paper (disclose in the report):
 | 1 | Framework: objects, runner, weight fit, big levels, tests | done |
 | 2 | LLM writes the experts | done (2 Dec; training-sample fit) |
 | 3 | Comparison with the MLP (accuracy, likelihood, sample efficiency) | done (2 Dec; multi-step measured) |
-| 4 | PoE planner (`PoEWorldSimulator`) and planner results | not done |
+| 4 | PoE planner (`PoEWorldSimulator`) and planner results | done (2 Dec; tuned and evaluated) |
 | 5 | Larger-map generalization test | not done |
-| 6 | Slides, viewer agent, report and AI disclosure | not done |
+| 6 | Slides, viewer agent, report and AI disclosure | in progress (presentation figures done) |
 
 If time runs short, cut from the end: first the viewer agent, then the CNN extra, then the third larger map. Steps 1 to 4 give the core result.
 
@@ -143,12 +143,19 @@ Before fitting, `poe.measure_movement_phases` measured positions in all 479,036 
 
 **Remaining limits:** sample-efficiency MLP values retain the true-k metric caveat above and are one run, not repeated-seed estimates. Multi-step results are also one fitted expert pool on recorded random-policy action sequences; they do not measure planner-state performance or stochastic PoE rollout variance.
 
-### Step 4: planner (not done)
+### Step 4: planner (done, 2 Dec)
 
-- Add `poe/simulator.py` with a `PoEWorldSimulator` that has the same `expand(env)` interface as `WorldModelSimulator` in `learning/planner.py` (imports from it; no edit to it). For each of the 5 actions: player = most probable cell; each guard = samples from its PoE distribution (K = 8, as in the sampled-patrol mode). Outcome from the position rule; reward from the existing reward head (`reward_done_v2_game2`).
-- The PoE planner samples from the PoE distribution. It must not call `env.clone()` for guard positions (that would make it a rule-based hybrid like the oracle).
-- Tune alpha, beta, alpha_c on validation seeds 12,000 (same grid as the partner: alpha 0.05, beta in {0, 0.25, 0.5}, alpha_c in {0, 0.05, 0.1}). Test on seeds 13,000 and 10,000, 100 episodes per level, untouched.
-- Baselines to report on the same seeds: MLP planner-augmented model with retuned parameters (partner measured 86.7% on seeds 13,000), true dynamics, A*, Q-learning. Oracle chaser hybrids are labelled "known rules, not learned".
+- Added `poe/simulator.py` with `PoEWorldSimulator.expand(env)`, consumed directly by `DepthOnePlanner`; `learning/planner.py` was not changed. For each action the player takes its PoE MAP cell and each guard is independently sampled from its fitted PoE categorical distribution. Eight joint guard samples are scored per action. Outcomes use the position rule (caught before exit); non-terminal reward comes from `reward_done_v2_game2`. The simulator never calls `env.clone()` for PoE guard positions.
+- `poe/tune_planner.py` tuned on validation seeds 12,000-12,029, 30 episodes per level, using the partner's grid. Selected alpha=0.05, beta=0.5, alpha_c=0.1 (90.0% success; mean return 14.61). Full grid: `poe/results/step4_tuning.json`.
+- `poe/evaluate_planner.py` compared PoE to the planner-augmented MLP, true dynamics, A*, and greedy Q-learning on the same untouched 100-episode-per-level seed ranges. Overall success:
+
+  | Seeds | PoE | MLP planner-aug | True dynamics | A* | Q-learning |
+  |---|---:|---:|---:|---:|---:|
+  | 10,000-10,099 | 85.7% | 86.0% | 93.0% | 67.3% | 97.0% |
+  | 13,000-13,099 | 83.3% | 86.7% | 92.7% | 65.7% | 94.3% |
+
+  Full per-level, return, and paired-comparison results are in `poe/results/step4_eval_10000.json` and `poe/results/step4_eval_13000.json`. The 13,000 MLP result reproduces the partner's 86.7%. Paired success sign tests for PoE vs. MLP are not significant (p=1.000 on 10,000; p=0.253 on 13,000); PoE is significantly below true dynamics (p=0.0032 and p=0.00039) and Q-learning (p<0.00001 on both ranges).
+- Tests verify the five-action interface, K=8 samples, local-support guard positions, planner score averaging, and zero environment clones. The result is one fitted expert pool and one PoE sampling seed; it does not estimate variability across expert fits or sampling seeds.
 
 ### Step 5: larger-map generalization (not done)
 
@@ -159,8 +166,10 @@ Before fitting, `poe.measure_movement_phases` measured positions in all 479,036 
 - Not tested yet, reasoned only: that rules written without absolute coordinates transfer to new maps. This is what the experiment tests, and it can fail. New enemy types or new rules would need new experts.
 - The viewer window uses `GRID_SIZE = 10`; large maps need a small fix there before they can be watched (that file is the partner's: ask first).
 
-### Step 6: slides, viewer, report (not done)
+### Step 6: slides, viewer, report (in progress)
 
+- Presentation figures generated from saved experiment reports: `poe/results/step4_architecture.png`, `poe/results/poe_evaluation_map.png`, `poe/results/step3_multistep_accuracy.png`, `poe/results/step4_success_comparison.png`, and `poe/results/step4_tuning_heatmap.png` (SVG versions are alongside them). Recreate with `python -m poe.make_presentation_figures` from `maze_world/`.
+- Suggested presentation order: architecture, evaluation map, multi-step accuracy, planner success, then validation tuning. Keep the metric caveats printed on the figures when presenting.
 - Slides: the base paper (PoE-World) in depth, then the project.
 - Viewer: a `poe_wm` agent with the predicted-versus-actual overlay (in `poe/`, not by editing `viewer_agents.py`).
 - Report: AI-use disclosure (which LLM wrote the experts, the dates), the deviations in section 1, and the limitations.
@@ -231,3 +240,5 @@ python -m poe.run_fit --data transitions_game2_train.pkl --experts poe.trivial_e
 - 2 Dec 2026: verified movement phases over all 479,036 training transitions and saved the JSON/plot under `poe/results/`. The fresh chat returned a final WAIT-aware, phase-aware candidate, saved unchanged as `poe/experts/batch02.py`. Its 20,000-record training-only fit gave nonzero weights to all five experts (player top-1 1.000, patrol 0.9665, chaser 0.8269; zero runtime errors); report saved as `poe/results/batch02_sample.json`. All 11 framework checks pass. Step 2's sample-fit criterion is met; no held-out/generalization or planner claim is made.
 - 2 Dec 2026: completed Step 3's one-step held-out comparisons, 100/1,000/10,000/full sample-efficiency runs, and a 10-step base/local PoE MAP rollout on `transitions_game2_eval.pkl`. Added `poe/multistep_error.py`; its one-step exact-set scores match the saved Step 3 comparison exactly. Results and the MLP comparison are in `poe/results/step3_multistep_metrics.json`. The PoE rollout reconstructs unpredicted observation fields from deterministic game rules; Step 4's planner simulator remains separate and not done.
 - 2 Dec 2026: user identified the fresh-chat expert-generation model as GPT 6 Luna. This attribution is recorded as user-confirmed and not independently verified from the original chat metadata.
+- 2 Dec 2026: implemented `poe/simulator.py` and its `DepthOnePlanner` integration; tuned on validation seeds 12,000-12,029; evaluated against the planner-augmented MLP, true dynamics, A*, and Q-learning on seeds 10,000-10,099 and 13,000-13,099. Results: `poe/results/step4_tuning.json`, `poe/results/step4_eval_10000.json`, and `poe/results/step4_eval_13000.json`. Step 4 is complete; reported limits include one expert pool and one PoE sampling seed.
+- 2 Dec 2026: generated five teacher-facing architecture/evaluation/results figures from the saved Step 3-4 JSON reports using `poe/make_presentation_figures.py`; presentation figures are done, while slides, viewer, and report remain.

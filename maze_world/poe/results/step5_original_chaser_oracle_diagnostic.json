@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-02",
+  "purpose": "test chaser prediction contribution under the original Step 5 PoE parameters",
+  "warning": "Post-result oracle diagnostic; reuses Step 5 seeds; not an independent test or deployable system.",
+  "seed_range_per_map": [
+    75000,
+    75059
+  ],
+  "episodes_per_map": 60,
+  "same_parameters_and_seeds_as_original": true,
+  "oracle_type": "chaser",
+  "parameters": {
+    "alpha": 0.05,
+    "beta": 0.5,
+    "alpha_c": 0.1
+  },
+  "overall": {
+    "episodes": 180,
+    "success_rate": 0.17777777777777778,
+    "caught_rate": 0.022222222222222223,
+    "timeout_rate": 0.8,
+    "mean_reward": -1.4053333333333031,
+    "std_reward": 7.572991438878915,
+    "mean_steps": 253.57222222222222,
+    "mean_coins": 3.0555555555555554,
+    "mean_decision_ms": 4.69808798683509
+  },
+  "by_level": {
+    "Big15": {
+      "episodes": 60,
+      "success_rate": 0.5166666666666667,
+      "caught_rate": 0.05,
+      "timeout_rate": 0.43333333333333335,
+      "mean_reward": 4.916666666666684,
+      "std_reward": 9.836719247572104,
+      "mean_steps": 169.08333333333334,
+      "mean_coins": 2.9,
+      "mean_decision_ms": 4.226033681431121
+    },
+    "Big20": {
+      "episodes": 60,
+      "success_rate": 0.016666666666666666,
+      "caught_rate": 0.0,
+      "timeout_rate": 0.9833333333333333,
+      "mean_reward": -4.139333333333292,
+      "std_reward": 3.316234745745392,
+      "mean_steps": 296.1333333333333,
+      "mean_coins": 3.2666666666666666,
+      "mean_decision_ms": 4.41964668462839
+    },
+    "Big20x2": {
+      "episodes": 60,
+      "success_rate": 0.0,
+      "caught_rate": 0.016666666666666666,
+      "timeout_rate": 0.9833333333333333,
+      "mean_reward": -4.9933333333333,
+      "std_reward": 1.9939798282720165,
+      "mean_steps": 295.5,
+      "mean_coins": 3.0,
+      "mean_decision_ms": 5.44858359444576
+    }
+  }
+}

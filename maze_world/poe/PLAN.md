@@ -53,10 +53,10 @@ Deviations from the paper (disclose in the report):
 | 2 | LLM writes the experts | done (2 Dec; training-sample fit) |
 | 3 | Comparison with the MLP (accuracy, likelihood, sample efficiency) | done (2 Dec; multi-step measured) |
 | 4 | PoE planner (`PoEWorldSimulator`) and planner results | done (2 Dec; tuned and evaluated) |
-| 5 | Larger-map generalization test | not done |
+| 5 | Larger-map generalization test | done (2 Dec; zero-shot on Big15, Big20, Big20x2) |
 | 6 | Slides, viewer agent, report and AI disclosure | in progress (presentation figures done) |
 
-If time runs short, cut from the end: first the viewer agent, then the CNN extra, then the third larger map. Steps 1 to 4 give the core result.
+If time runs short, cut from the end: first the viewer agent, then the optional CNN extra. Steps 1 to 5 now give the measured core result.
 
 ## 4. Steps in detail
 
@@ -114,7 +114,7 @@ How to do it:
 
 Done when: at least one working expert per kind, the pool has been run on a training sample, and any unused or pruned candidates are documented here.
 
-Current result (2 Dec): `poe.make_prompt_batches` generated nine Stage 1 prompt files with 12 examples each (108 total) from the 479,036-record training file; the manifest records the seed and candidate counts. A context-isolated fresh chat used only the prompt workspace, the expert API and its own transition-grounded hypotheses; no repository files or game source were provided. Its latest module is saved unchanged as `poe/experts/batch02.py`, including WAIT handling and phase-aware patrol/chaser functions.
+Current result (2 Dec): `poe.make_prompt_batches` generated nine Stage 1 prompt files with 12 examples each (108 total) from the 479,036-record training file; the manifest records the seed and candidate counts. The recorded protocol says a context-isolated fresh chat used the prompt workspace, expert API and transition-grounded hypotheses, with no repository files or game source provided. The exact chat transcript/payload was not archived. The full-data movement-phase report was generated before `batch02.py`'s final revision, so whether its aggregate rates were also shared cannot be verified from repository artifacts. Do not claim those rates were withheld or independently inferred until the original chat history is checked. The latest module is saved unchanged as `poe/experts/batch02.py`, including WAIT handling and phase-aware patrol/chaser functions.
 
 Before fitting, `poe.measure_movement_phases` measured positions in all 479,036 training transitions and saved `poe/results/movement_phase_check.json` and `poe/results/movement_phase_rates.png`. Patrol movement occurred only at tick phases 4, 9 and 14 (98.4-98.6% moved at those phases); chaser movement occurred only at phases 2, 5, 8, 11 and 14 (42.2-57.1% moved at those phases). These are observed transition patterns, not proof of the underlying cause.
 
@@ -157,13 +157,31 @@ Before fitting, `poe.measure_movement_phases` measured positions in all 479,036 
   Full per-level, return, and paired-comparison results are in `poe/results/step4_eval_10000.json` and `poe/results/step4_eval_13000.json`. The 13,000 MLP result reproduces the partner's 86.7%. Paired success sign tests for PoE vs. MLP are not significant (p=1.000 on 10,000; p=0.253 on 13,000); PoE is significantly below true dynamics (p=0.0032 and p=0.00039) and Q-learning (p<0.00001 on both ranges).
 - Tests verify the five-action interface, K=8 samples, local-support guard positions, planner score averaging, and zero environment clones. The result is one fitted expert pool and one PoE sampling seed; it does not estimate variability across expert fits or sampling seeds.
 
-### Step 5: larger-map generalization (not done)
+### Step 5: larger-map generalization (done, 2 Dec)
 
-- `from poe.big_levels import register; register()` before importing `learning.planner`.
-- Fit PoE on 10x10 data, test it unchanged on Big15, Big20 and Big20x2: one-step accuracy and planner success.
-- References on the same maps: true-dynamics planner and A*. The MLP and Q-learning cannot run there (fixed 10x10 input; per-level table). State this limit in the report.
+- `poe/evaluate_generalization.py` registers Big15, Big20 and Big20x2 before importing `learning.planner`.
+- Zero-shot protocol: PoE expert weights, support, `nu`, and planner parameters were loaded unchanged from the Step 3/4 reports. No fitting or tuning used large-map data. The 10x10 reward MLP was replaced with the explicitly non-PoE rule reward (step cost, wall bump, coin reward).
+- One-step prediction used 60 uniform-random episodes per map, producing 32,766 transitions. Planner evaluation used 60 paired seeds per map (75,000-75,059), or 180 episodes per agent. Results are in `poe/results/step5_generalization.json`.
+- Per-map PoE one-step top-1 / planner success:
+
+  | Map | Player | Patrol | Chaser | PoE success | True-dynamics success | A* success |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Big15 | 100.0% | 95.4% | 74.6% | 48.3% | 100.0% | 88.3% |
+  | Big20 | 100.0% | 95.1% | 73.5% | 1.7% | 90.0% | 100.0% |
+  | Big20x2 | 100.0% | 95.4% | 73.6% | 0.0% | 90.0% | 100.0% |
+
+- Interpretation: local one-step prediction transfers reasonably on these maps, but this did not translate into reliable long-horizon planning. PoE's timeout rate was 33.3%, 81.7%, and 83.3% respectively. Do not claim successful planner generalization from the one-step scores.
+- The MLP and Q-learning cannot run there (fixed 10x10 input; per-level table). Compare only with true dynamics and A*, and disclose the non-PoE reward.
+- Limit: one expert pool, one PoE sampling seed, and one 60-seed planner batch per map; results do not estimate variability across model fits or seed ranges.
+- Post-result diagnosis reused the same planner seeds, so these are **not independent test results** and must not replace the zero-shot row above. A 2x2 model/parameter ablation found success rates of PoE model + PoE parameters (`alpha=.05, beta=.5, alpha_c=.1`): 16.7%; true dynamics + those same parameters: 16.7%; PoE model + true-dynamics parameters (`.05, 0, .05`): 52.2%; true dynamics + its parameters: 93.3%. Thus the original low success is not attributable to the PoE model alone.
+- A one-factor PoE check further implicated the coin-distance weight: with `beta=.5`, reducing `alpha_c` from `.1` to `.05` changed success from 16.7% to 88.9% (timeouts 66.1% to 6.7%). With `beta=0`, `alpha_c=.1` gave 30.0% success versus 52.2% at `.05`. This is consistent with the larger coefficient over-prioritizing proximity to coins; the `beta`/`alpha_c` interaction also matters. The `.05, .5, .05` result is diagnostic only, not a validated improvement.
+- A guard-oracle ablation isolated that model-side gap. With `.05, 0, .05`, exact chaser positions raised PoE success from 52.2% to 91.1% and reduced catches from 47.2% to 3.9%; exact patrol positions alone changed success only to 53.3%. Exact chaser plus patrol gave 93.3%. This identifies the chaser prediction as the main model-side weakness in that parameter setting.
+- Under the original failing settings (`.05, .5, .1`), exact chaser positions reduced catches from 17.2% to 2.2% but success only moved from 16.7% to 17.8%; timeouts rose from 66.1% to 80.0%. So the original Step 5 failure is primarily the planner-parameter/coin-distance issue, and fixing the chaser alone does not solve it. The chaser model is a separate weakness that becomes important once the planner parameters permit progress.
+- These oracle diagnostics reuse the Step 5 seeds and use future ground-truth positions unavailable at runtime. They are causal probes only, not deployable results or independent tests. Reports: `poe/results/step5_ablation_diagnostic.json`, `poe/results/step5_parameter_component_diagnostic.json`, `poe/results/step5_guard_oracle_diagnostic.json`, and `poe/results/step5_original_chaser_oracle_diagnostic.json`.
+- Added explicit `--alpha`, `--beta`, and `--alpha-c` overrides to `poe/evaluate_generalization.py`; the report labels overrides as map-adapted, while the default still reproduces the frozen Step 4 zero-shot parameters. This keeps the original result intact and makes parameter provenance explicit.
+- Evaluated the diagnostic candidate (`alpha=.05, beta=.5, alpha_c=.05`) on fresh seeds 76,000-76,059 per map and fresh random-transition seeds 76,000-76,179. PoE success was 91.7% / 85.0% / 91.7% on Big15 / Big20 / Big20x2 (89.4% overall), versus true dynamics 92.2% overall and A* 95.6%. PoE catches were 5.0% and timeouts 5.6%. The unchanged batch02 chaser score remained about 73.5% one-step.
+- This is a **map-adapted parameter result**, not strict zero-shot or unseen-layout generalization: the same three map layouts had already informed the post-result diagnosis, although this seed range is new. It is a useful recovery result, not a clean replacement for the original zero-shot measurement. Full report: `poe/results/step5_adapted_params_seed76000.json`.
 - Optional: the CNN world model (`learning/cnn_world_model.py`, no trained results exist yet) trained on 10x10 and tested on the large maps.
-- Not tested yet, reasoned only: that rules written without absolute coordinates transfer to new maps. This is what the experiment tests, and it can fail. New enemy types or new rules would need new experts.
 - The viewer window uses `GRID_SIZE = 10`; large maps need a small fix there before they can be watched (that file is the partner's: ask first).
 
 ### Step 6: slides, viewer, report (in progress)
@@ -244,3 +262,5 @@ python -m poe.run_fit --data transitions_game2_train.pkl --experts poe.trivial_e
 - 2 Dec 2026: implemented `poe/simulator.py` and its `DepthOnePlanner` integration; tuned on validation seeds 12,000-12,029; evaluated against the planner-augmented MLP, true dynamics, A*, and Q-learning on seeds 10,000-10,099 and 13,000-13,099. Results: `poe/results/step4_tuning.json`, `poe/results/step4_eval_10000.json`, and `poe/results/step4_eval_13000.json`. Step 4 is complete; reported limits include one expert pool and one PoE sampling seed.
 - 2 Dec 2026: generated five teacher-facing architecture/evaluation/results figures from the saved Step 3-4 JSON reports using `poe/make_presentation_figures.py`; presentation figures are done, while slides, viewer, and report remain.
 - 2 Dec 2026: created `poe/PRESENTATION_GUIDE.md` with Roman Urdu explanations of PoE, figure interpretations, measured prediction/planner results, level-wise PoE/Q-learning success, and limitations. Slides, viewer, and final report remain.
+- 2 Dec 2026: clarified the Step 2 provenance record: the original fresh-chat prompt/payload is unavailable, so whether the full-data movement-phase rates were supplied before final `batch02.py` cannot be verified from this repository.
+- 2 Dec 2026: completed Step 5 with 60 episodes per large map. The frozen PoE model achieved 100% player, 95.1-95.4% patrol, and 73.5-74.6% chaser one-step top-1 accuracy, but planner success was 48.3% on Big15, 1.7% on Big20, and 0% on Big20x2. True-dynamics planner and A* results plus full metrics are saved in `poe/results/step5_generalization.json`; see the Step 5 caveats above.

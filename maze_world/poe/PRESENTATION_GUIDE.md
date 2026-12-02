@@ -122,9 +122,44 @@ Yeh ek deterministic nested subset sequence aur ek run hai—dusre expert pools 
 
 Movement phases ka supporting plot: [movement phase rates](./results/movement_phase_rates.png). Yeh training transitions mein observed movement patterns dikhata hai; pattern apne aap causal explanation prove nahi karta.
 
+### Step 5: zero-shot large-map generalization
+
+PoE ke Step 3 weights aur Step 4 planner settings ko bina refit/retune kiye Big15, Big20 aur Big20x2 par test kiya. One-step data har map ke 60 uniform-random episodes se aaya (kul **32,766 transitions**). Planner comparison mein har map par 60 same seeds all agents ko diye gaye (kul **180 episodes per agent**).
+
+| Map | Player top-1 | Patrol top-1 | Chaser top-1 | PoE planner success | True-dynamics | A* |
+|---|---:|---:|---:|---:|---:|---:|
+| Big15 | 100.0% | 95.4% | 74.6% | 48.3% | 100.0% | 88.3% |
+| Big20 | 100.0% | 95.1% | 73.5% | 1.7% | 90.0% | 100.0% |
+| Big20x2 | 100.0% | 95.4% | 73.6% | 0.0% | 90.0% | 100.0% |
+
+**Seedhi interpretation:** PoE ki one-step predictions kaafi achhi tarah transfer hui, lekin woh long-horizon planning success ki guarantee nahi bani. PoE ka timeout rate Big15/Big20/Big20x2 par **33.3% / 81.7% / 83.3%** tha. Is liye is experiment ka nateeja “PoE large maps par kaamyaab generalize hua” nahi, balkeh “local predictions transfer hui, planner performance bohat kamzor rahi—khaas taur par 20x20 maps par” hai.
+
+**Fair-comparison caveats:** learned reward MLP ka input 10x10 tak fixed hai, is liye large maps par uski jagah step-cost, wall-bump aur coin ke rules wala **non-PoE reward** use hua. MLP aur Q-learning yahan compare nahi kiye gaye: unke inputs/tables 10x10-specific hain. True-dynamics aur A* same planner seeds par references hain. Yeh ek expert pool, ek PoE sampling seed aur ek 60-seed batch hai; repeated-seed/model variability measure nahi hui. Full report: [Step 5 generalization results](./results/step5_generalization.json).
+
+**Asal wajah ki post-hoc jaanch:** Neeche ke ablations ne wohi Step 5 planner seeds dobara use kiye. Yeh diagnosis ke liye hain, naya independent test nahi.
+
+| Model | PoE settings (`.05, .5, .1`) | True-dynamics settings (`.05, 0, .05`) |
+|---|---:|---:|
+| PoE | 16.7% success | 52.2% success |
+| True dynamics | 16.7% success | 93.3% success |
+
+Is se pata chala ke original failure **sirf PoE model ki wajah se nahi**: true-dynamics model bhi PoE settings par 16.7% hi jeeta. PoE ke apne model mein, `beta=.5` rakh kar `alpha_c` ko `.1` se `.05` karne par success 16.7% se **88.9%** hui aur timeouts 66.1% se **6.7%** hue. `alpha_c` nearest coin tak distance ko penalize karta hai, is liye iska zyada weight agent ko coins ke peeche zyada kheench sakta hai; test par coin count bhi average 3.03 se 2.57 hua. Yeh strong clue hai ke 10x10 se aaya hua `.1` large maps ke liye zyada tha, lekin 88.9% ko confirmed improvement na kahein—same test seeds par diagnostic ki wajah se yeh independent result nahi.
+
+**Chaser ko alag test kiya:** same `.05, 0, .05` settings par PoE success 52.2% tha. Sirf chaser ki predicted next positions ko exact game positions se replace karne par success **91.1%** hua; sirf patrol ko exact karne par **53.3%**. Is se chaser prediction PoE ki main model-side weakness lagti hai. Magar original failing settings (`.05, .5, .1`) mein exact chaser se success sirf 16.7% se **17.8%** hui; timeout 66.1% se **80.0%** ho gaya. Yani original failure ka main sabab planner ki coin-distance setting tha; chaser ko theek karna akela kaafi nahi. Chaser weakness alag se maujood hai aur better planner settings ke baad zyada dikhai deti hai.
+
+Yeh oracle checks same seeds ko reuse karte hain aur future ground-truth positions dete hain—game mein deploy nahi ho sakte. Yeh sirf cause isolate karne ke diagnostic experiments hain, final performance claims nahi. Reports: [model/parameter ablation](./results/step5_ablation_diagnostic.json), [parameter components](./results/step5_parameter_component_diagnostic.json), [patrol/chaser oracle](./results/step5_guard_oracle_diagnostic.json), [original-settings chaser oracle](./results/step5_original_chaser_oracle_diagnostic.json). Aage improvement evaluate karne ke liye naye validation seeds/maps aur alag untouched final test rakhna hoga.
+
+**Parameter-adapted follow-up (fresh seeds):** `alpha=.05, beta=.5, alpha_c=.05` ko seeds `76,000–76,059` par test kiya. PoE success Big15 **91.7%**, Big20 **85.0%**, Big20x2 **91.7%**—overall **89.4%**. True-dynamics overall 92.2%, A* 95.6%. PoE catches 5.0%, timeouts 5.6%; chaser one-step accuracy ab bhi lagbhag 73.5% thi, aur `batch02.py` change nahi hui.
+
+Yeh pichle Step 5 ka **strict zero-shot result nahi**: parameters pichle diagnostic se choose hue aur map layouts pehle dekhe ja chuke thay, halaanke planner seeds aur random-transition seeds naye thay. Isay “same layouts par fresh-seed, parameter-adapted run” kahein—unseen-map generalization ka proof nahi. Result: [adapted parameter evaluation](./results/step5_adapted_params_seed76000.json). Reproduce from `maze_world/`:
+
+```powershell
+python -m poe.evaluate_generalization --episodes-per-map 60 --transition-seed 76000 --planner-seed-start 76000 --alpha 0.05 --beta 0.5 --alpha-c 0.05 --out poe\results\step5_adapted_params_seed76000_rerun.json
+```
+
 ## 5. Presentation ke liye short summary
 
-> “Humne Product of Experts par mabni modular world model implement kiya. Iske experts player, patrol aur chaser ki movement predict karte hain; fitted predictions ko depth-1 planner actions score karne ke liye use karta hai. PoE player aur patrol par strong aur tested sample sizes mein data-efficient raha, lekin chaser ki multi-step prediction weak thi. Held-out game tests mein PoE planner MLP planner ke kareeb tha, magar Q-learning se neeche—khaas taur par Level 3 par. Is liye result PoE ki feasibility aur limitations dono dikhata hai; yeh claim nahi ke PoE har baseline se behtar hai.”
+> “Humne Product of Experts par mabni modular world model implement kiya. Iske experts player, patrol aur chaser ki movement predict karte hain; fitted predictions ko depth-1 planner actions score karne ke liye use karta hai. 10x10 par PoE planner MLP ke kareeb tha, magar Q-learning se neeche—khaas taur par Level 3 par. Strict zero-shot mein large maps par one-step predictions transfer hui lekin planner Big20 par 1.7% aur Big20x2 par 0% jeeta. Baad ke parameter-adapted run mein same map layouts ke fresh seeds par 89.4% overall success mila; yeh unseen-layout generalization ka proof nahi. Result PoE ki feasibility aur uski limitations dono dikhata hai.”
 
 ## 6. Reproduction and source reports
 
@@ -136,13 +171,14 @@ python -m poe.make_presentation_figures
 
 PNG figures ke saath same-name SVG vector files bhi `results/` mein hain. Figure generation script: [make_presentation_figures.py](./make_presentation_figures.py).
 
-Main reports: [Step 3 multi-step metrics](./results/step3_multistep_metrics.json), [Step 4 tuning](./results/step4_tuning.json), [10k evaluation](./results/step4_eval_10000.json), aur [13k evaluation](./results/step4_eval_13000.json). Project plan aur remaining work: [PLAN.md](./PLAN.md).
+Main reports: [Step 3 multi-step metrics](./results/step3_multistep_metrics.json), [Step 4 tuning](./results/step4_tuning.json), [10k evaluation](./results/step4_eval_10000.json), [13k evaluation](./results/step4_eval_13000.json), aur [Step 5 large-map generalization](./results/step5_generalization.json). Project plan aur remaining work: [PLAN.md](./PLAN.md).
 
 ## 7. Limitations / kya abhi complete nahi
 
 - Sample-efficiency experiment ek subset sequence aur ek run hai.
 - Multi-step comparison mein MLP aur PoE decoding methods mukhtalif hain; PoE rollout one fitted expert pool par hai.
 - Planner evaluation ek fitted expert pool aur ek PoE sampling seed use karta hai; repeated fits/seeds ki variability estimate nahi hui.
-- Step 5 ka larger-map generalization experiment abhi nahi hua.
+- Step 5 large-map results ek expert pool, ek PoE sampling seed aur ek planner-seed batch par based hain; repeated-seed aur repeated-fit variability abhi measure nahi hui.
 - Figures aur yeh guide ready hain; slides, viewer agent aur final report/AI-use disclosure abhi baqi hain.
 - Expert-generation model ka naam user-reported attribution hai, original chat metadata se independently verified nahi.
+- Fresh-chat transcript/payload repo mein saved nahi. Full-data movement-phase report batch02 ki final revision se pehle bani thi, lekin chat ko woh rates bheje gaye thay ya nahi—yeh verify nahi ho saka; disclosure mein isay unresolved rakhein jab tak original chat check na ho.

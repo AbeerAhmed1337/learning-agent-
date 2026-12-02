@@ -1,0 +1,6730 @@
+{
+  "date": "2026-12-02",
+  "purpose": "factorial diagnosis: isolate simulator/model from planner parameters",
+  "warning": "Reuses the original Step 5 planner seeds; diagnostic only, not an independent test.",
+  "maps": [
+    "Big15",
+    "Big20",
+    "Big20x2"
+  ],
+  "episodes_per_map": 60,
+  "seed_range_per_map": [
+    75000,
+    75059
+  ],
+  "same_seeds_all_conditions": true,
+  "game": {
+    "coin_reward": 2.0,
+    "patrol_random_p": 0.2
+  },
+  "poe": {
+    "experts": "poe/experts/batch02.py",
+    "fit_report": "poe/results/step3_base_local_eval.json",
+    "weights_refit": false,
+    "guard_samples": 8,
+    "sampling_seed": 0,
+    "reward": "non-PoE rule-based large-map reward"
+  },
+  "parameters": {
+    "poe_tuned": {
+      "alpha": 0.05,
+      "beta": 0.5,
+      "alpha_c": 0.1
+    },
+    "true_dynamics_tuned": {
+      "alpha": 0.05,
+      "beta": 0.0,
+      "alpha_c": 0.05
+    }
+  },
+  "conditions": {
+    "poe_model__poe_params": {
+      "model": "poe",
+      "parameters": "poe_tuned",
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.16666666666666666,
+        "caught_rate": 0.17222222222222222,
+        "timeout_rate": 0.6611111111111111,
+        "mean_reward": -2.014555555555527,
+        "std_reward": 7.561990649309671,
+        "mean_steps": 235.9777777777778,
+        "mean_coins": 3.033333333333333,
+        "mean_decision_ms": 2.383370601223768
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 0.48333333333333334,
+          "caught_rate": 0.18333333333333332,
+          "timeout_rate": 0.3333333333333333,
+          "mean_reward": 3.995333333333349,
+          "std_reward": 10.108341516896933,
+          "mean_steps": 150.15,
+          "mean_coins": 2.8333333333333335,
+          "mean_decision_ms": 2.0092790843243895
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.016666666666666666,
+          "caught_rate": 0.16666666666666666,
+          "timeout_rate": 0.8166666666666667,
+          "mean_reward": -4.6836666666666265,
+          "std_reward": 3.3716949084333887,
+          "mean_steps": 281.68333333333334,
+          "mean_coins": 3.2666666666666666,
+          "mean_decision_ms": 2.0559689181070446
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.0,
+          "caught_rate": 0.16666666666666666,
+          "timeout_rate": 0.8333333333333334,
+          "mean_reward": -5.355333333333304,
+          "std_reward": 1.8974978846423873,
+          "mean_steps": 276.1,
+          "mean_coins": 3.0,
+          "mean_decision_ms": 3.084863801239869
+        }
+      },
+      "episodes": [
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 1.9956325002112862,
+          "level": "Big15",
+          "seed": 75000
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.19999999999999,
+          "steps": 60,
+          "coins": 3,
+          "decision_ms": 1.9571583332435694,
+          "level": "Big15",
+          "seed": 75001
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.459999999999975,
+          "steps": 123,
+          "coins": 3,
+          "decision_ms": 1.912885365601415,
+          "level": "Big15",
+          "seed": 75002
+        },
+        {
+          "outcome": "success",
+          "reward": 14.200000000000022,
+          "steps": 90,
+          "coins": 3,
+          "decision_ms": 1.9677455557636374,
+          "level": "Big15",
+          "seed": 75003
+        },
+        {
+          "outcome": "success",
+          "reward": 14.000000000000023,
+          "steps": 100,
+          "coins": 3,
+          "decision_ms": 1.9194080000306712,
+          "level": "Big15",
+          "seed": 75004
+        },
+        {
+          "outcome": "success",
+          "reward": 14.940000000000005,
+          "steps": 53,
+          "coins": 3,
+          "decision_ms": 1.9113018870313063,
+          "level": "Big15",
+          "seed": 75005
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 1.8913350000730134,
+          "level": "Big15",
+          "seed": 75006
+        },
+        {
+          "outcome": "success",
+          "reward": 13.920000000000023,
+          "steps": 104,
+          "coins": 3,
+          "decision_ms": 1.9348701922144056,
+          "level": "Big15",
+          "seed": 75007
+        },
+        {
+          "outcome": "success",
+          "reward": 14.810000000000004,
+          "steps": 57,
+          "coins": 3,
+          "decision_ms": 1.9383385965499513,
+          "level": "Big15",
+          "seed": 75008
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.139999999999992,
+          "steps": 57,
+          "coins": 3,
+          "decision_ms": 1.909277192904132,
+          "level": "Big15",
+          "seed": 75009
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.48,
+          "steps": 24,
+          "coins": 1,
+          "decision_ms": 1.936816666481415,
+          "level": "Big15",
+          "seed": 75010
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 1.9525000002431625,
+          "level": "Big15",
+          "seed": 75011
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.9999999999999805,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.999384999993102,
+          "level": "Big15",
+          "seed": 75012
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 1.9479906249557644,
+          "level": "Big15",
+          "seed": 75013
+        },
+        {
+          "outcome": "success",
+          "reward": 14.32000000000002,
+          "steps": 84,
+          "coins": 3,
+          "decision_ms": 2.2854880951074716,
+          "level": "Big15",
+          "seed": 75014
+        },
+        {
+          "outcome": "success",
+          "reward": 13.920000000000027,
+          "steps": 104,
+          "coins": 3,
+          "decision_ms": 2.0780576923803333,
+          "level": "Big15",
+          "seed": 75015
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999991,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.0196083332242174,
+          "level": "Big15",
+          "seed": 75016
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.9672579999557154,
+          "level": "Big15",
+          "seed": 75017
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.519999999999973,
+          "steps": 126,
+          "coins": 3,
+          "decision_ms": 2.051147619221454,
+          "level": "Big15",
+          "seed": 75018
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000008,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.668115624771872,
+          "level": "Big15",
+          "seed": 75019
+        },
+        {
+          "outcome": "success",
+          "reward": 14.590000000000012,
+          "steps": 68,
+          "coins": 3,
+          "decision_ms": 2.061051470638417,
+          "level": "Big15",
+          "seed": 75020
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.1944375001226035,
+          "level": "Big15",
+          "seed": 75021
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.7,
+          "steps": 35,
+          "coins": 2,
+          "decision_ms": 1.9959771427758304,
+          "level": "Big15",
+          "seed": 75022
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.032815625057083,
+          "level": "Big15",
+          "seed": 75023
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.0469636664832556,
+          "level": "Big15",
+          "seed": 75024
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999979,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.0033810000677477,
+          "level": "Big15",
+          "seed": 75025
+        },
+        {
+          "outcome": "success",
+          "reward": 14.940000000000005,
+          "steps": 53,
+          "coins": 3,
+          "decision_ms": 1.9911056604644917,
+          "level": "Big15",
+          "seed": 75026
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 1.9907689657602219,
+          "level": "Big15",
+          "seed": 75027
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.6,
+          "steps": 30,
+          "coins": 2,
+          "decision_ms": 1.9270433332470323,
+          "level": "Big15",
+          "seed": 75028
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999979,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.075826000109373,
+          "level": "Big15",
+          "seed": 75029
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 1.9939262499974575,
+          "level": "Big15",
+          "seed": 75030
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.9540219998937876,
+          "level": "Big15",
+          "seed": 75031
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.952392333453948,
+          "level": "Big15",
+          "seed": 75032
+        },
+        {
+          "outcome": "success",
+          "reward": 13.260000000000023,
+          "steps": 137,
+          "coins": 3,
+          "decision_ms": 1.9551072990688338,
+          "level": "Big15",
+          "seed": 75033
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.919999999999975,
+          "steps": 246,
+          "coins": 3,
+          "decision_ms": 2.0532784551690613,
+          "level": "Big15",
+          "seed": 75034
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.1357463331878535,
+          "level": "Big15",
+          "seed": 75035
+        },
+        {
+          "outcome": "success",
+          "reward": 14.660000000000013,
+          "steps": 67,
+          "coins": 3,
+          "decision_ms": 2.0308119404293015,
+          "level": "Big15",
+          "seed": 75036
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 1.969215624910703,
+          "level": "Big15",
+          "seed": 75037
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.879999999999974,
+          "steps": 144,
+          "coins": 3,
+          "decision_ms": 1.9554152778356284,
+          "level": "Big15",
+          "seed": 75038
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.9399326667068333,
+          "level": "Big15",
+          "seed": 75039
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.098426000205412,
+          "level": "Big15",
+          "seed": 75040
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999978,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.94753866676668,
+          "level": "Big15",
+          "seed": 75041
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.9127603333739291,
+          "level": "Big15",
+          "seed": 75042
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.9433599999077462,
+          "level": "Big15",
+          "seed": 75043
+        },
+        {
+          "outcome": "success",
+          "reward": 14.880000000000004,
+          "steps": 56,
+          "coins": 3,
+          "decision_ms": 2.0921232140348627,
+          "level": "Big15",
+          "seed": 75044
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 2.3071724998317222,
+          "level": "Big15",
+          "seed": 75045
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.9304636667099355,
+          "level": "Big15",
+          "seed": 75046
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.9564313333224466,
+          "level": "Big15",
+          "seed": 75047
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.93276599997868,
+          "level": "Big15",
+          "seed": 75048
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 1.8953487500766641,
+          "level": "Big15",
+          "seed": 75049
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 1.942498750258892,
+          "level": "Big15",
+          "seed": 75050
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.5,
+          "steps": 25,
+          "coins": 1,
+          "decision_ms": 1.9930399999429937,
+          "level": "Big15",
+          "seed": 75051
+        },
+        {
+          "outcome": "success",
+          "reward": 14.200000000000022,
+          "steps": 90,
+          "coins": 3,
+          "decision_ms": 2.3877233333526724,
+          "level": "Big15",
+          "seed": 75052
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.99999999999998,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.1266046665308145,
+          "level": "Big15",
+          "seed": 75053
+        },
+        {
+          "outcome": "success",
+          "reward": 13.379999999999999,
+          "steps": 31,
+          "coins": 2,
+          "decision_ms": 1.9637419359388597,
+          "level": "Big15",
+          "seed": 75054
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.8856226666199898,
+          "level": "Big15",
+          "seed": 75055
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 1.8976718749854626,
+          "level": "Big15",
+          "seed": 75056
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 1.8759240000872524,
+          "level": "Big15",
+          "seed": 75057
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.48,
+          "steps": 24,
+          "coins": 1,
+          "decision_ms": 1.890666667198578,
+          "level": "Big15",
+          "seed": 75058
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.0733218750024207,
+          "level": "Big15",
+          "seed": 75059
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.077068666840205,
+          "level": "Big20",
+          "seed": 75000
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.956394999991365,
+          "level": "Big20",
+          "seed": 75001
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.381201333422117,
+          "level": "Big20",
+          "seed": 75002
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.4228036666560606,
+          "level": "Big20",
+          "seed": 75003
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.054630666595282,
+          "level": "Big20",
+          "seed": 75004
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.0243610000276626,
+          "level": "Big20",
+          "seed": 75005
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.0836146666139634,
+          "level": "Big20",
+          "seed": 75006
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999374,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.0106979998430083,
+          "level": "Big20",
+          "seed": 75007
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.042936999920736,
+          "level": "Big20",
+          "seed": 75008
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.659999999999936,
+          "steps": 183,
+          "coins": 4,
+          "decision_ms": 1.9136928960625617,
+          "level": "Big20",
+          "seed": 75009
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.9455359999847133,
+          "level": "Big20",
+          "seed": 75010
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.859999999999929,
+          "steps": 243,
+          "coins": 4,
+          "decision_ms": 2.0302325103008196,
+          "level": "Big20",
+          "seed": 75011
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.539999999999939,
+          "steps": 177,
+          "coins": 4,
+          "decision_ms": 2.0149440677178165,
+          "level": "Big20",
+          "seed": 75012
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.69999999999993,
+          "steps": 285,
+          "coins": 4,
+          "decision_ms": 2.0420371931226997,
+          "level": "Big20",
+          "seed": 75013
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.025998000135587,
+          "level": "Big20",
+          "seed": 75014
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.33999999999993,
+          "steps": 267,
+          "coins": 4,
+          "decision_ms": 2.211985393273182,
+          "level": "Big20",
+          "seed": 75015
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.0079006665037014,
+          "level": "Big20",
+          "seed": 75016
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9225139999737924,
+          "level": "Big20",
+          "seed": 75017
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.921514333189407,
+          "level": "Big20",
+          "seed": 75018
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.0656430000599357,
+          "level": "Big20",
+          "seed": 75019
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.9677126666889915,
+          "level": "Big20",
+          "seed": 75020
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.010918000002372,
+          "level": "Big20",
+          "seed": 75021
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9623176666815805,
+          "level": "Big20",
+          "seed": 75022
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.681940333398719,
+          "level": "Big20",
+          "seed": 75023
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.0188013333123913,
+          "level": "Big20",
+          "seed": 75024
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.239999999999945,
+          "steps": 162,
+          "coins": 4,
+          "decision_ms": 2.3233598763055605,
+          "level": "Big20",
+          "seed": 75025
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.066674000076697,
+          "level": "Big20",
+          "seed": 75026
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9014486666977366,
+          "level": "Big20",
+          "seed": 75027
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.829041666763563,
+          "level": "Big20",
+          "seed": 75028
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9087499999416953,
+          "level": "Big20",
+          "seed": 75029
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.1768166665909425,
+          "level": "Big20",
+          "seed": 75030
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9739813333823502,
+          "level": "Big20",
+          "seed": 75031
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.9303233334358083,
+          "level": "Big20",
+          "seed": 75032
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.942362333344742,
+          "level": "Big20",
+          "seed": 75033
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.1639439999732226,
+          "level": "Big20",
+          "seed": 75034
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.359999999999943,
+          "steps": 168,
+          "coins": 4,
+          "decision_ms": 2.1778577381285555,
+          "level": "Big20",
+          "seed": 75035
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.972446666683633,
+          "level": "Big20",
+          "seed": 75036
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9166519999149993,
+          "level": "Big20",
+          "seed": 75037
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.979999999999929,
+          "steps": 249,
+          "coins": 4,
+          "decision_ms": 1.9044526105639796,
+          "level": "Big20",
+          "seed": 75038
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.0068036666270928,
+          "level": "Big20",
+          "seed": 75039
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.9430436666759003,
+          "level": "Big20",
+          "seed": 75040
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.8973326666552264,
+          "level": "Big20",
+          "seed": 75041
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9568866665455669,
+          "level": "Big20",
+          "seed": 75042
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9784269999096675,
+          "level": "Big20",
+          "seed": 75043
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.9209700000525725,
+          "level": "Big20",
+          "seed": 75044
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.619999999999929,
+          "steps": 231,
+          "coins": 4,
+          "decision_ms": 1.903429869981936,
+          "level": "Big20",
+          "seed": 75045
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.9367040001331286,
+          "level": "Big20",
+          "seed": 75046
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.1632619999945746,
+          "level": "Big20",
+          "seed": 75047
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.282182666628311,
+          "level": "Big20",
+          "seed": 75048
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.5392750000052424,
+          "level": "Big20",
+          "seed": 75049
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.9542503333044199,
+          "level": "Big20",
+          "seed": 75050
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 1.8678413335146615,
+          "level": "Big20",
+          "seed": 75051
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.8737086666199805,
+          "level": "Big20",
+          "seed": 75052
+        },
+        {
+          "outcome": "success",
+          "reward": 16.64000000000001,
+          "steps": 68,
+          "coins": 4,
+          "decision_ms": 1.8270367646597578,
+          "level": "Big20",
+          "seed": 75053
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.9180770000699947,
+          "level": "Big20",
+          "seed": 75054
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.359999999999943,
+          "steps": 168,
+          "coins": 4,
+          "decision_ms": 2.9315541664367455,
+          "level": "Big20",
+          "seed": 75055
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.212869666655024,
+          "level": "Big20",
+          "seed": 75056
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.0124599999204897,
+          "level": "Big20",
+          "seed": 75057
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 1.9916493333221297,
+          "level": "Big20",
+          "seed": 75058
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.2548616665881127,
+          "level": "Big20",
+          "seed": 75059
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.5199999999999605,
+          "steps": 126,
+          "coins": 4,
+          "decision_ms": 2.9591769840725832,
+          "level": "Big20x2",
+          "seed": 75000
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.981528000042696,
+          "level": "Big20x2",
+          "seed": 75001
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.61735533351748,
+          "level": "Big20x2",
+          "seed": 75002
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.142660999922858,
+          "level": "Big20x2",
+          "seed": 75003
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.111214666714659,
+          "level": "Big20x2",
+          "seed": 75004
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1174556667368356,
+          "level": "Big20x2",
+          "seed": 75005
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.4377446667834497,
+          "level": "Big20x2",
+          "seed": 75006
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.939999999999932,
+          "steps": 297,
+          "coins": 4,
+          "decision_ms": 3.3017080808692394,
+          "level": "Big20x2",
+          "seed": 75007
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 4.183877000020099,
+          "level": "Big20x2",
+          "seed": 75008
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.193256000013207,
+          "level": "Big20x2",
+          "seed": 75009
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.6,
+          "steps": 30,
+          "coins": 2,
+          "decision_ms": 3.105889999884918,
+          "level": "Big20x2",
+          "seed": 75010
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.178994999943825,
+          "level": "Big20x2",
+          "seed": 75011
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.164151999905395,
+          "level": "Big20x2",
+          "seed": 75012
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.779999999999934,
+          "steps": 189,
+          "coins": 4,
+          "decision_ms": 3.362446560617721,
+          "level": "Big20x2",
+          "seed": 75013
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0103560000497964,
+          "level": "Big20x2",
+          "seed": 75014
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.1571593335077828,
+          "level": "Big20x2",
+          "seed": 75015
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.026941333191644,
+          "level": "Big20x2",
+          "seed": 75016
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.051127666634178,
+          "level": "Big20x2",
+          "seed": 75017
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.1298263334247167,
+          "level": "Big20x2",
+          "seed": 75018
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.089301333287343,
+          "level": "Big20x2",
+          "seed": 75019
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.879999999999967,
+          "steps": 144,
+          "coins": 4,
+          "decision_ms": 3.24775555559932,
+          "level": "Big20x2",
+          "seed": 75020
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.005105333359097,
+          "level": "Big20x2",
+          "seed": 75021
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0627926666178005,
+          "level": "Big20x2",
+          "seed": 75022
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.668381666611822,
+          "level": "Big20x2",
+          "seed": 75023
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.9399999999999515,
+          "steps": 147,
+          "coins": 4,
+          "decision_ms": 3.1101238094868147,
+          "level": "Big20x2",
+          "seed": 75024
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.382695666817502,
+          "level": "Big20x2",
+          "seed": 75025
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0698483331070747,
+          "level": "Big20x2",
+          "seed": 75026
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0700466665439308,
+          "level": "Big20x2",
+          "seed": 75027
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.069146333352061,
+          "level": "Big20x2",
+          "seed": 75028
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.033652999753637,
+          "level": "Big20x2",
+          "seed": 75029
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.419999999999941,
+          "steps": 171,
+          "coins": 4,
+          "decision_ms": 4.59536491225716,
+          "level": "Big20x2",
+          "seed": 75030
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.492709333319605,
+          "level": "Big20x2",
+          "seed": 75031
+        },
+        {
+          "outcome": "caught",
+          "reward": -3.4999999999999822,
+          "steps": 75,
+          "coins": 4,
+          "decision_ms": 3.031418666796526,
+          "level": "Big20x2",
+          "seed": 75032
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.9977796666207723,
+          "level": "Big20x2",
+          "seed": 75033
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.194400333244024,
+          "level": "Big20x2",
+          "seed": 75034
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.81999999999993,
+          "steps": 291,
+          "coins": 4,
+          "decision_ms": 3.137251546528811,
+          "level": "Big20x2",
+          "seed": 75035
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1067376667366866,
+          "level": "Big20x2",
+          "seed": 75036
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.0793566666640495,
+          "level": "Big20x2",
+          "seed": 75037
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.0119689999264665,
+          "level": "Big20x2",
+          "seed": 75038
+        },
+        {
+          "outcome": "caught",
+          "reward": -3.9199999999999733,
+          "steps": 96,
+          "coins": 4,
+          "decision_ms": 3.099982291738949,
+          "level": "Big20x2",
+          "seed": 75039
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.9601409998334325,
+          "level": "Big20x2",
+          "seed": 75040
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.987598999995195,
+          "level": "Big20x2",
+          "seed": 75041
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0826016665499387,
+          "level": "Big20x2",
+          "seed": 75042
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.122461333138441,
+          "level": "Big20x2",
+          "seed": 75043
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.3497886667707157,
+          "level": "Big20x2",
+          "seed": 75044
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.359348666611671,
+          "level": "Big20x2",
+          "seed": 75045
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.103178000128537,
+          "level": "Big20x2",
+          "seed": 75046
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.3761729999969248,
+          "level": "Big20x2",
+          "seed": 75047
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.7561486667521726,
+          "level": "Big20x2",
+          "seed": 75048
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.6142200000807256,
+          "level": "Big20x2",
+          "seed": 75049
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.644082000188064,
+          "level": "Big20x2",
+          "seed": 75050
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.4988116666766778,
+          "level": "Big20x2",
+          "seed": 75051
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.5694130001041535,
+          "level": "Big20x2",
+          "seed": 75052
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 2.4861773332061907,
+          "level": "Big20x2",
+          "seed": 75053
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.5768243333732244,
+          "level": "Big20x2",
+          "seed": 75054
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.6417489999827617,
+          "level": "Big20x2",
+          "seed": 75055
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.5604913332669335,
+          "level": "Big20x2",
+          "seed": 75056
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.5349426667404864,
+          "level": "Big20x2",
+          "seed": 75057
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.543705333385636,
+          "level": "Big20x2",
+          "seed": 75058
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.5352793333877344,
+          "level": "Big20x2",
+          "seed": 75059
+        }
+      ]
+    },
+    "poe_model__true_params": {
+      "model": "poe",
+      "parameters": "true_dynamics_tuned",
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.5222222222222223,
+        "caught_rate": 0.4722222222222222,
+        "timeout_rate": 0.005555555555555556,
+        "mean_reward": 3.629777777777778,
+        "std_reward": 10.187183994038541,
+        "mean_steps": 63.78888888888889,
+        "mean_coins": 2.216666666666667,
+        "mean_decision_ms": 2.417178843851791
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 0.8,
+          "caught_rate": 0.2,
+          "timeout_rate": 0.0,
+          "mean_reward": 9.504999999999999,
+          "std_reward": 8.03444221254137,
+          "mean_steps": 28.083333333333332,
+          "mean_coins": 2.033333333333333,
+          "mean_decision_ms": 1.8864013259356989
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.38333333333333336,
+          "caught_rate": 0.6166666666666667,
+          "timeout_rate": 0.0,
+          "mean_reward": 0.7013333333333343,
+          "std_reward": 9.888671543179543,
+          "mean_steps": 81.6,
+          "mean_coins": 2.3333333333333335,
+          "mean_decision_ms": 2.2199885308536786
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.38333333333333336,
+          "caught_rate": 0.6,
+          "timeout_rate": 0.016666666666666666,
+          "mean_reward": 0.6830000000000009,
+          "std_reward": 9.860047886969584,
+          "mean_steps": 81.68333333333334,
+          "mean_coins": 2.283333333333333,
+          "mean_decision_ms": 3.1451466747659964
+        }
+      },
+      "episodes": [
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 1.8407999997669742,
+          "level": "Big15",
+          "seed": 75000
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8892375002603028,
+          "level": "Big15",
+          "seed": 75001
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.2,
+          "steps": 10,
+          "coins": 1,
+          "decision_ms": 1.8887999995058635,
+          "level": "Big15",
+          "seed": 75002
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8586166664438981,
+          "level": "Big15",
+          "seed": 75003
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.139999999999999,
+          "steps": 57,
+          "coins": 3,
+          "decision_ms": 1.8213368419852933,
+          "level": "Big15",
+          "seed": 75004
+        },
+        {
+          "outcome": "success",
+          "reward": 13.46,
+          "steps": 27,
+          "coins": 2,
+          "decision_ms": 1.8545925922808237,
+          "level": "Big15",
+          "seed": 75005
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8597458335231447,
+          "level": "Big15",
+          "seed": 75006
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8569416667257126,
+          "level": "Big15",
+          "seed": 75007
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.54,
+          "steps": 27,
+          "coins": 2,
+          "decision_ms": 1.9197333335964855,
+          "level": "Big15",
+          "seed": 75008
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.84,
+          "steps": 42,
+          "coins": 2,
+          "decision_ms": 1.8061380951188593,
+          "level": "Big15",
+          "seed": 75009
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.873450000467918,
+          "level": "Big15",
+          "seed": 75010
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8473499997829397,
+          "level": "Big15",
+          "seed": 75011
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.02,
+          "steps": 51,
+          "coins": 3,
+          "decision_ms": 1.8234058823544925,
+          "level": "Big15",
+          "seed": 75012
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8697291667801135,
+          "level": "Big15",
+          "seed": 75013
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.8316428569440697,
+          "level": "Big15",
+          "seed": 75014
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.78,
+          "steps": 39,
+          "coins": 2,
+          "decision_ms": 1.828492307443715,
+          "level": "Big15",
+          "seed": 75015
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.8604785714809882,
+          "level": "Big15",
+          "seed": 75016
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.9804166665077598,
+          "level": "Big15",
+          "seed": 75017
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.941658333180385,
+          "level": "Big15",
+          "seed": 75018
+        },
+        {
+          "outcome": "success",
+          "reward": 13.46,
+          "steps": 27,
+          "coins": 2,
+          "decision_ms": 2.0949222222649646,
+          "level": "Big15",
+          "seed": 75019
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 1.8798499999180562,
+          "level": "Big15",
+          "seed": 75020
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8506708332400497,
+          "level": "Big15",
+          "seed": 75021
+        },
+        {
+          "outcome": "success",
+          "reward": 14.940000000000005,
+          "steps": 53,
+          "coins": 3,
+          "decision_ms": 1.8039490565776228,
+          "level": "Big15",
+          "seed": 75022
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.2,
+          "steps": 10,
+          "coins": 1,
+          "decision_ms": 1.9929800000682008,
+          "level": "Big15",
+          "seed": 75023
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8986791663640663,
+          "level": "Big15",
+          "seed": 75024
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.0113166666912243,
+          "level": "Big15",
+          "seed": 75025
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.028468965928086,
+          "level": "Big15",
+          "seed": 75026
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.120986207140457,
+          "level": "Big15",
+          "seed": 75027
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.044245833531022,
+          "level": "Big15",
+          "seed": 75028
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.088170833606758,
+          "level": "Big15",
+          "seed": 75029
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.9972208330424717,
+          "level": "Big15",
+          "seed": 75030
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.0200482762573237,
+          "level": "Big15",
+          "seed": 75031
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.8374035715688868,
+          "level": "Big15",
+          "seed": 75032
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.8770214285593414,
+          "level": "Big15",
+          "seed": 75033
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8381666668574326,
+          "level": "Big15",
+          "seed": 75034
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8122083332248924,
+          "level": "Big15",
+          "seed": 75035
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.54,
+          "steps": 27,
+          "coins": 2,
+          "decision_ms": 1.7986296297749504,
+          "level": "Big15",
+          "seed": 75036
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 1.8580307693740066,
+          "level": "Big15",
+          "seed": 75037
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 1.871682759068288,
+          "level": "Big15",
+          "seed": 75038
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 1.8527384609814572,
+          "level": "Big15",
+          "seed": 75039
+        },
+        {
+          "outcome": "success",
+          "reward": 13.46,
+          "steps": 27,
+          "coins": 2,
+          "decision_ms": 1.823403704259329,
+          "level": "Big15",
+          "seed": 75040
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 1.8574807695236255,
+          "level": "Big15",
+          "seed": 75041
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.843892857453154,
+          "level": "Big15",
+          "seed": 75042
+        },
+        {
+          "outcome": "success",
+          "reward": 13.5,
+          "steps": 25,
+          "coins": 2,
+          "decision_ms": 1.9007000004057772,
+          "level": "Big15",
+          "seed": 75043
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.8263357144730565,
+          "level": "Big15",
+          "seed": 75044
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.891370833163819,
+          "level": "Big15",
+          "seed": 75045
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.844657142750553,
+          "level": "Big15",
+          "seed": 75046
+        },
+        {
+          "outcome": "caught",
+          "reward": -5.079999999999998,
+          "steps": 54,
+          "coins": 3,
+          "decision_ms": 1.8648814817694344,
+          "level": "Big15",
+          "seed": 75047
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 1.8059620687663795,
+          "level": "Big15",
+          "seed": 75048
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.78,
+          "steps": 39,
+          "coins": 2,
+          "decision_ms": 1.826758974064619,
+          "level": "Big15",
+          "seed": 75049
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 1.8280464289221396,
+          "level": "Big15",
+          "seed": 75050
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.2,
+          "steps": 10,
+          "coins": 1,
+          "decision_ms": 1.8188599999120925,
+          "level": "Big15",
+          "seed": 75051
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8434999994193884,
+          "level": "Big15",
+          "seed": 75052
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.9257749998663105,
+          "level": "Big15",
+          "seed": 75053
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 1.8758379312579376,
+          "level": "Big15",
+          "seed": 75054
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.7977333332055423,
+          "level": "Big15",
+          "seed": 75055
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.959999999999998,
+          "steps": 48,
+          "coins": 3,
+          "decision_ms": 1.906202083015766,
+          "level": "Big15",
+          "seed": 75056
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.015128572046316,
+          "level": "Big15",
+          "seed": 75057
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.8270458332760124,
+          "level": "Big15",
+          "seed": 75058
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 1.830550000401369,
+          "level": "Big15",
+          "seed": 75059
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.099999999999999,
+          "steps": 105,
+          "coins": 3,
+          "decision_ms": 1.9428599999671514,
+          "level": "Big20",
+          "seed": 75000
+        },
+        {
+          "outcome": "caught",
+          "reward": -9.120000000000001,
+          "steps": 156,
+          "coins": 2,
+          "decision_ms": 1.8495038460362896,
+          "level": "Big20",
+          "seed": 75001
+        },
+        {
+          "outcome": "success",
+          "reward": 13.1,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 1.8704577780024718,
+          "level": "Big20",
+          "seed": 75002
+        },
+        {
+          "outcome": "caught",
+          "reward": -9.000000000000002,
+          "steps": 150,
+          "coins": 2,
+          "decision_ms": 1.8934306667021399,
+          "level": "Big20",
+          "seed": 75003
+        },
+        {
+          "outcome": "success",
+          "reward": 12.379999999999999,
+          "steps": 81,
+          "coins": 2,
+          "decision_ms": 1.8510074074179608,
+          "level": "Big20",
+          "seed": 75004
+        },
+        {
+          "outcome": "success",
+          "reward": 12.98,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 1.854950980273048,
+          "level": "Big20",
+          "seed": 75005
+        },
+        {
+          "outcome": "success",
+          "reward": 15.640000000000008,
+          "steps": 118,
+          "coins": 4,
+          "decision_ms": 1.892198305001129,
+          "level": "Big20",
+          "seed": 75006
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.580000000000002,
+          "steps": 129,
+          "coins": 2,
+          "decision_ms": 1.8510697674039613,
+          "level": "Big20",
+          "seed": 75007
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.02,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 1.8758803923322143,
+          "level": "Big20",
+          "seed": 75008
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.040000000000001,
+          "steps": 102,
+          "coins": 2,
+          "decision_ms": 1.8815441176497296,
+          "level": "Big20",
+          "seed": 75009
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.08,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 1.8379722220776817,
+          "level": "Big20",
+          "seed": 75010
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.96,
+          "steps": 48,
+          "coins": 2,
+          "decision_ms": 1.8544416667130765,
+          "level": "Big20",
+          "seed": 75011
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.1,
+          "steps": 105,
+          "coins": 3,
+          "decision_ms": 1.937047618931891,
+          "level": "Big20",
+          "seed": 75012
+        },
+        {
+          "outcome": "success",
+          "reward": 11.799999999999997,
+          "steps": 210,
+          "coins": 3,
+          "decision_ms": 1.9221790476530303,
+          "level": "Big20",
+          "seed": 75013
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.02,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 1.8418098038191424,
+          "level": "Big20",
+          "seed": 75014
+        },
+        {
+          "outcome": "success",
+          "reward": 12.94,
+          "steps": 53,
+          "coins": 2,
+          "decision_ms": 1.892556603432343,
+          "level": "Big20",
+          "seed": 75015
+        },
+        {
+          "outcome": "success",
+          "reward": 12.58,
+          "steps": 71,
+          "coins": 2,
+          "decision_ms": 1.831715493249825,
+          "level": "Big20",
+          "seed": 75016
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.280000000000001,
+          "steps": 114,
+          "coins": 2,
+          "decision_ms": 1.9035438595701155,
+          "level": "Big20",
+          "seed": 75017
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 1.864867391502586,
+          "level": "Big20",
+          "seed": 75018
+        },
+        {
+          "outcome": "success",
+          "reward": 12.86,
+          "steps": 57,
+          "coins": 2,
+          "decision_ms": 1.8544087719770654,
+          "level": "Big20",
+          "seed": 75019
+        },
+        {
+          "outcome": "success",
+          "reward": 16.100000000000012,
+          "steps": 95,
+          "coins": 4,
+          "decision_ms": 1.858612631469058,
+          "level": "Big20",
+          "seed": 75020
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.32,
+          "steps": 66,
+          "coins": 2,
+          "decision_ms": 1.867640908985226,
+          "level": "Big20",
+          "seed": 75021
+        },
+        {
+          "outcome": "success",
+          "reward": 12.559999999999999,
+          "steps": 72,
+          "coins": 2,
+          "decision_ms": 1.8349069442188517,
+          "level": "Big20",
+          "seed": 75022
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.44,
+          "steps": 72,
+          "coins": 2,
+          "decision_ms": 1.8321736108393654,
+          "level": "Big20",
+          "seed": 75023
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.579999999999993,
+          "steps": 129,
+          "coins": 4,
+          "decision_ms": 1.885134883816291,
+          "level": "Big20",
+          "seed": 75024
+        },
+        {
+          "outcome": "success",
+          "reward": 12.74,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 1.8268666666815065,
+          "level": "Big20",
+          "seed": 75025
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.779999999999999,
+          "steps": 39,
+          "coins": 2,
+          "decision_ms": 1.8613974359304382,
+          "level": "Big20",
+          "seed": 75026
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.32,
+          "steps": 66,
+          "coins": 2,
+          "decision_ms": 1.8612469695213032,
+          "level": "Big20",
+          "seed": 75027
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.099999999999992,
+          "steps": 105,
+          "coins": 3,
+          "decision_ms": 1.923623809748928,
+          "level": "Big20",
+          "seed": 75028
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.820000000000002,
+          "steps": 141,
+          "coins": 2,
+          "decision_ms": 1.8898198579323267,
+          "level": "Big20",
+          "seed": 75029
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.5600000000000005,
+          "steps": 78,
+          "coins": 2,
+          "decision_ms": 2.419862820272847,
+          "level": "Big20",
+          "seed": 75030
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.72,
+          "steps": 36,
+          "coins": 2,
+          "decision_ms": 1.9651444447137894,
+          "level": "Big20",
+          "seed": 75031
+        },
+        {
+          "outcome": "success",
+          "reward": 14.660000000000007,
+          "steps": 167,
+          "coins": 4,
+          "decision_ms": 1.8805431135916877,
+          "level": "Big20",
+          "seed": 75032
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.32,
+          "steps": 66,
+          "coins": 2,
+          "decision_ms": 1.976171212377129,
+          "level": "Big20",
+          "seed": 75033
+        },
+        {
+          "outcome": "success",
+          "reward": 11.339999999999998,
+          "steps": 133,
+          "coins": 2,
+          "decision_ms": 1.9842977441080996,
+          "level": "Big20",
+          "seed": 75034
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.780000000000001,
+          "steps": 189,
+          "coins": 3,
+          "decision_ms": 1.963379893962555,
+          "level": "Big20",
+          "seed": 75035
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.9,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 2.110333333176742,
+          "level": "Big20",
+          "seed": 75036
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.32,
+          "steps": 66,
+          "coins": 2,
+          "decision_ms": 2.715919696735606,
+          "level": "Big20",
+          "seed": 75037
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.02,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 2.7051215685216947,
+          "level": "Big20",
+          "seed": 75038
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.380000000000001,
+          "steps": 69,
+          "coins": 2,
+          "decision_ms": 2.4721550723989965,
+          "level": "Big20",
+          "seed": 75039
+        },
+        {
+          "outcome": "success",
+          "reward": 12.92,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 2.247037037199738,
+          "level": "Big20",
+          "seed": 75040
+        },
+        {
+          "outcome": "success",
+          "reward": 13.04,
+          "steps": 48,
+          "coins": 2,
+          "decision_ms": 2.279477083523792,
+          "level": "Big20",
+          "seed": 75041
+        },
+        {
+          "outcome": "success",
+          "reward": 12.98,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 6.550760784496863,
+          "level": "Big20",
+          "seed": 75042
+        },
+        {
+          "outcome": "success",
+          "reward": 12.719999999999999,
+          "steps": 64,
+          "coins": 2,
+          "decision_ms": 5.445124999823747,
+          "level": "Big20",
+          "seed": 75043
+        },
+        {
+          "outcome": "success",
+          "reward": 12.86,
+          "steps": 57,
+          "coins": 2,
+          "decision_ms": 2.6769684211518454,
+          "level": "Big20",
+          "seed": 75044
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.060000000000002,
+          "steps": 153,
+          "coins": 3,
+          "decision_ms": 2.4683300653836624,
+          "level": "Big20",
+          "seed": 75045
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.279999999999983,
+          "steps": 114,
+          "coins": 4,
+          "decision_ms": 2.3118605262935854,
+          "level": "Big20",
+          "seed": 75046
+        },
+        {
+          "outcome": "success",
+          "reward": 12.8,
+          "steps": 60,
+          "coins": 2,
+          "decision_ms": 3.230733333293756,
+          "level": "Big20",
+          "seed": 75047
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.84,
+          "steps": 42,
+          "coins": 2,
+          "decision_ms": 2.2673809520104746,
+          "level": "Big20",
+          "seed": 75048
+        },
+        {
+          "outcome": "success",
+          "reward": 13.06,
+          "steps": 47,
+          "coins": 2,
+          "decision_ms": 2.2011255318926835,
+          "level": "Big20",
+          "seed": 75049
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.9,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 2.5817844444342577,
+          "level": "Big20",
+          "seed": 75050
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.84,
+          "steps": 42,
+          "coins": 2,
+          "decision_ms": 2.3438095237603798,
+          "level": "Big20",
+          "seed": 75051
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.74,
+          "steps": 87,
+          "coins": 2,
+          "decision_ms": 2.4016655173407595,
+          "level": "Big20",
+          "seed": 75052
+        },
+        {
+          "outcome": "success",
+          "reward": 12.78,
+          "steps": 61,
+          "coins": 2,
+          "decision_ms": 2.1652819670605106,
+          "level": "Big20",
+          "seed": 75053
+        },
+        {
+          "outcome": "success",
+          "reward": 14.940000000000007,
+          "steps": 153,
+          "coins": 4,
+          "decision_ms": 2.277252941032464,
+          "level": "Big20",
+          "seed": 75054
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.219999999999985,
+          "steps": 111,
+          "coins": 4,
+          "decision_ms": 2.2483198200289563,
+          "level": "Big20",
+          "seed": 75055
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.9,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 2.203257777808984,
+          "level": "Big20",
+          "seed": 75056
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.84,
+          "steps": 42,
+          "coins": 2,
+          "decision_ms": 2.2356857144976465,
+          "level": "Big20",
+          "seed": 75057
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.779999999999999,
+          "steps": 39,
+          "coins": 2,
+          "decision_ms": 2.3242820513051137,
+          "level": "Big20",
+          "seed": 75058
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.72,
+          "steps": 36,
+          "coins": 2,
+          "decision_ms": 2.4013750001662024,
+          "level": "Big20",
+          "seed": 75059
+        },
+        {
+          "outcome": "success",
+          "reward": 10.720000000000002,
+          "steps": 264,
+          "coins": 3,
+          "decision_ms": 3.3004227271896633,
+          "level": "Big20x2",
+          "seed": 75000
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.600000000000003,
+          "steps": 230,
+          "coins": 3,
+          "decision_ms": 3.1280743478419026,
+          "level": "Big20x2",
+          "seed": 75001
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.3000000000000025,
+          "steps": 165,
+          "coins": 3,
+          "decision_ms": 3.130246060776919,
+          "level": "Big20x2",
+          "seed": 75002
+        },
+        {
+          "outcome": "success",
+          "reward": 12.459999999999999,
+          "steps": 77,
+          "coins": 2,
+          "decision_ms": 3.047212986967242,
+          "level": "Big20x2",
+          "seed": 75003
+        },
+        {
+          "outcome": "success",
+          "reward": 13.14,
+          "steps": 43,
+          "coins": 2,
+          "decision_ms": 3.06128139531803,
+          "level": "Big20x2",
+          "seed": 75004
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.32,
+          "steps": 66,
+          "coins": 2,
+          "decision_ms": 3.1125090909247803,
+          "level": "Big20x2",
+          "seed": 75005
+        },
+        {
+          "outcome": "success",
+          "reward": 13.1,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 2.9096644444507547,
+          "level": "Big20x2",
+          "seed": 75006
+        },
+        {
+          "outcome": "success",
+          "reward": 12.92,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 2.991762963439989,
+          "level": "Big20x2",
+          "seed": 75007
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.860000000000001,
+          "steps": 93,
+          "coins": 2,
+          "decision_ms": 3.464490322370185,
+          "level": "Big20x2",
+          "seed": 75008
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.08,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 3.023118518251943,
+          "level": "Big20x2",
+          "seed": 75009
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.680000000000001,
+          "steps": 84,
+          "coins": 2,
+          "decision_ms": 3.028290476452509,
+          "level": "Big20x2",
+          "seed": 75010
+        },
+        {
+          "outcome": "success",
+          "reward": 12.9,
+          "steps": 55,
+          "coins": 2,
+          "decision_ms": 3.011416363667443,
+          "level": "Big20x2",
+          "seed": 75011
+        },
+        {
+          "outcome": "success",
+          "reward": 12.84,
+          "steps": 58,
+          "coins": 2,
+          "decision_ms": 3.2023706895290225,
+          "level": "Big20x2",
+          "seed": 75012
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.800000000000001,
+          "steps": 90,
+          "coins": 2,
+          "decision_ms": 3.0416588888733207,
+          "level": "Big20x2",
+          "seed": 75013
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.860000000000001,
+          "steps": 93,
+          "coins": 2,
+          "decision_ms": 3.0081172043664797,
+          "level": "Big20x2",
+          "seed": 75014
+        },
+        {
+          "outcome": "success",
+          "reward": 12.58,
+          "steps": 71,
+          "coins": 2,
+          "decision_ms": 3.0558887322090604,
+          "level": "Big20x2",
+          "seed": 75015
+        },
+        {
+          "outcome": "success",
+          "reward": 15.600000000000017,
+          "steps": 120,
+          "coins": 4,
+          "decision_ms": 3.0501600000206963,
+          "level": "Big20x2",
+          "seed": 75016
+        },
+        {
+          "outcome": "success",
+          "reward": 12.48,
+          "steps": 76,
+          "coins": 2,
+          "decision_ms": 3.2918539474944977,
+          "level": "Big20x2",
+          "seed": 75017
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.860000000000001,
+          "steps": 93,
+          "coins": 2,
+          "decision_ms": 3.515777419388835,
+          "level": "Big20x2",
+          "seed": 75018
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.800000000000001,
+          "steps": 90,
+          "coins": 2,
+          "decision_ms": 3.0938411110077544,
+          "level": "Big20x2",
+          "seed": 75019
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.26,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 3.2202095235189763,
+          "level": "Big20x2",
+          "seed": 75020
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.159999999999998,
+          "steps": 108,
+          "coins": 3,
+          "decision_ms": 3.0889388888479314,
+          "level": "Big20x2",
+          "seed": 75021
+        },
+        {
+          "outcome": "success",
+          "reward": 15.040000000000006,
+          "steps": 148,
+          "coins": 4,
+          "decision_ms": 2.967497297578194,
+          "level": "Big20x2",
+          "seed": 75022
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 3.2607456528437426,
+          "level": "Big20x2",
+          "seed": 75023
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.02,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 3.2852862744880884,
+          "level": "Big20x2",
+          "seed": 75024
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.779999999999999,
+          "steps": 39,
+          "coins": 2,
+          "decision_ms": 3.111499999925936,
+          "level": "Big20x2",
+          "seed": 75025
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.339999999999991,
+          "steps": 117,
+          "coins": 4,
+          "decision_ms": 3.3372111110321176,
+          "level": "Big20x2",
+          "seed": 75026
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.100000000000001,
+          "steps": 105,
+          "coins": 3,
+          "decision_ms": 2.9673676190127263,
+          "level": "Big20x2",
+          "seed": 75027
+        },
+        {
+          "outcome": "success",
+          "reward": 12.86,
+          "steps": 57,
+          "coins": 2,
+          "decision_ms": 2.9922614034021215,
+          "level": "Big20x2",
+          "seed": 75028
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.9,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 2.939817777708716,
+          "level": "Big20x2",
+          "seed": 75029
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 3.0396717388414443,
+          "level": "Big20x2",
+          "seed": 75030
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 2.936213043184303,
+          "level": "Big20x2",
+          "seed": 75031
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 3.138760869304584,
+          "level": "Big20x2",
+          "seed": 75032
+        },
+        {
+          "outcome": "success",
+          "reward": 16.02000000000001,
+          "steps": 99,
+          "coins": 4,
+          "decision_ms": 3.080840404032238,
+          "level": "Big20x2",
+          "seed": 75033
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.380000000000001,
+          "steps": 69,
+          "coins": 2,
+          "decision_ms": 2.9764405795583078,
+          "level": "Big20x2",
+          "seed": 75034
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.779999999999999,
+          "steps": 39,
+          "coins": 2,
+          "decision_ms": 3.2672051283253287,
+          "level": "Big20x2",
+          "seed": 75035
+        },
+        {
+          "outcome": "success",
+          "reward": 12.64,
+          "steps": 68,
+          "coins": 2,
+          "decision_ms": 3.062007352876689,
+          "level": "Big20x2",
+          "seed": 75036
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.680000000000001,
+          "steps": 84,
+          "coins": 2,
+          "decision_ms": 3.2782702381241724,
+          "level": "Big20x2",
+          "seed": 75037
+        },
+        {
+          "outcome": "caught",
+          "reward": -8.16,
+          "steps": 108,
+          "coins": 2,
+          "decision_ms": 3.2582555555496517,
+          "level": "Big20x2",
+          "seed": 75038
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.9,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 2.9427888890495524,
+          "level": "Big20x2",
+          "seed": 75039
+        },
+        {
+          "outcome": "success",
+          "reward": 12.74,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 3.0703730159970406,
+          "level": "Big20x2",
+          "seed": 75040
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.26,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 2.9941206345924116,
+          "level": "Big20x2",
+          "seed": 75041
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.96,
+          "steps": 48,
+          "coins": 2,
+          "decision_ms": 3.1435125001735287,
+          "level": "Big20x2",
+          "seed": 75042
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.120000000000002,
+          "steps": 156,
+          "coins": 3,
+          "decision_ms": 3.1048730767836856,
+          "level": "Big20x2",
+          "seed": 75043
+        },
+        {
+          "outcome": "caught",
+          "reward": -4.459999999999992,
+          "steps": 123,
+          "coins": 4,
+          "decision_ms": 3.0166593495208858,
+          "level": "Big20x2",
+          "seed": 75044
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.08,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 3.0193759260631245,
+          "level": "Big20x2",
+          "seed": 75045
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.9,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 3.052002222183445,
+          "level": "Big20x2",
+          "seed": 75046
+        },
+        {
+          "outcome": "success",
+          "reward": 13.1,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 3.5541177777405313,
+          "level": "Big20x2",
+          "seed": 75047
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.44,
+          "steps": 72,
+          "coins": 2,
+          "decision_ms": 3.379424999972495,
+          "level": "Big20x2",
+          "seed": 75048
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.2,
+          "steps": 60,
+          "coins": 2,
+          "decision_ms": 3.127518333227878,
+          "level": "Big20x2",
+          "seed": 75049
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.72,
+          "steps": 36,
+          "coins": 2,
+          "decision_ms": 2.9149000001780223,
+          "level": "Big20x2",
+          "seed": 75050
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.779999999999999,
+          "steps": 39,
+          "coins": 2,
+          "decision_ms": 3.0240333334614453,
+          "level": "Big20x2",
+          "seed": 75051
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.08,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 2.975225925789952,
+          "level": "Big20x2",
+          "seed": 75052
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.860000000000001,
+          "steps": 93,
+          "coins": 2,
+          "decision_ms": 2.924625806440662,
+          "level": "Big20x2",
+          "seed": 75053
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.26,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 3.060014285669211,
+          "level": "Big20x2",
+          "seed": 75054
+        },
+        {
+          "outcome": "success",
+          "reward": 13.120000000000001,
+          "steps": 44,
+          "coins": 2,
+          "decision_ms": 3.0671659089255794,
+          "level": "Big20x2",
+          "seed": 75055
+        },
+        {
+          "outcome": "success",
+          "reward": 12.74,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 3.5897619048819975,
+          "level": "Big20x2",
+          "seed": 75056
+        },
+        {
+          "outcome": "caught",
+          "reward": -7.26,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 3.580193650642676,
+          "level": "Big20x2",
+          "seed": 75057
+        },
+        {
+          "outcome": "success",
+          "reward": 12.66,
+          "steps": 67,
+          "coins": 2,
+          "decision_ms": 3.651907462596289,
+          "level": "Big20x2",
+          "seed": 75058
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.000000000000004,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.839547333373048,
+          "level": "Big20x2",
+          "seed": 75059
+        }
+      ]
+    },
+    "true_model__poe_params": {
+      "model": "true_dynamics",
+      "parameters": "poe_tuned",
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.16666666666666666,
+        "caught_rate": 0.016666666666666666,
+        "timeout_rate": 0.8166666666666667,
+        "mean_reward": -1.5951666666666358,
+        "std_reward": 7.30561743340926,
+        "mean_steps": 256.68888888888887,
+        "mean_coins": 3.061111111111111,
+        "mean_decision_ms": 3.3445127537593735
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 0.5,
+          "caught_rate": 0.03333333333333333,
+          "timeout_rate": 0.4666666666666667,
+          "mean_reward": 4.606166666666683,
+          "std_reward": 9.728593781848543,
+          "mean_steps": 174.65,
+          "mean_coins": 2.8833333333333333,
+          "mean_decision_ms": 3.050359572393683
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.0,
+          "caught_rate": 0.0,
+          "timeout_rate": 1.0,
+          "mean_reward": -4.466666666666625,
+          "std_reward": 1.92757763930683,
+          "mean_steps": 300.0,
+          "mean_coins": 3.2666666666666666,
+          "mean_decision_ms": 3.2615980277599497
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.0,
+          "caught_rate": 0.016666666666666666,
+          "timeout_rate": 0.9833333333333333,
+          "mean_reward": -4.924999999999966,
+          "std_reward": 1.9912830871911404,
+          "mean_steps": 295.4166666666667,
+          "mean_coins": 3.033333333333333,
+          "mean_decision_ms": 3.7215806611244866
+        }
+      },
+      "episodes": [
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 2.906263749810023,
+          "level": "Big15",
+          "seed": 75000
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.7530353332743593,
+          "level": "Big15",
+          "seed": 75001
+        },
+        {
+          "outcome": "success",
+          "reward": 13.379999999999999,
+          "steps": 31,
+          "coins": 2,
+          "decision_ms": 2.916387096774997,
+          "level": "Big15",
+          "seed": 75002
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.851306333395769,
+          "level": "Big15",
+          "seed": 75003
+        },
+        {
+          "outcome": "success",
+          "reward": 12.719999999999999,
+          "steps": 64,
+          "coins": 2,
+          "decision_ms": 2.928118750219255,
+          "level": "Big15",
+          "seed": 75004
+        },
+        {
+          "outcome": "success",
+          "reward": 14.940000000000005,
+          "steps": 53,
+          "coins": 3,
+          "decision_ms": 3.0777679244495646,
+          "level": "Big15",
+          "seed": 75005
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 2.881089999937103,
+          "level": "Big15",
+          "seed": 75006
+        },
+        {
+          "outcome": "success",
+          "reward": 13.920000000000023,
+          "steps": 104,
+          "coins": 3,
+          "decision_ms": 3.0546826921216472,
+          "level": "Big15",
+          "seed": 75007
+        },
+        {
+          "outcome": "success",
+          "reward": 14.880000000000004,
+          "steps": 56,
+          "coins": 3,
+          "decision_ms": 3.003105357428077,
+          "level": "Big15",
+          "seed": 75008
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.1158199999602707,
+          "level": "Big15",
+          "seed": 75009
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.99999999999998,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.8606953334383434,
+          "level": "Big15",
+          "seed": 75010
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.986328124904958,
+          "level": "Big15",
+          "seed": 75011
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.9999999999999805,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.9778376666581607,
+          "level": "Big15",
+          "seed": 75012
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 3.177592187512346,
+          "level": "Big15",
+          "seed": 75013
+        },
+        {
+          "outcome": "success",
+          "reward": 14.32000000000002,
+          "steps": 84,
+          "coins": 3,
+          "decision_ms": 2.9983547618550284,
+          "level": "Big15",
+          "seed": 75014
+        },
+        {
+          "outcome": "success",
+          "reward": 13.720000000000027,
+          "steps": 114,
+          "coins": 3,
+          "decision_ms": 2.988300877245421,
+          "level": "Big15",
+          "seed": 75015
+        },
+        {
+          "outcome": "success",
+          "reward": 14.290000000000004,
+          "steps": 83,
+          "coins": 3,
+          "decision_ms": 3.137632529856146,
+          "level": "Big15",
+          "seed": 75016
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.7649960000538463,
+          "level": "Big15",
+          "seed": 75017
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.9085863333239104,
+          "level": "Big15",
+          "seed": 75018
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000008,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 5.308521874781036,
+          "level": "Big15",
+          "seed": 75019
+        },
+        {
+          "outcome": "success",
+          "reward": 14.660000000000013,
+          "steps": 67,
+          "coins": 3,
+          "decision_ms": 3.47506865652047,
+          "level": "Big15",
+          "seed": 75020
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 3.7030812500802313,
+          "level": "Big15",
+          "seed": 75021
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.7,
+          "steps": 35,
+          "coins": 2,
+          "decision_ms": 3.7273628572750437,
+          "level": "Big15",
+          "seed": 75022
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.3033206666853707,
+          "level": "Big15",
+          "seed": 75023
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.5180136668107784,
+          "level": "Big15",
+          "seed": 75024
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999979,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.356329999951413,
+          "level": "Big15",
+          "seed": 75025
+        },
+        {
+          "outcome": "success",
+          "reward": 14.940000000000005,
+          "steps": 53,
+          "coins": 3,
+          "decision_ms": 3.2461716981966022,
+          "level": "Big15",
+          "seed": 75026
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.9419310341272022,
+          "level": "Big15",
+          "seed": 75027
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.6,
+          "steps": 30,
+          "coins": 2,
+          "decision_ms": 2.8570433331575864,
+          "level": "Big15",
+          "seed": 75028
+        },
+        {
+          "outcome": "success",
+          "reward": 14.72000000000001,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.9986124995957653,
+          "level": "Big15",
+          "seed": 75029
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 3.258491250244333,
+          "level": "Big15",
+          "seed": 75030
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.7918669999295767,
+          "level": "Big15",
+          "seed": 75031
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.224982666724827,
+          "level": "Big15",
+          "seed": 75032
+        },
+        {
+          "outcome": "success",
+          "reward": 14.480000000000013,
+          "steps": 76,
+          "coins": 3,
+          "decision_ms": 3.1478263157336377,
+          "level": "Big15",
+          "seed": 75033
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.736086333267546,
+          "level": "Big15",
+          "seed": 75034
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.797153666639739,
+          "level": "Big15",
+          "seed": 75035
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.7619956667452548,
+          "level": "Big15",
+          "seed": 75036
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.931612500333358,
+          "level": "Big15",
+          "seed": 75037
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.7495196666010693,
+          "level": "Big15",
+          "seed": 75038
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.2465043332801238,
+          "level": "Big15",
+          "seed": 75039
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.7787170000616848,
+          "level": "Big15",
+          "seed": 75040
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999979,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.803844000069754,
+          "level": "Big15",
+          "seed": 75041
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.792075333321312,
+          "level": "Big15",
+          "seed": 75042
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.833487666672833,
+          "level": "Big15",
+          "seed": 75043
+        },
+        {
+          "outcome": "success",
+          "reward": 14.880000000000004,
+          "steps": 56,
+          "coins": 3,
+          "decision_ms": 3.1259750002651083,
+          "level": "Big15",
+          "seed": 75044
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 3.1119362500703573,
+          "level": "Big15",
+          "seed": 75045
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.842531000157275,
+          "level": "Big15",
+          "seed": 75046
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.0993970000054105,
+          "level": "Big15",
+          "seed": 75047
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.7408550000958107,
+          "level": "Big15",
+          "seed": 75048
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 3.0964587499056506,
+          "level": "Big15",
+          "seed": 75049
+        },
+        {
+          "outcome": "success",
+          "reward": 14.400000000000018,
+          "steps": 80,
+          "coins": 3,
+          "decision_ms": 3.15664250001646,
+          "level": "Big15",
+          "seed": 75050
+        },
+        {
+          "outcome": "success",
+          "reward": 13.379999999999999,
+          "steps": 31,
+          "coins": 2,
+          "decision_ms": 3.1927000000582813,
+          "level": "Big15",
+          "seed": 75051
+        },
+        {
+          "outcome": "success",
+          "reward": 14.200000000000022,
+          "steps": 90,
+          "coins": 3,
+          "decision_ms": 3.0180455555334142,
+          "level": "Big15",
+          "seed": 75052
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.99999999999998,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.6507503334384332,
+          "level": "Big15",
+          "seed": 75053
+        },
+        {
+          "outcome": "success",
+          "reward": 13.379999999999999,
+          "steps": 31,
+          "coins": 2,
+          "decision_ms": 2.7712935478766374,
+          "level": "Big15",
+          "seed": 75054
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.8581666666044234,
+          "level": "Big15",
+          "seed": 75055
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.936971875215022,
+          "level": "Big15",
+          "seed": 75056
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999976,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 2.8223190000547524,
+          "level": "Big15",
+          "seed": 75057
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.99999999999998,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.036513000067013,
+          "level": "Big15",
+          "seed": 75058
+        },
+        {
+          "outcome": "success",
+          "reward": 14.720000000000011,
+          "steps": 64,
+          "coins": 3,
+          "decision_ms": 2.9834968752311397,
+          "level": "Big15",
+          "seed": 75059
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.2608680000460786,
+          "level": "Big20",
+          "seed": 75000
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.4608133332343036,
+          "level": "Big20",
+          "seed": 75001
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.201387333271365,
+          "level": "Big20",
+          "seed": 75002
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.0371816667199405,
+          "level": "Big20",
+          "seed": 75003
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.332677666658128,
+          "level": "Big20",
+          "seed": 75004
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.26695199993992,
+          "level": "Big20",
+          "seed": 75005
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0866650001189555,
+          "level": "Big20",
+          "seed": 75006
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999374,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1739719999798885,
+          "level": "Big20",
+          "seed": 75007
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0452236666800068,
+          "level": "Big20",
+          "seed": 75008
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1857399999231952,
+          "level": "Big20",
+          "seed": 75009
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 4.062917999945057,
+          "level": "Big20",
+          "seed": 75010
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.3070036666564797,
+          "level": "Big20",
+          "seed": 75011
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.3247420000770944,
+          "level": "Big20",
+          "seed": 75012
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.6312456664988226,
+          "level": "Big20",
+          "seed": 75013
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.1496063333421866,
+          "level": "Big20",
+          "seed": 75014
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.2934746665584194,
+          "level": "Big20",
+          "seed": 75015
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.051115666724703,
+          "level": "Big20",
+          "seed": 75016
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.3084029999129902,
+          "level": "Big20",
+          "seed": 75017
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.654325333336601,
+          "level": "Big20",
+          "seed": 75018
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.2765129998733755,
+          "level": "Big20",
+          "seed": 75019
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0497659999794755,
+          "level": "Big20",
+          "seed": 75020
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.166499333444032,
+          "level": "Big20",
+          "seed": 75021
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.190654999925755,
+          "level": "Big20",
+          "seed": 75022
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.6099863332977598,
+          "level": "Big20",
+          "seed": 75023
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.146494666580111,
+          "level": "Big20",
+          "seed": 75024
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.2501609999720436,
+          "level": "Big20",
+          "seed": 75025
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.1141916668154104,
+          "level": "Big20",
+          "seed": 75026
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.074046333470809,
+          "level": "Big20",
+          "seed": 75027
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.112856999893362,
+          "level": "Big20",
+          "seed": 75028
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.426467999840194,
+          "level": "Big20",
+          "seed": 75029
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.209673333306758,
+          "level": "Big20",
+          "seed": 75030
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.206622333394383,
+          "level": "Big20",
+          "seed": 75031
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.123361333273351,
+          "level": "Big20",
+          "seed": 75032
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1527219999043155,
+          "level": "Big20",
+          "seed": 75033
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.033630000075694,
+          "level": "Big20",
+          "seed": 75034
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.5932163333685216,
+          "level": "Big20",
+          "seed": 75035
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1507920001240564,
+          "level": "Big20",
+          "seed": 75036
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1967843332798416,
+          "level": "Big20",
+          "seed": 75037
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.3646489999470455,
+          "level": "Big20",
+          "seed": 75038
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.427728999983325,
+          "level": "Big20",
+          "seed": 75039
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0993320000804183,
+          "level": "Big20",
+          "seed": 75040
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.4876863333192887,
+          "level": "Big20",
+          "seed": 75041
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.3626386666219332,
+          "level": "Big20",
+          "seed": 75042
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.2308543334026276,
+          "level": "Big20",
+          "seed": 75043
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.1561846667197337,
+          "level": "Big20",
+          "seed": 75044
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.004621666538393,
+          "level": "Big20",
+          "seed": 75045
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.15518833334257,
+          "level": "Big20",
+          "seed": 75046
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.4043873332848307,
+          "level": "Big20",
+          "seed": 75047
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.09278333325589,
+          "level": "Big20",
+          "seed": 75048
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.240247000067029,
+          "level": "Big20",
+          "seed": 75049
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.064684666630152,
+          "level": "Big20",
+          "seed": 75050
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.6001913332923627,
+          "level": "Big20",
+          "seed": 75051
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0896769999405174,
+          "level": "Big20",
+          "seed": 75052
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.723331999996541,
+          "level": "Big20",
+          "seed": 75053
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.250782999978886,
+          "level": "Big20",
+          "seed": 75054
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.272767333291995,
+          "level": "Big20",
+          "seed": 75055
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1061653331198613,
+          "level": "Big20",
+          "seed": 75056
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.1417390000569867,
+          "level": "Big20",
+          "seed": 75057
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.129111999866533,
+          "level": "Big20",
+          "seed": 75058
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.372373333416666,
+          "level": "Big20",
+          "seed": 75059
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.65062366676284,
+          "level": "Big20x2",
+          "seed": 75000
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.784113666782408,
+          "level": "Big20x2",
+          "seed": 75001
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.993586999919595,
+          "level": "Big20x2",
+          "seed": 75002
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.235829666882637,
+          "level": "Big20x2",
+          "seed": 75003
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.4527873333111834,
+          "level": "Big20x2",
+          "seed": 75004
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999934,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.989577000005132,
+          "level": "Big20x2",
+          "seed": 75005
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.344439666495115,
+          "level": "Big20x2",
+          "seed": 75006
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.5090623332871473,
+          "level": "Big20x2",
+          "seed": 75007
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.7877263334667077,
+          "level": "Big20x2",
+          "seed": 75008
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.6097936666798582,
+          "level": "Big20x2",
+          "seed": 75009
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.5,
+          "steps": 25,
+          "coins": 2,
+          "decision_ms": 4.510623999958625,
+          "level": "Big20x2",
+          "seed": 75010
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.729632999978397,
+          "level": "Big20x2",
+          "seed": 75011
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.7266393332053362,
+          "level": "Big20x2",
+          "seed": 75012
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.643819333277255,
+          "level": "Big20x2",
+          "seed": 75013
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 4.096192666644735,
+          "level": "Big20x2",
+          "seed": 75014
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999934,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 4.002507333352696,
+          "level": "Big20x2",
+          "seed": 75015
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 4.446687999964827,
+          "level": "Big20x2",
+          "seed": 75016
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.9784563333159895,
+          "level": "Big20x2",
+          "seed": 75017
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.7433253335499708,
+          "level": "Big20x2",
+          "seed": 75018
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.5660360000959677,
+          "level": "Big20x2",
+          "seed": 75019
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999934,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.9001853333441736,
+          "level": "Big20x2",
+          "seed": 75020
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.3824009999928726,
+          "level": "Big20x2",
+          "seed": 75021
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.7333990001085717,
+          "level": "Big20x2",
+          "seed": 75022
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 4.0214693332988345,
+          "level": "Big20x2",
+          "seed": 75023
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.7790463333173343,
+          "level": "Big20x2",
+          "seed": 75024
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.6232913334242767,
+          "level": "Big20x2",
+          "seed": 75025
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 4.04789733330593,
+          "level": "Big20x2",
+          "seed": 75026
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.4581253333938853,
+          "level": "Big20x2",
+          "seed": 75027
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.6020176666473467,
+          "level": "Big20x2",
+          "seed": 75028
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.7896900001214817,
+          "level": "Big20x2",
+          "seed": 75029
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.932405999948969,
+          "level": "Big20x2",
+          "seed": 75030
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.922494666536901,
+          "level": "Big20x2",
+          "seed": 75031
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.7005963333285763,
+          "level": "Big20x2",
+          "seed": 75032
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.578210666552574,
+          "level": "Big20x2",
+          "seed": 75033
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.0000000000000036,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.834966333464157,
+          "level": "Big20x2",
+          "seed": 75034
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.7027050001173243,
+          "level": "Big20x2",
+          "seed": 75035
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999356,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.5964220001066374,
+          "level": "Big20x2",
+          "seed": 75036
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 4.15162666655912,
+          "level": "Big20x2",
+          "seed": 75037
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.6261036668050415,
+          "level": "Big20x2",
+          "seed": 75038
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.6971033334339154,
+          "level": "Big20x2",
+          "seed": 75039
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.940461333283262,
+          "level": "Big20x2",
+          "seed": 75040
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.6135763333853297,
+          "level": "Big20x2",
+          "seed": 75041
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.609705333280241,
+          "level": "Big20x2",
+          "seed": 75042
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.759723333399355,
+          "level": "Big20x2",
+          "seed": 75043
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.8360099998681108,
+          "level": "Big20x2",
+          "seed": 75044
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.567347333422125,
+          "level": "Big20x2",
+          "seed": 75045
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.9324713334523644,
+          "level": "Big20x2",
+          "seed": 75046
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.4717313334719315,
+          "level": "Big20x2",
+          "seed": 75047
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.633541333316922,
+          "level": "Big20x2",
+          "seed": 75048
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 4.211852999966747,
+          "level": "Big20x2",
+          "seed": 75049
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.581872666691197,
+          "level": "Big20x2",
+          "seed": 75050
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.9999999999999303,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 4.075064666625015,
+          "level": "Big20x2",
+          "seed": 75051
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.5604696665056204,
+          "level": "Big20x2",
+          "seed": 75052
+        },
+        {
+          "outcome": "timeout",
+          "reward": -2.999999999999932,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.77042066668461,
+          "level": "Big20x2",
+          "seed": 75053
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 4.235247666705011,
+          "level": "Big20x2",
+          "seed": 75054
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.0989023333677324,
+          "level": "Big20x2",
+          "seed": 75055
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.3568056666384414,
+          "level": "Big20x2",
+          "seed": 75056
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.2329479998710062,
+          "level": "Big20x2",
+          "seed": 75057
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 2.9232153333820556,
+          "level": "Big20x2",
+          "seed": 75058
+        },
+        {
+          "outcome": "timeout",
+          "reward": -7.000000000000004,
+          "steps": 300,
+          "coins": 2,
+          "decision_ms": 3.00185333340778,
+          "level": "Big20x2",
+          "seed": 75059
+        }
+      ]
+    },
+    "true_model__true_params": {
+      "model": "true_dynamics",
+      "parameters": "true_dynamics_tuned",
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.9333333333333333,
+        "caught_rate": 0.005555555555555556,
+        "timeout_rate": 0.06111111111111111,
+        "mean_reward": 12.093000000000004,
+        "std_reward": 4.676247534081148,
+        "mean_steps": 100.07222222222222,
+        "mean_coins": 2.561111111111111,
+        "mean_decision_ms": 3.2998774908591813
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 1.0,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_reward": 13.611,
+          "std_reward": 0.3912786730707433,
+          "mean_steps": 31.116666666666667,
+          "mean_coins": 2.1166666666666667,
+          "mean_decision_ms": 2.443480246867102
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.9,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.1,
+          "mean_reward": 11.349,
+          "std_reward": 5.588856084507219,
+          "mean_steps": 135.88333333333333,
+          "mean_coins": 2.783333333333333,
+          "mean_decision_ms": 3.415163116390888
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.9,
+          "caught_rate": 0.016666666666666666,
+          "timeout_rate": 0.08333333333333333,
+          "mean_reward": 11.319,
+          "std_reward": 5.545856621538885,
+          "mean_steps": 133.21666666666667,
+          "mean_coins": 2.783333333333333,
+          "mean_decision_ms": 4.040989109319556
+        }
+      },
+      "episodes": [
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 2.4823923083134174,
+          "level": "Big15",
+          "seed": 75000
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.7278749998913554,
+          "level": "Big15",
+          "seed": 75001
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 2.6278730768423815,
+          "level": "Big15",
+          "seed": 75002
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.589354166502744,
+          "level": "Big15",
+          "seed": 75003
+        },
+        {
+          "outcome": "success",
+          "reward": 14.660000000000005,
+          "steps": 67,
+          "coins": 3,
+          "decision_ms": 2.3249104475570364,
+          "level": "Big15",
+          "seed": 75004
+        },
+        {
+          "outcome": "success",
+          "reward": 13.46,
+          "steps": 27,
+          "coins": 2,
+          "decision_ms": 2.504696296118372,
+          "level": "Big15",
+          "seed": 75005
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.361616666955039,
+          "level": "Big15",
+          "seed": 75006
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.3906958338860327,
+          "level": "Big15",
+          "seed": 75007
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 4.533548275754458,
+          "level": "Big15",
+          "seed": 75008
+        },
+        {
+          "outcome": "success",
+          "reward": 14.700000000000005,
+          "steps": 65,
+          "coins": 3,
+          "decision_ms": 2.330400000097982,
+          "level": "Big15",
+          "seed": 75009
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.2164178568086106,
+          "level": "Big15",
+          "seed": 75010
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.2863416670588776,
+          "level": "Big15",
+          "seed": 75011
+        },
+        {
+          "outcome": "success",
+          "reward": 13.14,
+          "steps": 43,
+          "coins": 2,
+          "decision_ms": 2.2187348838278287,
+          "level": "Big15",
+          "seed": 75012
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.313204165905821,
+          "level": "Big15",
+          "seed": 75013
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.277685714164233,
+          "level": "Big15",
+          "seed": 75014
+        },
+        {
+          "outcome": "success",
+          "reward": 14.420000000000009,
+          "steps": 79,
+          "coins": 3,
+          "decision_ms": 2.2760582279618036,
+          "level": "Big15",
+          "seed": 75015
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.321207142813364,
+          "level": "Big15",
+          "seed": 75016
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.352850000079343,
+          "level": "Big15",
+          "seed": 75017
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.3411625002154324,
+          "level": "Big15",
+          "seed": 75018
+        },
+        {
+          "outcome": "success",
+          "reward": 13.46,
+          "steps": 27,
+          "coins": 2,
+          "decision_ms": 2.372966666977542,
+          "level": "Big15",
+          "seed": 75019
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 2.3023923069838648,
+          "level": "Big15",
+          "seed": 75020
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.4630916670200045,
+          "level": "Big15",
+          "seed": 75021
+        },
+        {
+          "outcome": "success",
+          "reward": 14.940000000000005,
+          "steps": 53,
+          "coins": 3,
+          "decision_ms": 2.609288679281544,
+          "level": "Big15",
+          "seed": 75022
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 2.4360769229343324,
+          "level": "Big15",
+          "seed": 75023
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.575816666649189,
+          "level": "Big15",
+          "seed": 75024
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.6414750004732923,
+          "level": "Big15",
+          "seed": 75025
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.3894344831832908,
+          "level": "Big15",
+          "seed": 75026
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.27527586220872,
+          "level": "Big15",
+          "seed": 75027
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.415629166534927,
+          "level": "Big15",
+          "seed": 75028
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.4377041666715136,
+          "level": "Big15",
+          "seed": 75029
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.526566666195625,
+          "level": "Big15",
+          "seed": 75030
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.3531344822599904,
+          "level": "Big15",
+          "seed": 75031
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.476114285985074,
+          "level": "Big15",
+          "seed": 75032
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.2109928572068123,
+          "level": "Big15",
+          "seed": 75033
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.2985166665421275,
+          "level": "Big15",
+          "seed": 75034
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.4869583330655587,
+          "level": "Big15",
+          "seed": 75035
+        },
+        {
+          "outcome": "success",
+          "reward": 13.4,
+          "steps": 30,
+          "coins": 2,
+          "decision_ms": 2.31355333320001,
+          "level": "Big15",
+          "seed": 75036
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 2.378130768752621,
+          "level": "Big15",
+          "seed": 75037
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.4478310343542473,
+          "level": "Big15",
+          "seed": 75038
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 2.5753576925266177,
+          "level": "Big15",
+          "seed": 75039
+        },
+        {
+          "outcome": "success",
+          "reward": 13.46,
+          "steps": 27,
+          "coins": 2,
+          "decision_ms": 2.37531851841292,
+          "level": "Big15",
+          "seed": 75040
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 2.769576922638897,
+          "level": "Big15",
+          "seed": 75041
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.339767857068052,
+          "level": "Big15",
+          "seed": 75042
+        },
+        {
+          "outcome": "success",
+          "reward": 13.5,
+          "steps": 25,
+          "coins": 2,
+          "decision_ms": 2.359484000480734,
+          "level": "Big15",
+          "seed": 75043
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.4182071432993064,
+          "level": "Big15",
+          "seed": 75044
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.196008333157806,
+          "level": "Big15",
+          "seed": 75045
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.430814285617089,
+          "level": "Big15",
+          "seed": 75046
+        },
+        {
+          "outcome": "success",
+          "reward": 14.620000000000008,
+          "steps": 69,
+          "coins": 3,
+          "decision_ms": 2.477946376978028,
+          "level": "Big15",
+          "seed": 75047
+        },
+        {
+          "outcome": "success",
+          "reward": 13.42,
+          "steps": 29,
+          "coins": 2,
+          "decision_ms": 2.4646517241339536,
+          "level": "Big15",
+          "seed": 75048
+        },
+        {
+          "outcome": "success",
+          "reward": 14.540000000000006,
+          "steps": 73,
+          "coins": 3,
+          "decision_ms": 2.2405534247610213,
+          "level": "Big15",
+          "seed": 75049
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.3201642863049137,
+          "level": "Big15",
+          "seed": 75050
+        },
+        {
+          "outcome": "success",
+          "reward": 13.48,
+          "steps": 26,
+          "coins": 2,
+          "decision_ms": 2.615946153617607,
+          "level": "Big15",
+          "seed": 75051
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.4490375005067713,
+          "level": "Big15",
+          "seed": 75052
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.2914916665589167,
+          "level": "Big15",
+          "seed": 75053
+        },
+        {
+          "outcome": "success",
+          "reward": 13.379999999999999,
+          "steps": 31,
+          "coins": 2,
+          "decision_ms": 2.366435483699822,
+          "level": "Big15",
+          "seed": 75054
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.2457833330615053,
+          "level": "Big15",
+          "seed": 75055
+        },
+        {
+          "outcome": "success",
+          "reward": 14.780000000000008,
+          "steps": 61,
+          "coins": 3,
+          "decision_ms": 2.621219672186808,
+          "level": "Big15",
+          "seed": 75056
+        },
+        {
+          "outcome": "success",
+          "reward": 13.44,
+          "steps": 28,
+          "coins": 2,
+          "decision_ms": 2.3490678569422534,
+          "level": "Big15",
+          "seed": 75057
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.4392416664037833,
+          "level": "Big15",
+          "seed": 75058
+        },
+        {
+          "outcome": "success",
+          "reward": 13.52,
+          "steps": 24,
+          "coins": 2,
+          "decision_ms": 2.37476666643488,
+          "level": "Big15",
+          "seed": 75059
+        },
+        {
+          "outcome": "success",
+          "reward": 12.379999999999999,
+          "steps": 181,
+          "coins": 3,
+          "decision_ms": 3.309346961353723,
+          "level": "Big20",
+          "seed": 75000
+        },
+        {
+          "outcome": "success",
+          "reward": 12.219999999999995,
+          "steps": 289,
+          "coins": 4,
+          "decision_ms": 2.89687577872815,
+          "level": "Big20",
+          "seed": 75001
+        },
+        {
+          "outcome": "success",
+          "reward": 11.74,
+          "steps": 213,
+          "coins": 3,
+          "decision_ms": 2.9410380280375517,
+          "level": "Big20",
+          "seed": 75002
+        },
+        {
+          "outcome": "success",
+          "reward": 13.86000000000001,
+          "steps": 207,
+          "coins": 4,
+          "decision_ms": 2.7543845411820578,
+          "level": "Big20",
+          "seed": 75003
+        },
+        {
+          "outcome": "success",
+          "reward": 12.379999999999999,
+          "steps": 81,
+          "coins": 2,
+          "decision_ms": 2.825166666432913,
+          "level": "Big20",
+          "seed": 75004
+        },
+        {
+          "outcome": "success",
+          "reward": 12.98,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 2.9587019609393526,
+          "level": "Big20",
+          "seed": 75005
+        },
+        {
+          "outcome": "success",
+          "reward": 15.640000000000008,
+          "steps": 118,
+          "coins": 4,
+          "decision_ms": 3.0989542371833645,
+          "level": "Big20",
+          "seed": 75006
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.000000000000004,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 4.368113666617622,
+          "level": "Big20",
+          "seed": 75007
+        },
+        {
+          "outcome": "success",
+          "reward": 12.28,
+          "steps": 86,
+          "coins": 2,
+          "decision_ms": 3.5356500000404574,
+          "level": "Big20",
+          "seed": 75008
+        },
+        {
+          "outcome": "success",
+          "reward": 11.279999999999998,
+          "steps": 136,
+          "coins": 2,
+          "decision_ms": 3.5889294120031137,
+          "level": "Big20",
+          "seed": 75009
+        },
+        {
+          "outcome": "success",
+          "reward": 12.82,
+          "steps": 59,
+          "coins": 2,
+          "decision_ms": 3.007386440435381,
+          "level": "Big20",
+          "seed": 75010
+        },
+        {
+          "outcome": "success",
+          "reward": 14.680000000000007,
+          "steps": 166,
+          "coins": 4,
+          "decision_ms": 3.52564216878073,
+          "level": "Big20",
+          "seed": 75011
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.0000000000000036,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.6758740000004764,
+          "level": "Big20",
+          "seed": 75012
+        },
+        {
+          "outcome": "success",
+          "reward": 12.94,
+          "steps": 53,
+          "coins": 2,
+          "decision_ms": 3.518975471620852,
+          "level": "Big20",
+          "seed": 75013
+        },
+        {
+          "outcome": "success",
+          "reward": 12.9,
+          "steps": 55,
+          "coins": 2,
+          "decision_ms": 3.2936581821228503,
+          "level": "Big20",
+          "seed": 75014
+        },
+        {
+          "outcome": "success",
+          "reward": 12.94,
+          "steps": 53,
+          "coins": 2,
+          "decision_ms": 3.197499999723217,
+          "level": "Big20",
+          "seed": 75015
+        },
+        {
+          "outcome": "success",
+          "reward": 12.58,
+          "steps": 71,
+          "coins": 2,
+          "decision_ms": 3.244336619721086,
+          "level": "Big20",
+          "seed": 75016
+        },
+        {
+          "outcome": "success",
+          "reward": 14.520000000000007,
+          "steps": 174,
+          "coins": 4,
+          "decision_ms": 3.5126448275495306,
+          "level": "Big20",
+          "seed": 75017
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 3.519739130633357,
+          "level": "Big20",
+          "seed": 75018
+        },
+        {
+          "outcome": "success",
+          "reward": 12.86,
+          "steps": 57,
+          "coins": 2,
+          "decision_ms": 3.779887719582276,
+          "level": "Big20",
+          "seed": 75019
+        },
+        {
+          "outcome": "success",
+          "reward": 16.100000000000012,
+          "steps": 95,
+          "coins": 4,
+          "decision_ms": 3.2366000000604944,
+          "level": "Big20",
+          "seed": 75020
+        },
+        {
+          "outcome": "success",
+          "reward": 14.420000000000007,
+          "steps": 179,
+          "coins": 4,
+          "decision_ms": 3.396916201087131,
+          "level": "Big20",
+          "seed": 75021
+        },
+        {
+          "outcome": "success",
+          "reward": 12.559999999999999,
+          "steps": 72,
+          "coins": 2,
+          "decision_ms": 3.5323638888055737,
+          "level": "Big20",
+          "seed": 75022
+        },
+        {
+          "outcome": "success",
+          "reward": 12.9,
+          "steps": 55,
+          "coins": 2,
+          "decision_ms": 3.210316363864959,
+          "level": "Big20",
+          "seed": 75023
+        },
+        {
+          "outcome": "success",
+          "reward": 15.140000000000013,
+          "steps": 143,
+          "coins": 4,
+          "decision_ms": 3.452079020888533,
+          "level": "Big20",
+          "seed": 75024
+        },
+        {
+          "outcome": "success",
+          "reward": 12.74,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 3.7399888887381483,
+          "level": "Big20",
+          "seed": 75025
+        },
+        {
+          "outcome": "success",
+          "reward": 11.2,
+          "steps": 140,
+          "coins": 2,
+          "decision_ms": 3.3707507140466726,
+          "level": "Big20",
+          "seed": 75026
+        },
+        {
+          "outcome": "success",
+          "reward": 10.099999999999998,
+          "steps": 195,
+          "coins": 2,
+          "decision_ms": 3.2763620513530136,
+          "level": "Big20",
+          "seed": 75027
+        },
+        {
+          "outcome": "success",
+          "reward": 14.860000000000015,
+          "steps": 157,
+          "coins": 4,
+          "decision_ms": 3.424824203584591,
+          "level": "Big20",
+          "seed": 75028
+        },
+        {
+          "outcome": "success",
+          "reward": 14.920000000000018,
+          "steps": 154,
+          "coins": 4,
+          "decision_ms": 3.946275974110951,
+          "level": "Big20",
+          "seed": 75029
+        },
+        {
+          "outcome": "success",
+          "reward": 12.079999999999998,
+          "steps": 96,
+          "coins": 2,
+          "decision_ms": 3.928696875201846,
+          "level": "Big20",
+          "seed": 75030
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.000000000000004,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.5321703332738252,
+          "level": "Big20",
+          "seed": 75031
+        },
+        {
+          "outcome": "success",
+          "reward": 14.700000000000006,
+          "steps": 165,
+          "coins": 4,
+          "decision_ms": 3.3304581817708714,
+          "level": "Big20",
+          "seed": 75032
+        },
+        {
+          "outcome": "success",
+          "reward": 14.740000000000013,
+          "steps": 163,
+          "coins": 4,
+          "decision_ms": 3.3882208589842597,
+          "level": "Big20",
+          "seed": 75033
+        },
+        {
+          "outcome": "success",
+          "reward": 11.339999999999998,
+          "steps": 133,
+          "coins": 2,
+          "decision_ms": 3.2451969925745274,
+          "level": "Big20",
+          "seed": 75034
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.0000000000000036,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.2467196667615403,
+          "level": "Big20",
+          "seed": 75035
+        },
+        {
+          "outcome": "success",
+          "reward": 10.979999999999999,
+          "steps": 151,
+          "coins": 2,
+          "decision_ms": 3.1758509933613532,
+          "level": "Big20",
+          "seed": 75036
+        },
+        {
+          "outcome": "success",
+          "reward": 11.839999999999996,
+          "steps": 208,
+          "coins": 3,
+          "decision_ms": 3.3852418269956477,
+          "level": "Big20",
+          "seed": 75037
+        },
+        {
+          "outcome": "success",
+          "reward": 11.799999999999997,
+          "steps": 210,
+          "coins": 3,
+          "decision_ms": 3.439763809469046,
+          "level": "Big20",
+          "seed": 75038
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.000000000000004,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.3359233334946716,
+          "level": "Big20",
+          "seed": 75039
+        },
+        {
+          "outcome": "success",
+          "reward": 12.92,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 5.1375296297246,
+          "level": "Big20",
+          "seed": 75040
+        },
+        {
+          "outcome": "success",
+          "reward": 13.04,
+          "steps": 48,
+          "coins": 2,
+          "decision_ms": 4.1018041665665805,
+          "level": "Big20",
+          "seed": 75041
+        },
+        {
+          "outcome": "success",
+          "reward": 12.98,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 3.115549019746729,
+          "level": "Big20",
+          "seed": 75042
+        },
+        {
+          "outcome": "success",
+          "reward": 12.719999999999999,
+          "steps": 64,
+          "coins": 2,
+          "decision_ms": 3.074351562645461,
+          "level": "Big20",
+          "seed": 75043
+        },
+        {
+          "outcome": "success",
+          "reward": 12.86,
+          "steps": 57,
+          "coins": 2,
+          "decision_ms": 3.4192333334526905,
+          "level": "Big20",
+          "seed": 75044
+        },
+        {
+          "outcome": "success",
+          "reward": 13.599999999999998,
+          "steps": 220,
+          "coins": 4,
+          "decision_ms": 3.0898477272950746,
+          "level": "Big20",
+          "seed": 75045
+        },
+        {
+          "outcome": "success",
+          "reward": 15.06000000000003,
+          "steps": 147,
+          "coins": 4,
+          "decision_ms": 3.391131292360393,
+          "level": "Big20",
+          "seed": 75046
+        },
+        {
+          "outcome": "success",
+          "reward": 12.8,
+          "steps": 60,
+          "coins": 2,
+          "decision_ms": 2.970190000087314,
+          "level": "Big20",
+          "seed": 75047
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.000000000000004,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.5187056667200522,
+          "level": "Big20",
+          "seed": 75048
+        },
+        {
+          "outcome": "success",
+          "reward": 13.06,
+          "steps": 47,
+          "coins": 2,
+          "decision_ms": 3.305840425727706,
+          "level": "Big20",
+          "seed": 75049
+        },
+        {
+          "outcome": "success",
+          "reward": 13.160000000000004,
+          "steps": 142,
+          "coins": 3,
+          "decision_ms": 3.509885211110166,
+          "level": "Big20",
+          "seed": 75050
+        },
+        {
+          "outcome": "success",
+          "reward": 12.92,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 3.599548148081845,
+          "level": "Big20",
+          "seed": 75051
+        },
+        {
+          "outcome": "success",
+          "reward": 11.799999999999999,
+          "steps": 110,
+          "coins": 2,
+          "decision_ms": 3.3526054545787205,
+          "level": "Big20",
+          "seed": 75052
+        },
+        {
+          "outcome": "success",
+          "reward": 12.78,
+          "steps": 61,
+          "coins": 2,
+          "decision_ms": 3.221054098458644,
+          "level": "Big20",
+          "seed": 75053
+        },
+        {
+          "outcome": "success",
+          "reward": 14.960000000000006,
+          "steps": 152,
+          "coins": 4,
+          "decision_ms": 3.3486348684882135,
+          "level": "Big20",
+          "seed": 75054
+        },
+        {
+          "outcome": "success",
+          "reward": 15.700000000000017,
+          "steps": 115,
+          "coins": 4,
+          "decision_ms": 3.03346000010092,
+          "level": "Big20",
+          "seed": 75055
+        },
+        {
+          "outcome": "success",
+          "reward": 12.52,
+          "steps": 74,
+          "coins": 2,
+          "decision_ms": 3.071924324300395,
+          "level": "Big20",
+          "seed": 75056
+        },
+        {
+          "outcome": "success",
+          "reward": 15.140000000000018,
+          "steps": 143,
+          "coins": 4,
+          "decision_ms": 3.5025076924119443,
+          "level": "Big20",
+          "seed": 75057
+        },
+        {
+          "outcome": "success",
+          "reward": 13.499999999999996,
+          "steps": 225,
+          "coins": 4,
+          "decision_ms": 3.8454657778816506,
+          "level": "Big20",
+          "seed": 75058
+        },
+        {
+          "outcome": "success",
+          "reward": 12.92,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 4.152992592598484,
+          "level": "Big20",
+          "seed": 75059
+        },
+        {
+          "outcome": "success",
+          "reward": 10.540000000000003,
+          "steps": 273,
+          "coins": 3,
+          "decision_ms": 3.855824542026958,
+          "level": "Big20x2",
+          "seed": 75000
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.000000000000004,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 3.8531996666885484,
+          "level": "Big20x2",
+          "seed": 75001
+        },
+        {
+          "outcome": "success",
+          "reward": 12.92,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 4.073716666796288,
+          "level": "Big20x2",
+          "seed": 75002
+        },
+        {
+          "outcome": "success",
+          "reward": 12.92,
+          "steps": 154,
+          "coins": 3,
+          "decision_ms": 4.2620324676643975,
+          "level": "Big20x2",
+          "seed": 75003
+        },
+        {
+          "outcome": "success",
+          "reward": 13.14,
+          "steps": 43,
+          "coins": 2,
+          "decision_ms": 3.56958604623837,
+          "level": "Big20x2",
+          "seed": 75004
+        },
+        {
+          "outcome": "timeout",
+          "reward": -4.999999999999996,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 4.1318313333007,
+          "level": "Big20x2",
+          "seed": 75005
+        },
+        {
+          "outcome": "success",
+          "reward": 13.1,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 4.342186666730817,
+          "level": "Big20x2",
+          "seed": 75006
+        },
+        {
+          "outcome": "success",
+          "reward": 12.92,
+          "steps": 54,
+          "coins": 2,
+          "decision_ms": 3.534890740680836,
+          "level": "Big20x2",
+          "seed": 75007
+        },
+        {
+          "outcome": "success",
+          "reward": 11.62,
+          "steps": 119,
+          "coins": 2,
+          "decision_ms": 3.7483848738259082,
+          "level": "Big20x2",
+          "seed": 75008
+        },
+        {
+          "outcome": "success",
+          "reward": 13.720000000000008,
+          "steps": 214,
+          "coins": 4,
+          "decision_ms": 3.760283177560217,
+          "level": "Big20x2",
+          "seed": 75009
+        },
+        {
+          "outcome": "caught",
+          "reward": -6.5,
+          "steps": 25,
+          "coins": 2,
+          "decision_ms": 4.575016000017058,
+          "level": "Big20x2",
+          "seed": 75010
+        },
+        {
+          "outcome": "success",
+          "reward": 12.8,
+          "steps": 60,
+          "coins": 2,
+          "decision_ms": 3.9236349998342726,
+          "level": "Big20x2",
+          "seed": 75011
+        },
+        {
+          "outcome": "success",
+          "reward": 14.300000000000006,
+          "steps": 185,
+          "coins": 4,
+          "decision_ms": 4.322280000102379,
+          "level": "Big20x2",
+          "seed": 75012
+        },
+        {
+          "outcome": "success",
+          "reward": 14.140000000000006,
+          "steps": 193,
+          "coins": 4,
+          "decision_ms": 3.8211051814586536,
+          "level": "Big20x2",
+          "seed": 75013
+        },
+        {
+          "outcome": "success",
+          "reward": 10.259999999999996,
+          "steps": 287,
+          "coins": 3,
+          "decision_ms": 3.883516027843409,
+          "level": "Big20x2",
+          "seed": 75014
+        },
+        {
+          "outcome": "success",
+          "reward": 12.58,
+          "steps": 71,
+          "coins": 2,
+          "decision_ms": 3.852766197435902,
+          "level": "Big20x2",
+          "seed": 75015
+        },
+        {
+          "outcome": "success",
+          "reward": 15.440000000000019,
+          "steps": 128,
+          "coins": 4,
+          "decision_ms": 3.7380203125394473,
+          "level": "Big20x2",
+          "seed": 75016
+        },
+        {
+          "outcome": "success",
+          "reward": 12.48,
+          "steps": 76,
+          "coins": 2,
+          "decision_ms": 5.2233171054467675,
+          "level": "Big20x2",
+          "seed": 75017
+        },
+        {
+          "outcome": "success",
+          "reward": 11.739999999999998,
+          "steps": 113,
+          "coins": 2,
+          "decision_ms": 3.841269026259043,
+          "level": "Big20x2",
+          "seed": 75018
+        },
+        {
+          "outcome": "success",
+          "reward": 12.219999999999997,
+          "steps": 189,
+          "coins": 3,
+          "decision_ms": 3.847595237997156,
+          "level": "Big20x2",
+          "seed": 75019
+        },
+        {
+          "outcome": "success",
+          "reward": 12.96,
+          "steps": 52,
+          "coins": 2,
+          "decision_ms": 3.538021154152095,
+          "level": "Big20x2",
+          "seed": 75020
+        },
+        {
+          "outcome": "success",
+          "reward": 13.519999999999996,
+          "steps": 224,
+          "coins": 4,
+          "decision_ms": 3.6769254464356242,
+          "level": "Big20x2",
+          "seed": 75021
+        },
+        {
+          "outcome": "success",
+          "reward": 14.380000000000006,
+          "steps": 181,
+          "coins": 4,
+          "decision_ms": 4.022735359129665,
+          "level": "Big20x2",
+          "seed": 75022
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 4.051797826358107,
+          "level": "Big20x2",
+          "seed": 75023
+        },
+        {
+          "outcome": "success",
+          "reward": 14.640000000000008,
+          "steps": 168,
+          "coins": 4,
+          "decision_ms": 4.440429166606918,
+          "level": "Big20x2",
+          "seed": 75024
+        },
+        {
+          "outcome": "success",
+          "reward": 12.459999999999999,
+          "steps": 77,
+          "coins": 2,
+          "decision_ms": 3.822553246658123,
+          "level": "Big20x2",
+          "seed": 75025
+        },
+        {
+          "outcome": "success",
+          "reward": 15.220000000000018,
+          "steps": 139,
+          "coins": 4,
+          "decision_ms": 3.978440287865727,
+          "level": "Big20x2",
+          "seed": 75026
+        },
+        {
+          "outcome": "success",
+          "reward": 10.719999999999997,
+          "steps": 264,
+          "coins": 3,
+          "decision_ms": 3.8795950757902933,
+          "level": "Big20x2",
+          "seed": 75027
+        },
+        {
+          "outcome": "success",
+          "reward": 12.86,
+          "steps": 57,
+          "coins": 2,
+          "decision_ms": 3.641878947523206,
+          "level": "Big20x2",
+          "seed": 75028
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.000000000000004,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 4.124279666624109,
+          "level": "Big20x2",
+          "seed": 75029
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 5.042484782556446,
+          "level": "Big20x2",
+          "seed": 75030
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 4.061847826169864,
+          "level": "Big20x2",
+          "seed": 75031
+        },
+        {
+          "outcome": "success",
+          "reward": 13.08,
+          "steps": 46,
+          "coins": 2,
+          "decision_ms": 4.540147826407084,
+          "level": "Big20x2",
+          "seed": 75032
+        },
+        {
+          "outcome": "success",
+          "reward": 15.860000000000024,
+          "steps": 107,
+          "coins": 4,
+          "decision_ms": 3.919433644777175,
+          "level": "Big20x2",
+          "seed": 75033
+        },
+        {
+          "outcome": "success",
+          "reward": 14.88000000000001,
+          "steps": 156,
+          "coins": 4,
+          "decision_ms": 3.6428166664709587,
+          "level": "Big20x2",
+          "seed": 75034
+        },
+        {
+          "outcome": "success",
+          "reward": 12.199999999999998,
+          "steps": 190,
+          "coins": 3,
+          "decision_ms": 3.8974005265022003,
+          "level": "Big20x2",
+          "seed": 75035
+        },
+        {
+          "outcome": "success",
+          "reward": 12.64,
+          "steps": 68,
+          "coins": 2,
+          "decision_ms": 3.8022838232470404,
+          "level": "Big20x2",
+          "seed": 75036
+        },
+        {
+          "outcome": "success",
+          "reward": 14.680000000000014,
+          "steps": 166,
+          "coins": 4,
+          "decision_ms": 4.536651204911191,
+          "level": "Big20x2",
+          "seed": 75037
+        },
+        {
+          "outcome": "success",
+          "reward": 13.76,
+          "steps": 212,
+          "coins": 4,
+          "decision_ms": 3.927490094422367,
+          "level": "Big20x2",
+          "seed": 75038
+        },
+        {
+          "outcome": "success",
+          "reward": 12.159999999999997,
+          "steps": 192,
+          "coins": 3,
+          "decision_ms": 4.307240104158912,
+          "level": "Big20x2",
+          "seed": 75039
+        },
+        {
+          "outcome": "success",
+          "reward": 12.74,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 3.8512952380678764,
+          "level": "Big20x2",
+          "seed": 75040
+        },
+        {
+          "outcome": "success",
+          "reward": 13.1,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 5.3413733333097,
+          "level": "Big20x2",
+          "seed": 75041
+        },
+        {
+          "outcome": "success",
+          "reward": 12.78,
+          "steps": 61,
+          "coins": 2,
+          "decision_ms": 3.918440983696081,
+          "level": "Big20x2",
+          "seed": 75042
+        },
+        {
+          "outcome": "success",
+          "reward": 11.539999999999997,
+          "steps": 223,
+          "coins": 3,
+          "decision_ms": 4.383462331782543,
+          "level": "Big20x2",
+          "seed": 75043
+        },
+        {
+          "outcome": "success",
+          "reward": 15.180000000000016,
+          "steps": 141,
+          "coins": 4,
+          "decision_ms": 4.468487234041425,
+          "level": "Big20x2",
+          "seed": 75044
+        },
+        {
+          "outcome": "success",
+          "reward": 12.04,
+          "steps": 98,
+          "coins": 2,
+          "decision_ms": 4.032051020342862,
+          "level": "Big20x2",
+          "seed": 75045
+        },
+        {
+          "outcome": "success",
+          "reward": 12.98,
+          "steps": 51,
+          "coins": 2,
+          "decision_ms": 3.689905882293162,
+          "level": "Big20x2",
+          "seed": 75046
+        },
+        {
+          "outcome": "success",
+          "reward": 13.1,
+          "steps": 45,
+          "coins": 2,
+          "decision_ms": 3.828813333449135,
+          "level": "Big20x2",
+          "seed": 75047
+        },
+        {
+          "outcome": "success",
+          "reward": 12.76,
+          "steps": 62,
+          "coins": 2,
+          "decision_ms": 3.8418032259693473,
+          "level": "Big20x2",
+          "seed": 75048
+        },
+        {
+          "outcome": "success",
+          "reward": 12.66,
+          "steps": 67,
+          "coins": 2,
+          "decision_ms": 3.95648059685612,
+          "level": "Big20x2",
+          "seed": 75049
+        },
+        {
+          "outcome": "success",
+          "reward": 14.340000000000007,
+          "steps": 183,
+          "coins": 4,
+          "decision_ms": 3.878132240398904,
+          "level": "Big20x2",
+          "seed": 75050
+        },
+        {
+          "outcome": "success",
+          "reward": 15.140000000000008,
+          "steps": 143,
+          "coins": 4,
+          "decision_ms": 4.146919580447362,
+          "level": "Big20x2",
+          "seed": 75051
+        },
+        {
+          "outcome": "success",
+          "reward": 15.540000000000008,
+          "steps": 123,
+          "coins": 4,
+          "decision_ms": 4.628660162528447,
+          "level": "Big20x2",
+          "seed": 75052
+        },
+        {
+          "outcome": "success",
+          "reward": 11.739999999999997,
+          "steps": 213,
+          "coins": 3,
+          "decision_ms": 3.8359666665679306,
+          "level": "Big20x2",
+          "seed": 75053
+        },
+        {
+          "outcome": "success",
+          "reward": 12.379999999999999,
+          "steps": 81,
+          "coins": 2,
+          "decision_ms": 3.7975790124888857,
+          "level": "Big20x2",
+          "seed": 75054
+        },
+        {
+          "outcome": "success",
+          "reward": 13.120000000000001,
+          "steps": 44,
+          "coins": 2,
+          "decision_ms": 3.6124386364959222,
+          "level": "Big20x2",
+          "seed": 75055
+        },
+        {
+          "outcome": "success",
+          "reward": 12.74,
+          "steps": 63,
+          "coins": 2,
+          "decision_ms": 4.270361904630027,
+          "level": "Big20x2",
+          "seed": 75056
+        },
+        {
+          "outcome": "timeout",
+          "reward": -3.0000000000000044,
+          "steps": 300,
+          "coins": 4,
+          "decision_ms": 3.9541866665725443,
+          "level": "Big20x2",
+          "seed": 75057
+        },
+        {
+          "outcome": "success",
+          "reward": 12.66,
+          "steps": 67,
+          "coins": 2,
+          "decision_ms": 3.7361208953587997,
+          "level": "Big20x2",
+          "seed": 75058
+        },
+        {
+          "outcome": "timeout",
+          "reward": -5.000000000000004,
+          "steps": 300,
+          "coins": 3,
+          "decision_ms": 4.271958666662006,
+          "level": "Big20x2",
+          "seed": 75059
+        }
+      ]
+    }
+  }
+}

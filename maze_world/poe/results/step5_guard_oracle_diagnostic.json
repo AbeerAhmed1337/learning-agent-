@@ -1,0 +1,231 @@
+{
+  "date": "2026-12-02",
+  "purpose": "guard prediction ablation while holding PoE player, reward and planner parameters fixed",
+  "warning": "Post-result diagnostic; reuses Step 5 planner seeds and is not an independent test.",
+  "maps": [
+    "Big15",
+    "Big20",
+    "Big20x2"
+  ],
+  "episodes_per_map": 60,
+  "seed_range_per_map": [
+    75000,
+    75059
+  ],
+  "same_seeds_all_conditions": true,
+  "parameters": {
+    "alpha": 0.05,
+    "beta": 0.0,
+    "alpha_c": 0.05
+  },
+  "poe": {
+    "experts": "poe/experts/batch02.py",
+    "guard_samples": 8,
+    "sampling_seed": 0
+  },
+  "conditions": {
+    "poe_guards": {
+      "oracle_types": [],
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.5222222222222223,
+        "caught_rate": 0.4722222222222222,
+        "timeout_rate": 0.005555555555555556,
+        "mean_reward": 3.629777777777778,
+        "std_reward": 10.187183994038541,
+        "mean_steps": 63.78888888888889,
+        "mean_coins": 2.216666666666667,
+        "mean_decision_ms": 5.126414060274537
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 0.8,
+          "caught_rate": 0.2,
+          "timeout_rate": 0.0,
+          "mean_reward": 9.504999999999999,
+          "std_reward": 8.03444221254137,
+          "mean_steps": 28.083333333333332,
+          "mean_coins": 2.033333333333333,
+          "mean_decision_ms": 4.56638834166572
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.38333333333333336,
+          "caught_rate": 0.6166666666666667,
+          "timeout_rate": 0.0,
+          "mean_reward": 0.7013333333333343,
+          "std_reward": 9.888671543179543,
+          "mean_steps": 81.6,
+          "mean_coins": 2.3333333333333335,
+          "mean_decision_ms": 4.774510586500649
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.38333333333333336,
+          "caught_rate": 0.6,
+          "timeout_rate": 0.016666666666666666,
+          "mean_reward": 0.6830000000000009,
+          "std_reward": 9.860047886969584,
+          "mean_steps": 81.68333333333334,
+          "mean_coins": 2.283333333333333,
+          "mean_decision_ms": 6.038343252657244
+        }
+      }
+    },
+    "oracle_chaser": {
+      "oracle_types": [
+        "chaser"
+      ],
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.9111111111111111,
+        "caught_rate": 0.03888888888888889,
+        "timeout_rate": 0.05,
+        "mean_reward": 11.597333333333335,
+        "std_reward": 5.600683847134703,
+        "mean_steps": 97.63333333333334,
+        "mean_coins": 2.5388888888888888,
+        "mean_decision_ms": 6.021729437511734
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 0.95,
+          "caught_rate": 0.05,
+          "timeout_rate": 0.0,
+          "mean_reward": 12.527666666666669,
+          "std_reward": 4.771198440177851,
+          "mean_steps": 30.283333333333335,
+          "mean_coins": 2.066666666666667,
+          "mean_decision_ms": 5.419372425923135
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.85,
+          "caught_rate": 0.05,
+          "timeout_rate": 0.1,
+          "mean_reward": 10.323000000000002,
+          "std_reward": 6.748047445990089,
+          "mean_steps": 130.51666666666668,
+          "mean_coins": 2.716666666666667,
+          "mean_decision_ms": 5.816798435753267
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.9333333333333333,
+          "caught_rate": 0.016666666666666666,
+          "timeout_rate": 0.05,
+          "mean_reward": 11.941333333333336,
+          "std_reward": 4.816089515594809,
+          "mean_steps": 132.1,
+          "mean_coins": 2.8333333333333335,
+          "mean_decision_ms": 6.829017450858795
+        }
+      }
+    },
+    "oracle_patrol": {
+      "oracle_types": [
+        "patrol"
+      ],
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.5333333333333333,
+        "caught_rate": 0.46111111111111114,
+        "timeout_rate": 0.005555555555555556,
+        "mean_reward": 3.8960000000000004,
+        "std_reward": 10.09283957400823,
+        "mean_steps": 63.25555555555555,
+        "mean_coins": 2.2333333333333334,
+        "mean_decision_ms": 5.545750568859914
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 0.8333333333333334,
+          "caught_rate": 0.16666666666666666,
+          "timeout_rate": 0.0,
+          "mean_reward": 10.255333333333333,
+          "std_reward": 7.29200508928938,
+          "mean_steps": 28.9,
+          "mean_coins": 2.0833333333333335,
+          "mean_decision_ms": 5.028416172936585
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.38333333333333336,
+          "caught_rate": 0.6166666666666667,
+          "timeout_rate": 0.0,
+          "mean_reward": 0.7483333333333344,
+          "std_reward": 9.819137974158199,
+          "mean_steps": 79.25,
+          "mean_coins": 2.3333333333333335,
+          "mean_decision_ms": 5.725767013560891
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.38333333333333336,
+          "caught_rate": 0.6,
+          "timeout_rate": 0.016666666666666666,
+          "mean_reward": 0.6843333333333342,
+          "std_reward": 9.764409585610158,
+          "mean_steps": 81.61666666666666,
+          "mean_coins": 2.283333333333333,
+          "mean_decision_ms": 5.883068520082264
+        }
+      }
+    },
+    "oracle_all_guards": {
+      "oracle_types": [
+        "patrol",
+        "chaser"
+      ],
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.9333333333333333,
+        "caught_rate": 0.005555555555555556,
+        "timeout_rate": 0.06111111111111111,
+        "mean_reward": 12.093000000000004,
+        "std_reward": 4.676247534081148,
+        "mean_steps": 100.07222222222222,
+        "mean_coins": 2.561111111111111,
+        "mean_decision_ms": 4.955339754368392
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 1.0,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_reward": 13.611,
+          "std_reward": 0.3912786730707433,
+          "mean_steps": 31.116666666666667,
+          "mean_coins": 2.1166666666666667,
+          "mean_decision_ms": 4.3080356667242485
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.9,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.1,
+          "mean_reward": 11.349,
+          "std_reward": 5.588856084507219,
+          "mean_steps": 135.88333333333333,
+          "mean_coins": 2.783333333333333,
+          "mean_decision_ms": 4.746162827768004
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.9,
+          "caught_rate": 0.016666666666666666,
+          "timeout_rate": 0.08333333333333333,
+          "mean_reward": 11.319,
+          "std_reward": 5.545856621538885,
+          "mean_steps": 133.21666666666667,
+          "mean_coins": 2.783333333333333,
+          "mean_decision_ms": 5.811820768612926
+        }
+      }
+    }
+  }
+}

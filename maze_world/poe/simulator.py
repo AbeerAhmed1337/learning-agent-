@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 from env_utils import encode_state, flatten_state
-from game_config import NUM_ACTIONS, TICK_PERIOD
+from game_config import NUM_ACTIONS, REWARDS, TICK_PERIOD
 from learning.planner import (
     CAUGHT,
     CONTINUE,
@@ -17,7 +17,7 @@ from learning.planner import (
 )
 from learning.reward_model import load_reward_model
 from poe.framework import MAX_LIST_CELLS, _to_cells, load_experts
-from poe.objects import KINDS, level_map, make_scene
+from poe.objects import KINDS, WAIT, level_map, make_scene
 
 DEFAULT_EXPERTS = "poe/experts/batch02.py"
 DEFAULT_FIT_REPORT = "poe/results/step3_base_local_eval.json"
@@ -115,6 +115,9 @@ class PoEWorldSimulator:
     The player uses its MAP cell. Each patrol and chaser is sampled independently
     from its PoE distribution; the planner averages the scores of K joint samples.
     No environment clones are used for predicted guard positions.
+
+    Set rule_based_reward=True for large maps; this bypasses the fixed-size learned
+    reward head and uses the game's step, wall-bump, and coin reward rules (non-PoE).
     """
 
     name = "poe"
@@ -128,6 +131,7 @@ class PoEWorldSimulator:
         guard_samples=DEFAULT_GUARD_SAMPLES,
         coin_reward=None,
         seed=0,
+        rule_based_reward=False,
     ):
         if guard_samples < 1:
             raise ValueError("guard_samples must be at least 1")
@@ -138,19 +142,27 @@ class PoEWorldSimulator:
         self.guard_samples = int(guard_samples)
         self.seed = int(seed)
 
-        self.reward_model = load_reward_model(reward_variant, reward_hidden)
-        self.reward_values = self.reward_model.reward_values
-        self.non_terminal_idx = [
-            i for i, value in enumerate(self.reward_values) if abs(value) < 5
-        ]
-        if not self.non_terminal_idx:
-            raise ValueError(f"{reward_variant}: reward head has no non-terminal classes")
-        self.reward_variant = reward_variant
-        self._classes_checked = coin_reward is not None
-        if coin_reward is not None:
-            check_reward_classes(self.reward_values, coin_reward, reward_variant)
+        self.rule_based_reward = bool(rule_based_reward)
+        if self.rule_based_reward:
+            self.reward_model = None
+            self.reward_values = ()
+            self.non_terminal_idx = []
+            self.reward_variant = "rule_step_wall_coin_non_poe"
+            self._classes_checked = True
+        else:
+            self.reward_model = load_reward_model(reward_variant, reward_hidden)
+            self.reward_values = self.reward_model.reward_values
+            self.non_terminal_idx = [
+                i for i, value in enumerate(self.reward_values) if abs(value) < 5
+            ]
+            if not self.non_terminal_idx:
+                raise ValueError(f"{reward_variant}: reward head has no non-terminal classes")
+            self.reward_variant = reward_variant
+            self._classes_checked = coin_reward is not None
+            if coin_reward is not None:
+                check_reward_classes(self.reward_values, coin_reward, reward_variant)
 
-        self.name = f"poe+{self.support}+{reward_variant}+K{self.guard_samples}"
+        self.name = f"poe+{self.support}+{self.reward_variant}+K{self.guard_samples}"
         self.rng = np.random.default_rng(self.seed)
 
     def _reseed_for_episode(self, env):
@@ -159,6 +171,8 @@ class PoEWorldSimulator:
                 [self.seed, int(env.initial_seed), int(env.level_index)])
 
     def _action_rewards(self, env):
+        if self.reward_model is None:
+            raise RuntimeError("learned reward head is unavailable in rule-reward mode")
         state = flatten_state(*encode_state(env))
         inputs = np.concatenate(
             (
@@ -201,12 +215,11 @@ class PoEWorldSimulator:
                 for kind in KINDS
             })
 
-        rewards = self._action_rewards(env)
+        rewards = None if self.rule_based_reward else self._action_rewards(env)
         steps = []
         for action, distributions in enumerate(action_distributions):
             player_distribution = distributions["player"][0]
             player = _map_cell(player_distribution, lm)
-            terminal_reward, non_terminal_reward = rewards[action]
             remaining_coins = frozenset(
                 coin for coin in env.coins_remaining if tuple(coin) != player
             )
@@ -229,7 +242,24 @@ class PoEWorldSimulator:
                     outcome = EXIT
                 else:
                     outcome = CONTINUE
-                reward = non_terminal_reward if outcome == CONTINUE else terminal_reward
+                if rewards is None:
+                    non_terminal_reward = REWARDS["step"]
+                    wall_bump = (
+                        action != WAIT
+                        and scene.step_cell(scene.player.pos, action) == scene.player.pos
+                    )
+                    if wall_bump:
+                        non_terminal_reward += REWARDS["invalid_move"]
+                    if player in env.coins_remaining:
+                        non_terminal_reward += env.coin_reward
+                    reward = non_terminal_reward
+                    if outcome == CAUGHT:
+                        reward += REWARDS["caught"]
+                    elif outcome == EXIT:
+                        reward += REWARDS["exit"]
+                else:
+                    terminal_reward, non_terminal_reward = rewards[action]
+                    reward = non_terminal_reward if outcome == CONTINUE else terminal_reward
                 samples.append(Step(
                     reward, outcome, player, guards,
                     extra={"non_terminal_reward": non_terminal_reward},

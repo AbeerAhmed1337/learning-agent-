@@ -169,6 +169,7 @@ Before fitting, `poe.measure_movement_phases` measured positions in all 479,036 
 ### Step 6: slides, viewer, report (in progress)
 
 - Presentation figures generated from saved experiment reports: `poe/results/step4_architecture.png`, `poe/results/poe_evaluation_map.png`, `poe/results/step3_multistep_accuracy.png`, `poe/results/step4_success_comparison.png`, and `poe/results/step4_tuning_heatmap.png` (SVG versions are alongside them). Recreate with `python -m poe.make_presentation_figures` from `maze_world/`.
+- Explanations, interpretations, level-wise PoE/Q-learning results, and presentation caveats are collected in `poe/PRESENTATION_GUIDE.md`.
 - Suggested presentation order: architecture, evaluation map, multi-step accuracy, planner success, then validation tuning. Keep the metric caveats printed on the figures when presenting.
 - Slides: the base paper (PoE-World) in depth, then the project.
 - Viewer: a `poe_wm` agent with the predicted-versus-actual overlay (in `poe/`, not by editing `viewer_agents.py`).
@@ -242,3 +243,4 @@ python -m poe.run_fit --data transitions_game2_train.pkl --experts poe.trivial_e
 - 2 Dec 2026: user identified the fresh-chat expert-generation model as GPT 6 Luna. This attribution is recorded as user-confirmed and not independently verified from the original chat metadata.
 - 2 Dec 2026: implemented `poe/simulator.py` and its `DepthOnePlanner` integration; tuned on validation seeds 12,000-12,029; evaluated against the planner-augmented MLP, true dynamics, A*, and Q-learning on seeds 10,000-10,099 and 13,000-13,099. Results: `poe/results/step4_tuning.json`, `poe/results/step4_eval_10000.json`, and `poe/results/step4_eval_13000.json`. Step 4 is complete; reported limits include one expert pool and one PoE sampling seed.
 - 2 Dec 2026: generated five teacher-facing architecture/evaluation/results figures from the saved Step 3-4 JSON reports using `poe/make_presentation_figures.py`; presentation figures are done, while slides, viewer, and report remain.
+- 2 Dec 2026: created `poe/PRESENTATION_GUIDE.md` with Roman Urdu explanations of PoE, figure interpretations, measured prediction/planner results, level-wise PoE/Q-learning success, and limitations. Slides, viewer, and final report remain.

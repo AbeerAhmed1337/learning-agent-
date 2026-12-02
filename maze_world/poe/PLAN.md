@@ -37,7 +37,7 @@ Deviations from the paper (disclose in the report):
   - `transitions_game2_planner_augmented_train.pkl` (532,915)
   - `transitions_game2_eval.pkl` (52,517)
   - `transitions_game2_planner_eval.pkl` (6,636)
-- Never fit on an eval file or on the test seeds 10,000 and 13,000. Planner parameters are tuned on validation seeds 12,000 only.
+- Never fit on an eval file or on the test seeds 10,000, 13,000, 14,000, 81,000+ and 82,000+. Planner parameters are tuned on validation seeds 12,000 (Step 4) and 12,100-12,199 (Phase 1) only; see the Phase 1 protocol.
 - The LLM that writes experts must not see the repository or the game source, only transitions written as text plus the helper names in section 5. The chaser oracle in `learning/chaser_expert.py` is a hand-written copy of the game rules and is never to be shown to that LLM or called PoE-World.
 - Report every result with its data file and record count (the JSON written by `run_fit.py` does this).
 - Save PoE fit reports and any presentation/report figures under `poe/results/`. Make plots only from clearly labelled measured outputs; do not present the initial weak sample-fit result as a final performance figure.
@@ -186,6 +186,361 @@ Before fitting, `poe.measure_movement_phases` measured positions in all 479,036 
 - Optional: the CNN world model (`learning/cnn_world_model.py`, no trained results exist yet) trained on 10x10 and tested on the large maps.
 - The viewer window uses `GRID_SIZE = 10`; large maps need a small fix there before they can be watched (that file is the partner's: ask first).
 
+### Phase 1 protocol (pre-registered 3 Dec 2026, before any Phase 1 run)
+
+Written before running anything in Phase 1. Phase 1 steps: 1 decision-relevant chaser accuracy, 2 `batch04` tracking-chaser expert (written by a fresh LLM chat run by the user), 3 Fresh10A/B strict zero-shot, 4 local vs walkable support on the larger maps, 5 beta sweep, 6 (optional) `batch03` multi-step rollout, 7 (optional, diagnostic) swapped planner parameters.
+
+**Seed ranges. The ranges below, except 13,000-13,099, do not appear as seeds in any earlier saved result (full scan on 3 Dec, see "Seed overlap check" below); 13,000-13,099 does and is labelled accordingly.**
+
+| Use | Seeds |
+|---|---|
+| Validation planner runs (10x10) | 12,100-12,199, 100 episodes per level |
+| Validation one-step transitions (10x10) | base seed 12,200, 60 random episodes per level |
+| 10x10 final test (primary, new) | 14,000-14,099, run once per pre-registered condition |
+| 10x10 one-step transitions for that test | base seed 14,500, 60 episodes per level |
+| 10x10 13,000-13,099 | **previously seen**: used by the Step 4 final evaluation and by earlier MLP planner runs. It may still be reported as a comparison row with this label, not as the clean test. |
+| Fresh10A/B planner test | 81,000-81,099 per level |
+| Fresh10A/B one-step transitions | base seed 81,500, 60 episodes per level |
+| Larger-map planner test (Big15, Big20, Big20x2) | 82,000-82,059 per map |
+| Larger-map one-step transitions | base seed 82,500, 60 episodes per map |
+
+**Rules:**
+- Planner selection rule: highest success, then smaller `alpha_c`, then smaller `beta`. Mean return is no longer a tie-break (the Step 4 rule used it).
+- Each test range is run once per pre-registered condition. A bad result is reported, not re-run. Anything run on a test range that is not pre-registered here is labelled "diagnostic".
+- The primary 10x10 test range is the new 14,000-14,099 (one-step base seed 14,500). Seeds 10,000-10,099 were used earlier to diagnose the MLP planner and 13,000-13,099 was already used in Step 4 and in earlier MLP planner runs, so both are "previously seen" and are not primary. Wherever a Phase 1 step says "13,000-13,099", read "14,000-14,099" as the primary test; 13,000-13,099 may be re-run only as a labelled comparison row.
+- Nothing is fitted or selected on `transitions_game2_eval.pkl`, `transitions_game2_planner_eval.pkl`, or any test seed range above. Evaluation-only reads are allowed where a step says so.
+- No expert function is written or edited by the assistant that runs these steps. Expert functions come only from the fresh, context-isolated LLM chat that the user runs (Step 2).
+- Every Phase 1 result JSON records: data files and record counts, seed ranges, expert file, fit report, planner parameters, and the protocol (validation / test / diagnostic).
+- Existing result JSONs, figures and expert files are never overwritten; Phase 1 output names start with `phase1_` or `batch04_`.
+
+**Seed overlap check (3 Dec 2026, full scan, reasoned from saved files):** all 118 JSON files under `maze_world/` were scanned for every seed-like field (keys containing "seed", `eval_starts`, nested seed ranges, per-episode seeds), plus the dataset sidecar `.meta.json` files and the scripts' seed arguments.
+- 12,100-12,199, 12,200-12,379, 14,000-14,099, 14,500-14,679, 81,000-81,619 and 82,000-82,679 appear as a seed in no saved result or sidecar. The only matches were the training files' `train_seed_range` of 0-64,308, which is the minimum and maximum over the training parts; the actual parts are 0-1,499, 40,001-44,991 and 60,000-64,308, so there is no real overlap.
+- Seed ranges already used by earlier work, for reference: 0-1,499, 40,001-44,991, 60,000-64,308 (training); 20,000-20,199 (planner-visited training); 10,000-10,199 and 11,000-11,099 (eval and planner-eval files); 5,000-5,029 (earlier validation); 12,000-12,029 (validation for the Step 4 PoE tuning and the planner-augmented MLP parameters); 13,000-13,099 (Step 4 final evaluation and the partner's "fresh" MLP planner runs `planner_game2_tuning_fresh_*`); 70,000-74,999 (framework tests and the size-effect check); 75,000-79,999 (Step 5).
+- The one overlap found is 13,000-13,099, handled above. `poe/tune_planner.py` still defaults to `VAL_START = 12000` and `poe/evaluate_planner.py` to `--eval-starts 10000 13000`, so Phase 1 runs must pass the new seeds explicitly. `poe/test_simulator.py` uses env seed 12,000 for a unit test only; it produces no result.
+- Limits: this checks saved result files, sidecars and script arguments. It cannot detect a seed range that was used only in a run whose output was not saved.
+
+Status: protocol written and amended. Phase 1 Step 1 done (below); Steps 2 to 7 not started.
+
+#### Phase 1 Step 1: decision-relevant chaser accuracy (done, 3 Dec; measured)
+
+- Script `poe/decision_metrics.py`; output `poe/results/phase1_decision_metrics.json`. Protocol: evaluation only on the two frozen held-out files `transitions_game2_eval.pkl` (52,517 records; 28,683 with a chaser) and `transitions_game2_planner_eval.pkl` (6,636 records, all with a chaser). Both were already used in Step 3, so they are previously seen evaluation data. Hard-coded file names; no fitting or selection. The script refuses a PoE fit report whose training file is not the full `transitions_game2_train.pkl` (479,036 records).
+- Models: PoE `batch02` (`step3_base_local_eval.json`), PoE `batch03` (`batch03_train_fit.json`), the base MLP and the planner-augmented MLP, and a "chaser stays" reference. Metric: exact top-1 of the next chaser cell (PoE ties: lowest walkable-cell index; MLP: argmax of the chaser grid, equal to its top-k metric with k = 1). Subsets are defined on the BEFORE state; subset d conditions on the outcome (the chaser moved), so it is a diagnostic slice.
+- Consistency checks against earlier results: subset a reproduces the Step 3 numbers (PoE batch02 0.7320 and 0.8183, base MLP 0.9957 and 0.9681, "stays" 0.9309 on the standard eval file).
+
+| Subset (n: eval file / planner-eval file) | Stays | PoE b02 | PoE b03 | MLP base | MLP planner-aug |
+|---|---:|---:|---:|---:|---:|
+| **eval file** a all (28,683) | 0.931 | 0.732 | 0.991 | 0.996 | 0.996 |
+| b within distance 3 (3,393) | 0.708 | 0.953 | 0.953 | 0.976 | 0.982 |
+| c tracking, move tick (1,926) | 0.032 | 0.873 | 0.873 | 0.943 | 0.950 |
+| d c, near, moved (991) | 0.000 | 0.888 | 0.888 | 0.942 | 0.959 |
+| e not tracking, move tick (7,528) | 0.984 | 0.011 | 0.999 | 0.998 | 0.998 |
+| **planner-eval file** a all (6,636) | 0.745 | 0.818 | 0.891 | 0.968 | 0.995 |
+| b within distance 3 (4,051) | 0.677 | 0.834 | 0.834 | 0.954 | 0.998 |
+| c tracking, move tick (1,677) | 0.010 | 0.571 | 0.571 | 0.876 | 0.982 |
+| d c, near, moved (1,309) | 0.000 | 0.491 | 0.491 | 0.863 | 0.997 |
+| e not tracking, move tick (513) | 0.942 | 0.051 | 0.992 | 0.992 | 0.996 |
+
+- What the numbers show (measured): `batch03` fixes the not-tracking move-tick case (subset e) and nothing else. In subsets b, c and d it equals `batch02`; the reason is that its two new experts only act when `memory_left == 0`, and no transition within distance 3 is untracked on a move tick (b and e do not intersect: 0 records in both files). The large overall gain of `batch03` on the standard file comes from subset e (7,528 of 28,683 records). On planner-visited states the gap to the MLP stays large exactly where the planner needs the chaser: tracking on a move tick, PoE 0.571 vs MLP 0.876 (base) and 0.982 (planner-augmented).
+- Earlier statements that `batch03` reached 99.5-99.9% chaser accuracy refer to uniform-random play on the large maps and the standard random-play eval file, where the not-tracking case dominates. They do not describe planner-visited states.
+- Hypothesis, not tested here: when the chaser is tracking, its target on a move tick may be the player's cell after the action if the player is within detection range, not `last_seen` from the before state. This is what Phase 1 Step 2 is meant to let a fresh LLM chat discover from examples.
+- Limits: one expert pool pair, previously seen evaluation files, one MLP per variant; the MLP numbers use the true-k top-k metric (k = 1 here, so no oracle advantage); no confidence intervals in this table (Wilson 95% intervals are in the JSON).
+
+#### Phase 1 Step 2: scope of batch04 and provenance of batch03 (recorded 3 Dec, before the fresh chat is run)
+
+- **Scope:** `batch04` covers only the tracking-chaser case (`memory_left > 0`). The Stage 2 prompt for it asks for `chaser_*` functions only (one added line, "Write only chaser_* functions."). Prompt files: `poe/prompts/batch04_stage1.txt`, `poe/prompts/batch04_stage2_template.txt`, `poe/prompts/batch04_manifest.json`; generator `poe/make_batch04_prompt.py` (recreates all three byte for byte; checked).
+- **Final model if it is used:** "batch03 plus the batch04 tracking expert". `batch04.py` is `batch03.py` unchanged plus the returned chaser functions, so batch03's not-tracking experts are kept. The player and patrol experts are unchanged.
+- **Provenance of batch03 (measured from the files):** the `batch03` Stage 2 prompt (`make_batch03_prompt.py`) contained written hypotheses: while the chaser has active memory it moves toward `last_seen`, and without memory it reacts to a newly detected player or stays. Step 1 shows the not-tracking part works (not-tracking move-tick top-1 0.992 and 0.999) and the tracking part does not (tracking move-tick top-1 0.571 on planner-visited states and 0.873 on the standard eval file, against 0.876-0.982 and 0.943-0.950 for the MLPs). So the not-tracking rule given to `batch03` is supported, and the tracking rule it was given is not supported by Step 1. Why the tracking rule falls short is not tested here. `batch03` was therefore not a hint-free discovery by the fresh chat; `batch04` uses hint-free prompts so that what it finds is independent evidence.
+
+#### Phase 1 Step 2b-2d: batch04 fitted and evaluated (3 Dec; measured)
+
+- **Provenance (user-recorded, `poe/prompts/batch04_provance.txt`, file name as saved):** written by Claude Opus 5.5 in a new chat, about 02:00-02:08 (Asia/Karachi) on 3 Dec; memory paused and "Search and reference chats" off; known leak: the account's artifact list (titles only) was visible, including two maze-project artifacts. Stage 1 and Stage 2 prompts pasted unedited; three chaser functions saved verbatim as `poe/experts/batch04.py`; no edits after generation. The saved `poe/prompts/batch04_stage2_template.txt` now holds the filled-in Stage 2 prompt (the chat's Stage 1 reply and the 45 examples), so it is the record of what the chat saw; the generator still recreates the blank template.
+- **Experts (read before running; no imports or side effects):** `chaser_freeze_when_player_steps_onto_enemy`, `chaser_step_toward_visible_player`, `chaser_step_when_player_out_of_sight`. `batch04.py` is the chat's three functions only; it has no idle-tick expert, so on its own it is not a complete chaser model. The combined model named above ("batch03 plus the batch04 tracking expert") was not built or fitted yet.
+- **Fit (2c):** `poe/results/batch04_train_fit.json`, full `transitions_game2_train.pkl` (479,036 records; 313,836 chaser transitions), local support, `nu` 0.01, `l1` 1.0, prune 0.01, no evaluation file. Weights: freeze 2.431 (coverage 0.016, precision 1.000), step-toward-visible 0.064 (coverage 0.359, precision 0.322), out-of-sight 0.100 (coverage 0.106, precision 0.394); none pruned, no errors. The low precision and weights follow from the missing idle-tick expert (the step experts also fire on idle ticks); train top-1 over all ticks is 0.276.
+- **Evaluation (2d):** `poe/decision_metrics_batch04.py` (imports `poe/decision_metrics.py` unchanged, same frozen eval files, same subsets) -> `poe/results/phase1_decision_metrics_batch04.json`. Existing result files untouched. Chaser top-1 on the tracking subsets:
+
+| Subset (n: eval / planner-eval) | PoE b03 | PoE b04 alone | MLP base | MLP planner-aug |
+|---|---:|---:|---:|---:|
+| c tracking, move tick (1,926 / 1,677), eval file | 0.873 | 0.964 | 0.943 | 0.950 |
+| c, planner-eval file | 0.571 | 0.993 | 0.876 | 0.982 |
+| d c, near, moved (991 / 1,309), eval file | 0.888 | 0.998 | 0.942 | 0.959 |
+| d, planner-eval file | 0.491 | 0.999 | 0.863 | 0.997 |
+
+- Reading (measured; interpretation reasoned): the chat's hypothesis H8 (the chaser heads for the player's cell after the player's move) is the rule that lifts the tracking subsets. It was derived from the hint-free prompt, subject to the leak recorded above. On subsets a, b and e `batch04` alone scores 0.07-0.32 as expected without an idle-tick expert; those numbers say nothing about the combined model. Not yet tested: the combined model's fit and one-step scores, the planner with it (Steps 2e-2f), and any large-map result.
+
+#### Phase 1 Step 2: combined chaser model "batch03 plus batch04" (3 Dec; measured)
+
+- **File:** `poe/experts/batch03_plus_batch04.py` = the bytes of `batch03.py`, one newline, then the bytes of `batch04.py`; no function edited; 10 functions, no name collisions (7 from batch03, 3 from batch04). The player and patrol experts are batch03's, unchanged.
+- **Fit:** `poe/results/batch03_plus_batch04_train_fit.json`; full `transitions_game2_train.pkl` (479,036 records), local support, `nu` 0.01, `l1` 1.0, prune 0.01, no evaluation file. Player and patrol weights equal batch03's (3.383; 3.4286 and 0.6226). Chaser weights: stay 3.917, untracked-stay 2.993, freeze 2.345, detected-target 1.192, step-toward-visible 1.125, memory 0.414, out-of-sight 0.773; none pruned, no errors. Chaser train top-1 0.9976 (batch03: 0.9669).
+- **Evaluation:** `poe/decision_metrics_combined.py` (imports `poe/decision_metrics.py` unchanged; same frozen eval files, previously seen) -> `poe/results/phase1_decision_metrics_combined.json`. Chaser top-1:
+
+| Subset | n (eval / planner-eval) | batch03 | b03+b04 | MLP base | MLP aug |
+|---|---|---:|---:|---:|---:|
+| a all ticks, eval file | 28,683 | 0.991 | 0.999 | 0.996 | 0.996 |
+| a all ticks, planner-eval | 6,636 | 0.891 | 0.999 | 0.968 | 0.995 |
+| b within distance 3, eval | 3,393 | 0.953 | 0.992 | 0.976 | 0.982 |
+| b within distance 3, planner-eval | 4,051 | 0.834 | 1.000 | 0.954 | 0.998 |
+| c tracking, move tick, eval | 1,926 | 0.873 | 0.981 | 0.943 | 0.950 |
+| c tracking, move tick, planner-eval | 1,677 | 0.571 | 0.994 | 0.876 | 0.982 |
+| d tracking, near, moved, eval | 991 | 0.888 | 1.000 | 0.942 | 0.959 |
+| d tracking, near, moved, planner-eval | 1,309 | 0.491 | 1.000 | 0.863 | 0.997 |
+| e not tracking, move tick, eval | 7,528 | 0.999 | 1.000 | 0.998 | 0.998 |
+| e not tracking, move tick, planner-eval | 513 | 0.992 | 1.000 | 0.992 | 0.996 |
+
+- Reading: the chaser one-step top-1 of the combined model is at or above both MLPs on every subset in both files. The combined weights are fitted on training data only, and train top-1 (0.9976) is close to held-out top-1, so there is no sign of overfitting to the training set. Not yet tested: multi-step rollout, the planner with this model (Steps 2e-2f), larger maps, other seeds, and whether the chaser rule holds on layouts it was not fitted on. The expert code was written by the chat from 45 training examples of seeds below 12,100, subject to the leak recorded above.
+- **Prompt files:** the filled Stage 2 prompt is saved as `poe/prompts/batch04_stage2_filled.txt` (byte-identical to the file the user saved, 42,967 bytes); `poe/prompts/batch04_stage2_template.txt` is the blank template again, regenerated by `poe/make_batch04_prompt.py` (Stage 1 file and manifest unchanged).
+
+#### Phase 1 Step 3 (part 1): planner parameters for batch03 plus batch04, validation only (3 Dec; measured)
+
+- **Script:** `poe/tune_planner_phase1.py` (reuses `poe/tune_planner.py` helpers; refuses any seed outside 12,100-12,199, checked by passing 14,000, which it rejected). **Output:** `poe/results/phase1_batch03_plus_batch04_tuning.json`.
+- **Setup:** model = `poe/experts/batch03_plus_batch04.py` + `poe/results/batch03_plus_batch04_train_fit.json`; the three 10x10 training levels; validation seeds 12,100-12,199, 100 episodes per level (300 per configuration); alpha 0.05, beta in {0, 0.25, 0.5}, alpha_c in {0, 0.05, 0.1}; K = 8 guard samples, PoE sampling seed 0; reward head `reward_done_v2_game2`. Rule (pre-registered): highest success, then smaller alpha_c, then smaller beta. Run time 511 s. No test seed was used.
+- **Result (overall success / caught / timeout):**
+
+| beta | alpha_c | success | caught | timeout |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 0.820 | 0.180 | 0.000 |
+| 0 | 0.05 | 0.747 | 0.253 | 0.000 |
+| 0 | 0.10 | 0.587 | 0.413 | 0.000 |
+| 0.25 | 0 | 0.813 | 0.103 | 0.083 |
+| **0.25** | **0.05** | **0.937** | 0.057 | 0.007 |
+| 0.25 | 0.10 | 0.863 | 0.093 | 0.043 |
+| 0.50 | 0 | 0.820 | 0.097 | 0.083 |
+| 0.50 | 0.05 | 0.937 | 0.053 | 0.010 |
+| 0.50 | 0.10 | 0.863 | 0.087 | 0.050 |
+
+- **Chosen: alpha 0.05, beta 0.25, alpha_c 0.05** (success 0.937; per-level 0.98 / 0.91 / 0.92). beta 0.5 with alpha_c 0.05 ties on success (0.937); the rule's beta tie-break picks 0.25. Mean return is not used. These parameters are now frozen for every Phase 1 test run of this model.
+- **Reading:** alpha_c 0.05 is best at both beta 0.25 and 0.5, and alpha_c 0.10 is clearly worse on the 10x10 levels (0.863), in line with the Step 5 finding that the larger coin-distance weight hurts. With 300 episodes per configuration, differences of a few percentage points are within sampling noise; only the grid's large gaps (for example beta 0 against beta 0.25 at alpha_c 0.05) are clear. One expert fit and one sampling seed.
+- **Not run yet:** any test seed (14,000-14,099, 81,000-81,099, 82,000+).
+
+#### Phase 1 Step 3 (part 2): Fresh10A/B pre-registered expectation (written 3 Dec 2026, 02:44 on the machine clock, before any run on seeds 14,000-14,099 or 81,000-81,099)
+
+- **Accepted:** the validation selection above (user accepted it on 3 Dec).
+- **Frozen parameters for the combined PoE model** (`batch03_plus_batch04`): alpha 0.05, beta 0.25, alpha_c 0.05. No tuning and no refit on Fresh10A/B; the evaluation script refuses to start if the parameters read from the tuning file differ from these.
+- **Expected result (a prediction, not a measurement):** overall PoE success on Fresh10A and Fresh10B (planner seeds 81,000-81,099 per level, 200 episodes) in the range **86-92%**, and **not above the true-dynamics planner**. Basis: validation success 93.7% on the three training levels (seeds 12,100-12,199), with some loss expected on layouts the weights and parameters were never fitted on. If the result falls outside this range, or above true dynamics, it is reported as measured; the range is not adjusted afterwards.
+- **Other agents and their frozen parameters** (all read from files created before this test): PoE `batch02` from `poe/results/step4_tuning.json` (validation 12,000-12,029); planner-augmented MLP from `results/planner_params_game_world_model_planner_aug.json` (validation 12,000-12,029); true dynamics (K = 8) from `results/planner_params_game.json` (validation 5,000-5,029); A*. Q-learning is not applicable (one table per training level). Learned planners use the reward head `reward_done_v2_game2`.
+- **Script:** `poe/evaluate_fresh10.py`. Test seeds 81,000-81,099 per level, same seeds for every agent, paired sign tests; one-step transitions from uniform-random play, base seed 81,500, 60 episodes per level, with exact-set and likelihood metrics and the Step 1 chaser subsets. Run once, and only with `--confirm-test-run`; any other seeds make it a scratch smoke test whose output must stay outside `poe/results/`.
+- **Status:** script written and reviewed by the user. A scratch smoke test (planner seeds 71,000-71,002 per level, transition base seed 71,500, 3 episodes, output in the system temp folder, not in the project) ran with exit code 0 and no errors; all five agents (both PoE models, the MLP planner, true dynamics, A*) completed. Its numbers were deliberately not read or reported. The registered test run (81,000-81,099) has not been made.
+
+#### Phase 1 Step 4: local vs walkable support on the larger maps (pre-registered 3 Dec 2026, 03:08 on the machine clock, before any run on seeds 82,000+)
+
+- **Expected outcome (a prediction, reasoned, not measured):** with identical frozen planner parameters, the walkable-support model achieves lower planner success than the local-support model on each of Big15, Big20 and Big20x2, with the gap growing with map size, because under walkable support the weaker experts spread probability over all walkable cells (a single-expert vote of weight about 1 gives a listed cell roughly 40% of the mass over about 300 cells, against about 98% over at most 5 cells under local support).
+- **Design:** model `poe/experts/batch03_plus_batch04.py`. Local model = the existing fit `poe/results/batch03_plus_batch04_train_fit.json`. Walkable model = one fit on the full `transitions_game2_train.pkl` (479,036 records), support walkable, `nu` 0.01, `l1` 1.0, prune 0.01, saved as `poe/results/phase1_batch03_plus_batch04_walkable_train_fit.json`. Planner parameters frozen at alpha 0.05, beta 0.25, alpha_c 0.05 for both; no tuning on any seed of 82,000 or above. Seeds: planner 82,000-82,059 per map, one-step transitions base seed 82,500 with 60 episodes per map. Reward: the non-PoE rule reward (the reward head cannot run on larger maps). Reference agents: true dynamics and A* (run inside `poe/evaluate_generalization.py`, which is used unchanged).
+- **Label:** map-adapted parameters, new seeds. The parameter values come from the 10x10 validation selection, but alpha_c 0.05 is also the value that the post-result diagnosis on these same three layouts pointed to in Step 5, so these are not strict zero-shot rows.
+- **Script:** `poe/run_phase1_larger_maps.py` (runs `poe/evaluate_generalization.py` once per support; needs `--confirm-test-run`).
+- **Status:** the walkable fit is done (`poe/results/phase1_batch03_plus_batch04_walkable_train_fit.json`; full train file, 479,036 records, no evaluation file, nothing pruned, no errors; chaser train top-1 0.9976, same as the local fit) and the script is written; both are shown for review. Nothing has been run on seeds 82,000+.
+- **Note added after reading the walkable fit (about 03:09 on the machine clock; the prediction above is left as registered):** the walkable fit compensates with larger weights than the local fit (for example step-toward-visible 1.499 against 1.125, memory 0.906 against 0.414, stay 4.302 against 3.917). The single-vote arithmetic in the sentence above used a weight of about 1; with the walkable fit's 1.499 a single vote gives a listed cell about 76% of the mass over about 300 cells (1.499 x ln 100 = 6.9, e^6.9 = about 1,000 against about 314 cells), not 40%. So the effect predicted above may be smaller than the sentence suggests; the registered prediction itself (walkable lower than local on each map, gap growing with map size) is unchanged and will be judged as written.
+- **Dated note (3 Dec 2026, after the registered run finished once; the prediction above is not changed):** Result: prediction not supported as written (walkable was higher on Big15 and Big20, lower on Big20x2; overall 91.7% vs 92.2%); patrol NLL was about twice as high under walkable and rose with map size.
+- **Result (measured, 3 Dec 2026; the registered run was made once; files `poe/results/phase1_larger_maps_local.json`, `poe/results/phase1_larger_maps_walkable.json`, `poe/results/phase1_larger_maps_support_summary.json`, log `poe/results/phase1_larger_maps_run_log.txt`).** 60 episodes per map, seeds 82,000-82,059, alpha 0.05, beta 0.25, alpha_c 0.05, non-PoE rule reward. Planner success:
+
+| Map | PoE local | PoE walkable | True dynamics | A* |
+|---|---:|---:|---:|---:|
+| Big15 | 93.3% | 98.3% | 100.0% | 85.0% |
+| Big20 | 91.7% | 93.3% | 91.7% | 100.0% |
+| Big20x2 | 91.7% | 83.3% | 90.0% | 100.0% |
+| Overall (180) | 92.2% | 91.7% | 93.9% | 95.0% |
+
+  One-step (82,500 base): player and chaser top-1 1.000 under both supports on every map; patrol top-1 0.950 / 0.953 / 0.952 under both. Negative log-likelihood (lower is better), local vs walkable: patrol 0.151 / 0.144 / 0.147 vs 0.283 / 0.324 / 0.335; chaser 0.00025 / 0.00016 / 0.00014 vs 0.00049 / 0.00051 / 0.00027 (Big15 / Big20 / Big20x2).
+- **Judgement against the registered prediction (measured, stated as written):** the prediction is NOT supported. Walkable was lower than local only on Big20x2 (83.3% vs 91.7%, 5 episodes); on Big15 (98.3% vs 93.3%) and Big20 (93.3% vs 91.7%) walkable was higher, and the gap did not grow with map size in a monotone way. Overall 91.7% vs 92.2% (1 episode of 180). With 60 episodes per map and few distinct start layouts, these differences are within what chance alone could produce; no significance test was run. What the one-step numbers do show: top-1 is the same under both supports, while the probability assigned to the true cell is worse under walkable (patrol NLL about 2x, chaser NLL about 2x). So the support affects calibration, not the planner's choices, in this run. Reasoned, not tested: the planner only needs the ranking of next cells, which both supports keep.
+- Labels: map-adapted parameters, new seeds (not strict zero-shot). PoE was within 0 to 2 episodes of true dynamics on Big20 and Big20x2 (local) and below it on Big15 (local); A* is at or above PoE on Big20 and Big20x2.
+
+#### Phase 1 10x10 final test: pre-registered expectation (written 3 Dec 2026, before the script was run; no seed of 14,000-14,099 or 14,500+ has been used in any run)
+
+- **Expected result (a prediction, reasoned, not measured):** PoE `batch03_plus_batch04` (frozen alpha 0.05, beta 0.25, alpha_c 0.05) reaches an overall success of 88-96% on the three 10x10 training levels (point guess about 93%, from 93.7% on validation seeds 12,100-12,199 minus some selection optimism), not above true dynamics by more than sampling noise (about 3 points), and above PoE `batch02`. Chaser accuracy rose a lot in `batch04`, but the earlier paired run (`batch03`) showed that higher chaser accuracy did not by itself change planner outcomes, so the gap to `batch02` may be small; a gap of zero or a negative one would not contradict the central question. The MLP planner-aug, Q-learning and A* are compared as references; no ordering among them is predicted.
+- **Design:** the three 10x10 training levels (Courtyard, Warrens, Gauntlet), planner seeds 14,000-14,099 per level, one-step transitions from uniform-random play with base seed 14,500 and 60 episodes per level. Agents: PoE `batch03_plus_batch04`, PoE `batch02`, MLP planner-aug, true dynamics, A*, Q-learning. All parameters frozen from the same files as in `poe/evaluate_fresh10.py`; no tuning, no refit. Script `poe/evaluate_final10.py`; run once with `--confirm-test-run`. The levels are training levels, so this is not zero-shot: the world models were fitted on these levels (other seeds), and the Q-learning tables were trained on them.
+- **Status:** the registered run was made once by the user on 3 Dec 2026 (`python -m poe.evaluate_final10 --confirm-test-run`); outputs `poe/results/phase1_final10_test.json` and `poe/results/phase1_final10_run_log.txt`.
+- **Result (measured, 3 Dec 2026; 100 episodes per level, seeds 14,000-14,099, 300 per agent; training levels, not zero-shot).** Planner success (caught / timeout in the JSON):
+
+| Agent | Overall | Courtyard | Warrens | Gauntlet |
+|---|---:|---:|---:|---:|
+| PoE batch03_plus_batch04 | 94.0% | 99% | 96% | 87% |
+| PoE batch02 | 84.3% | 89% | 92% | 72% |
+| MLP planner-aug | 87.7% | 98% | 91% | 74% |
+| True dynamics | 92.0% | 99% | 88% | 89% |
+| A* | 65.7% | 100% | 33% | 64% |
+| Q-learning | 97.7% | 100% | 99% | 94% |
+
+  Paired (same level and seed) success of the combined PoE against: batch02 36 vs 7 episodes won only by one side (sign test p = 9e-6); MLP planner-aug 22 vs 3 (p = 0.0002); true dynamics 18 vs 12 (p = 0.36); A* 94 vs 9 (p < 1e-18); Q-learning 6 vs 17 (p = 0.035, Q-learning higher). Mean return: combined 14.10, batch02 13.51, MLP 12.82, true dynamics 12.77, A* 5.37, Q-learning 15.30. Combined PoE: caught 6.0%, timeout 0%.
+  One-step on 18,852 fresh random-play records (base seed 14,500): top-1 player 1.000, patrol 0.968, chaser 0.9998 (batch02 chaser 0.767; MLP base 0.9985, planner-aug 0.9984). Chaser subsets (combined / batch02 / MLP base): tracking on a move tick 1.000 / 0.917 / 0.944 (n = 410); not tracking on a move tick 1.000 / 0.008 / 0.998 (n = 2,324).
+- **Judgement against the registered prediction (measured, as written):** supported. Overall 94.0% is inside 88-96% and close to the 93% point guess; it is 2.0 points above true dynamics (18 vs 12 paired episodes, p = 0.36, i.e. within the registered 3-point noise allowance); it is above batch02 by 9.7 points. The gap to batch02 is larger than the registered "may be small"; that sentence allowed it. Not tested: which part of the combined model (batch03's not-tracking experts or batch04's tracking expert) causes the gain over batch02, because no run here separates them; the earlier paired run with batch03 alone showed identical outcomes to batch02, which is consistent with batch04 or the interaction, but is not a test of it. Q-learning (a table trained on these levels) is higher than PoE (6 vs 17, p = 0.035); that is expected on training levels and says nothing about generalization.
+
+#### Phase 1 Step 5: beta sweep (range registered and expectation written 3 Dec 2026, before the script was run; no seed of 15,000-15,099 has been used in any run)
+
+- **Range (new, registered here because none was registered for this sweep):** planner seeds 15,000-15,099 per level on the three 10x10 training levels (100 episodes per level, 300 per cell of the sweep). **Label: analysis sweep, not a validation range and not a test range.** Nothing is selected from it and no frozen parameter changes: the frozen Phase 1 parameters stay as registered, and a beta chosen from this sweep would not be used anywhere. (The Phase 1 plan text said "validation only"; this range is used instead of 12,100-12,199 so that the validation seeds that selected the frozen parameters are not reused, at the user's instruction.) Not run on any test seed.
+- **Seed overlap check (3 Dec 2026, same method as the earlier full scan: all 131 JSON files under `maze_world/`, which include the dataset sidecars, plus a search of the `.py` files for 15,000-15,999 literals):** 15,000-15,099 is the seed in no saved result or sidecar and in no script. The only matches are the training-file bounding boxes `train_seed_range` 0-64,308 (actual parts 0-1,499, 40,001-44,991, 60,000-64,308, so no real overlap) and, for the older `uniform_chaser_mix_ce_all_e30.json`, a bounding box 0-20,599 whose actual parts I did not look up; that MLP file is not used by any Phase 1 model. Limit: a range used only in a run whose output was not saved cannot be detected.
+- **Design:** models PoE `batch03_plus_batch04` (`poe/results/batch03_plus_batch04_train_fit.json`) and PoE `batch02` (`poe/results/step3_base_local_eval.json`); beta in {0, 0.25, 0.5}; alpha 0.05 and alpha_c 0.05 identical for both models, so only the chaser model (and, with it, the other experts of each file) differs; guard samples 8, sampling seed 0, reward head `reward_done_v2_game2`. Both models use their own fitted weights. Script `poe/beta_sweep.py`.
+- **Expected outcome (a prediction, reasoned from validation rows, not measured):** with alpha_c 0.05, the combined model's validation success was 74.7% at beta 0 and 93.7% at beta 0.25 and 0.5 (100 episodes per level, seeds 12,100-12,199); `batch02`'s validation rows (30 episodes per level, seeds 12,000-12,029, so a weaker comparison) were 46.7% at beta 0, 88.9% at 0.25 and 90.0% at 0.5. So the prediction is: (1) for both models, beta 0 is clearly lower than beta 0.25 and 0.5; (2) the combined model at beta 0.25 and 0.5 lies in 88-96% and the two values are within 3 points of each other; (3) at beta 0.25 and 0.5 the combined model is at or above `batch02`. I make no prediction about whether the gap between the two models is larger or smaller at beta 0 than at beta 0.25; that is the open question the sweep addresses (the validation rows point to a larger gap at beta 0, but they are confounded by different seeds and sample sizes).
+
+- **Result (3 Dec 2026, run once by the user; added by the reviewer at the user's request, numbers copied by script from `poe/results/phase1_beta_sweep.json`):** analysis sweep, seeds 15,000-15,099 per level, 300 episodes per cell, alpha 0.05 and alpha_c 0.05 for both models.
+
+| Model | beta | Success | Courtyard | Warrens | Gauntlet | Mean return |
+|---|---:|---:|---:|---:|---:|---:|
+| PoE combined (batch03 + batch04) | 0.0 | 72.3% | 92% | 58% | 67% | 8.65 |
+| PoE combined (batch03 + batch04) | 0.25 | 91.3% | 97% | 88% | 89% | 13.61 |
+| PoE combined (batch03 + batch04) | 0.5 | 91.7% | 97% | 89% | 89% | 13.68 |
+| PoE `batch02` | 0.0 | 45.7% | 92% | 8% | 37% | 3.20 |
+| PoE `batch02` | 0.25 | 90.0% | 97% | 87% | 86% | 13.31 |
+| PoE `batch02` | 0.5 | 90.3% | 97% | 88% | 86% | 13.38 |
+
+  - Paired, combined against `batch02`, success: beta 0.0: combined-only wins 81, `batch02`-only wins 1, success sign test p=3.43e-23; return higher in 85 vs 21 episodes (p=2.58e-10); beta 0.25: combined-only wins 4, `batch02`-only wins 0, success sign test p=0.125; return higher in 7 vs 4 episodes (p=0.549); beta 0.5: combined-only wins 4, `batch02`-only wins 0, success sign test p=0.125; return higher in 17 vs 4 episodes (p=0.0072).
+  - Paired, beta against beta 0 (success only-wins): combined, beta 0.25 vs 0: 68 vs 11 (p=3.5e-11); beta 0.5 vs 0: 68 vs 10 (p=9.7e-12); `batch02`, beta 0.25 vs 0: 138 vs 5 (p=8.6e-35); beta 0.5 vs 0: 139 vs 5 (p=4.5e-35).
+  - **Predictions:** (1) beta 0 clearly lower than 0.25 and 0.5 for both models: held. (2) combined at beta 0.25 and 0.5 within 88-96% and within 3 points of each other: held (91.3% and 91.7%). (3) combined at or above `batch02` at beta 0.25 and 0.5: held in direction (+1.3 and +1.3 points) but not significant on success. The gap at beta 0 is +26.7 points; that was the open question, and the gap is much larger at beta 0 than at beta 0.25 or 0.5.
+  - **Reading:** a guard-proximity penalty (beta) hides most of the chaser-model difference on these levels. At matched parameters the success gap between the two models is about 1.3 points and not significant at beta 0.25 and 0.5. So part of the 94.0% vs 84.3% gap in the 10x10 final test (where `batch02` ran with alpha_c 0.1, beta 0.5) probably comes from parameters, not from the model; this is an inference across different seed ranges. Courtyard is identical for both models in every cell (not checked here why). Each level has few distinct start configurations, so the p-values are optimistic.
+  - **Interruption:** the first attempt of this run was interrupted by a laptop power loss before the result JSON was written (the script writes it only at the end). Five of six cells had finished and were printed to the log; the log was then deleted. The run was repeated once with identical seeds, parameters and command; the five printed cells matched exactly (deterministic). No result was selected from the first attempt.
+
+#### Phase 1 Step 6: multi-step rollout for the combined model (written 3 Dec 2026, before any run of `poe/phase1_multistep.py`)
+
+- **Why:** the project brief lists multi-step prediction error as a required metric; the saved rollout `poe/results/step3_multistep_metrics.json` is for the old `batch02` experts only, and the headline model is `batch03_plus_batch04` (decision recorded in the update log; `batch03` alone is not used).
+- **Design:** `poe/phase1_multistep.py` imports the rollout code of `poe/multistep_error.py` unchanged (`load_model`, `evaluate`, `compare_mlp`), so the rollout is identical to the batch02 one. Evaluation only on `transitions_game2_eval.pkl` (52,517 records, read in full), experts `poe/experts/batch03_plus_batch04.py`, fit `poe/results/batch03_plus_batch04_train_fit.json` (local support, nu 0.01 from the report), MLP reference `results/multistep_game2_tempo.json`, k up to 10. Output `poe/results/phase1_multistep_combined.json` (refuses to overwrite). Protocol: evaluation only, no planner seeds. Nothing is fitted or selected.
+- **k = 1 check (replaces `check_one_step`, which only knows the batch02 fit):** no saved one-step exact-set top-1 exists for the combined fit on this eval file (`poe/results/step3_comparable_metrics.json` holds only the four older batch02 fits). The script therefore computes it with the existing one-step code (`poe/evaluate_step3.py`) and requires the k = 1 rollout to equal it exactly (counts, per kind and per level); the JSON records which check was used.
+- **Batch04 examples vs the eval file (measured, 3 Dec 2026, `poe/check_batch04_examples_vs_eval.py`, output `poe/results/batch04_examples_vs_eval_check.json`):** the manifest stores the selection recipe, not example ids, so the 45 prompt examples were re-derived with the generator's own code and sampling seed 20,261,203 and verified line by line against the 45 example lines of `poe/prompts/batch04_stage1.txt`. The examples have seeds 503-1,497 (43 distinct seeds, all from the training file); the eval file has seeds 10,000-10,199. No seed is shared and none of the 45 examples equals an eval record (level, seed, observation, action, next observation). So none of the 45 appears in the eval file. Limit: this checks the examples shown to the chat; it says nothing about what the chat saw beyond the prompt.
+- **Expected outcome (a prediction with numbers, reasoned, not measured; the reviewer's guess was chaser k = 1 about 0.99 and chaser k = 10 between 0.5 and 0.9, and I replace the k = 10 part with my own):** old `batch02` values for reference: chaser 0.732 at k = 1, 0.459 at k = 2, 0.181 at k = 3, 0.111 at k = 10; patrol 0.964 falling to 0.717; player 1.000 at every k. MLP: chaser 0.996 falling to 0.889; patrol 0.967 falling to 0.718; player 1.000 to 0.994.
+  1. Player: 1.000 at every k (the player experts are unchanged and the player rollout does not depend on the chaser).
+  2. Patrol: within 0.02 of the old batch02 values at every k, falling from about 0.96 at k = 1 to about 0.72 at k = 10 (patrol experts are batch03's; the patrol MAP rollout does not depend on the chaser).
+  3. Chaser: k = 1 between 0.995 and 1.000 (one-step all-tick top-1 on this file was 0.9987); then a slow decline, k = 10 between 0.90 and 0.99, point guess about 0.96, because the one-step error is about 0.1% and only compounds through tracking moves. This is above the old 0.111 and, at k = 10, above the MLP's 0.889. The reviewer's lower range (0.5-0.9) would hold if errors in the predicted chaser cell make later steps much worse than the one-step error suggests; I think that is less likely but I have not measured it.
+  4. The k = 1 rollout equals the one-step exact-set result exactly.
+- **Smoke test (measured, 3 Dec 2026):** `--limit 200`, scratch output outside `poe/results/`; ran without errors (exit 0), the k = 1 equality check passed on those 200 start points, rollout 0.9 ms per start point (0.2 s for 200; the first 200 records are all of level 0, which has no chaser, so this is probably an underestimate). Estimated full run: rollout about 1 minute at this speed, more likely 2-5 minutes in total with the one-step check on all 52,517 records (estimate, not measured). The accuracy numbers of the smoke run were not read.
+- **Status:** the script was written and smoke-tested first; the full run was then made once by the user (`python -m poe.phase1_multistep`); outputs `poe/results/phase1_multistep_combined.json` and `poe/results/phase1_multistep_run_log.txt`. The result is below.
+
+- **Result (measured, 3 Dec 2026; generated by `poe/make_phase1_summary.py` from `poe/results/phase1_multistep_combined.json`; evaluation only on `transitions_game2_eval.pkl`, 52,517 records, k up to 10, MAP-cell rollout, no planner seeds).** Exact-set accuracy of the rollout at each horizon k (start points per k: 52,517 at k=1, 47,123 at k=10):
+
+| model | k=1 | k=2 | k=3 | k=4 | k=5 | k=6 | k=7 | k=8 | k=9 | k=10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| player (combined) | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| player (old batch02) | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| player (MLP base) | 0.9998 | 0.9992 | 0.9987 | 0.9980 | 0.9972 | 0.9965 | 0.9957 | 0.9951 | 0.9945 | 0.9939 |
+| patrol (combined) | 0.9644 | 0.9296 | 0.8943 | 0.8586 | 0.8225 | 0.8019 | 0.7811 | 0.7601 | 0.7388 | 0.7170 |
+| patrol (old batch02) | 0.9644 | 0.9296 | 0.8943 | 0.8586 | 0.8225 | 0.8019 | 0.7811 | 0.7601 | 0.7388 | 0.7170 |
+| patrol (MLP base) | 0.9667 | 0.9344 | 0.9018 | 0.8688 | 0.8355 | 0.8127 | 0.7896 | 0.7663 | 0.7425 | 0.7184 |
+| chaser (combined) | 0.9987 | 0.9985 | 0.9983 | 0.9980 | 0.9977 | 0.9974 | 0.9971 | 0.9969 | 0.9966 | 0.9963 |
+| chaser (old batch02) | 0.7320 | 0.4595 | 0.1809 | 0.1705 | 0.1598 | 0.1492 | 0.1393 | 0.1293 | 0.1191 | 0.1106 |
+| chaser (MLP base) | 0.9957 | 0.9855 | 0.9697 | 0.9540 | 0.9409 | 0.9291 | 0.9183 | 0.9078 | 0.8983 | 0.8892 |
+
+  Old batch02 values come from `poe/results/step3_multistep_metrics.json`; the MLP reference is `results/multistep_game2_tempo.json` (true-count top-k, which PoE does not have).
+- **k = 1 check:** exact (n and correct equal); check used: computed k = 1 with the existing one-step code (poe/evaluate_step3.py: build_sample_metadata, score_votes, sample_predictions, exact_set_report) on the same records and the same fit; the k = 1 rollout counts equal it exactly for every kind and scope.
+- **Judgement against the dated predictions above (generated):**
+  1. Player 1.000 at every k: held (min 1.0000).
+  2. Patrol within 0.02 of the old batch02 values at every k: held (largest difference 0.0000); patrol k=1 0.9644, k=10 0.7170.
+  3. Chaser k=1 in 0.995-1.000: held (measured 0.9987).
+  4. Chaser k=10 in 0.90-0.99 (point guess about 0.96): NOT held: measured 0.9963, above the range. The reviewer's range (0.5-0.9) did not hold either. The decline is slower than predicted: 0.9987 at k=1 to 0.9963 at k=10.
+  5. Chaser above the MLP at k=10 and above the old batch02 0.111: held (MLP 0.8892, old batch02 0.1106); chaser above the MLP at every k: yes.
+- Caveats (from the result file): MAP cells only: no sampling, so patrol randomness is not measured. the MLP reference uses the true object count (top-k with true k), which PoE does not have. one expert fit, evaluation on one frozen held-out file.
+- Not tested: whether the slow chaser decline holds under sampled (stochastic) rollouts; the rollout uses MAP cells only.
+
+### Phase 1 results summary (generated 3 Dec 2026 by `poe/make_phase1_summary.py` from the saved result JSONs; nothing typed by hand; no interpretation beyond the dated predictions above)
+
+#### Step 1: decision-relevant chaser accuracy (one-step top-1, evaluation only)
+
+Sources: `poe/results/phase1_decision_metrics.json` (stay, batch02, batch03, MLPs) and `poe/results/phase1_decision_metrics_combined.json` (combined). Subset definitions are in those files.
+
+`transitions_game2_eval.pkl`:
+
+| subset | n | stay | PoE batch02 | PoE batch03 | PoE combined | MLP base | MLP planner-aug |
+|---|---|---|---|---|---|---|---|
+| a_all_chaser_transitions | 28683 | 0.931 | 0.732 | 0.991 | 0.999 | 0.996 | 0.996 |
+| b_within_distance_3 | 3393 | 0.708 | 0.953 | 0.953 | 0.992 | 0.976 | 0.982 |
+| c_tracking_on_move_tick | 1926 | 0.032 | 0.873 | 0.873 | 0.981 | 0.943 | 0.950 |
+| d_tracking_move_tick_near_and_moved | 991 | 0.000 | 0.888 | 0.888 | 1.000 | 0.941 | 0.959 |
+| e_not_tracking_on_move_tick | 7528 | 0.984 | 0.011 | 0.999 | 1.000 | 0.998 | 0.998 |
+
+`transitions_game2_planner_eval.pkl`:
+
+| subset | n | stay | PoE batch02 | PoE batch03 | PoE combined | MLP base | MLP planner-aug |
+|---|---|---|---|---|---|---|---|
+| a_all_chaser_transitions | 6636 | 0.745 | 0.818 | 0.891 | 0.998 | 0.968 | 0.995 |
+| b_within_distance_3 | 4051 | 0.677 | 0.834 | 0.834 | 1.000 | 0.954 | 0.998 |
+| c_tracking_on_move_tick | 1677 | 0.010 | 0.571 | 0.571 | 0.994 | 0.876 | 0.982 |
+| d_tracking_move_tick_near_and_moved | 1309 | 0.000 | 0.491 | 0.491 | 1.000 | 0.862 | 0.997 |
+| e_not_tracking_on_move_tick | 513 | 0.942 | 0.051 | 0.992 | 1.000 | 0.992 | 0.996 |
+
+#### Step 3: Fresh10A/B strict zero-shot (planner success)
+
+Source: `poe/results/phase1_fresh10_zero_shot.json` (protocol: test, pre-registered (Phase 1 protocol in poe/PLAN.md), run once; strict zero-shot: no tuning, no refit). Seeds 81,000-81,099 per level. Frozen parameters for the combined model, chosen on validation seeds 12,100-12,199 (`poe/results/phase1_batch03_plus_batch04_tuning.json`): {'alpha': 0.05, 'beta': 0.25, 'alpha_c': 0.05}; validation success of that row 93.7%. Registered expectation (PLAN.md): combined PoE 86-92%, not above true dynamics. Q-learning: not applicable (one table per training level).
+
+| agent | success | Fresh10A | Fresh10B | caught | timeout | mean return |
+|---|---|---|---|---|---|---|
+| poe_batch03_plus_batch04 | 90.0% | 86% | 94% | 7.0% | 3.0% | 9.10 |
+| poe_batch02 | 26.5% | 18% | 35% | 50.0% | 23.5% | -3.91 |
+| mlp_planner_aug | 6.5% | 12% | 1% | 93.5% | 0.0% | -7.72 |
+| true_dynamics | 99.0% | 98% | 100% | 1.0% | 0.0% | 14.25 |
+| astar | 91.0% | 83% | 99% | 9.0% | 0.0% | 10.17 |
+| q_learning | not applicable | - | - | - | - | - |
+
+| combined PoE vs | episodes won only by combined | only by the other | sign-test p (success) |
+|---|---|---|---|
+| poe_batch02 | 128 | 1 | 3.8e-37 |
+| mlp_planner_aug | 169 | 2 | 9.8e-48 |
+| true_dynamics | 1 | 19 | 4e-05 |
+| astar | 15 | 17 | 0.86 |
+
+#### Step 4: local vs walkable support on the larger maps
+
+Source: `poe/results/phase1_larger_maps_support_summary.json` (full outputs `poe/results/phase1_larger_maps_local.json`, `poe/results/phase1_larger_maps_walkable.json`). map-adapted parameters, new seeds (not strict zero-shot); seeds 82,000-82,059 per map, 60 episodes per map; frozen parameters {'alpha': 0.05, 'beta': 0.25, 'alpha_c': 0.05}.
+
+| map | PoE local | PoE walkable | true dynamics | A* |
+|---|---|---|---|---|
+| Big15 | 93.3% | 98.3% | 100.0% | 85.0% |
+| Big20 | 91.7% | 93.3% | 91.7% | 100.0% |
+| Big20x2 | 91.7% | 83.3% | 90.0% | 100.0% |
+| overall | 92.2% | 91.7% | 93.9% | 95.0% |
+
+| object | map | top-1 local | top-1 walkable | NLL local | NLL walkable |
+|---|---|---|---|---|---|
+| patrol | Big15 | 0.950 | 0.950 | 0.15128 | 0.28349 |
+| patrol | Big20 | 0.953 | 0.953 | 0.14357 | 0.32393 |
+| patrol | Big20x2 | 0.952 | 0.952 | 0.14725 | 0.33468 |
+| chaser | Big15 | 1.000 | 1.000 | 0.00025 | 0.00049 |
+| chaser | Big20 | 1.000 | 1.000 | 0.00016 | 0.00051 |
+| chaser | Big20x2 | 1.000 | 1.000 | 0.00014 | 0.00027 |
+
+#### 10x10 final test (training levels, not zero-shot)
+
+Source: `poe/results/phase1_final10_test.json` (protocol: test, pre-registered (Phase 1 protocol in poe/PLAN.md), run once; training levels, so NOT zero-shot; no tuning, no refit). Seeds 14,000-14,099 per level. Registered expectation (PLAN.md): combined PoE 88-96%, not above true dynamics by more than about 3 points, above batch02.
+
+| agent | success | Courtyard | Warrens | Gauntlet | caught | timeout | mean return |
+|---|---|---|---|---|---|---|---|
+| poe_batch03_plus_batch04 | 94.0% | 99% | 96% | 87% | 6.0% | 0.0% | 14.10 |
+| poe_batch02 | 84.3% | 89% | 92% | 72% | 12.7% | 3.0% | 13.51 |
+| mlp_planner_aug | 87.7% | 98% | 91% | 74% | 12.3% | 0.0% | 12.82 |
+| true_dynamics | 92.0% | 99% | 88% | 89% | 8.0% | 0.0% | 12.77 |
+| astar | 65.7% | 100% | 33% | 64% | 34.3% | 0.0% | 5.37 |
+| q_learning | 97.7% | 100% | 99% | 94% | 2.3% | 0.0% | 15.30 |
+
+| combined PoE vs | episodes won only by combined | only by the other | sign-test p (success) |
+|---|---|---|---|
+| poe_batch02 | 36 | 7 | 9e-06 |
+| mlp_planner_aug | 22 | 3 | 0.00016 |
+| true_dynamics | 18 | 12 | 0.36 |
+| astar | 94 | 9 | 5.5e-19 |
+| q_learning | 6 | 17 | 0.035 |
+
+#### Step 5: beta sweep (analysis range)
+
+Source: `poe/results/phase1_beta_sweep.json` (protocol: ANALYSIS SWEEP on registered seeds (Phase 1 Step 5 in poe/PLAN.md), run once; neither validation nor test; nothing selected or tuned from it). Seeds 15,000-15,099 per level; alpha 0.05 and alpha_c 0.05 identical for both models.
+
+| model | beta | success | Courtyard | Warrens | Gauntlet | caught | timeout | mean return |
+|---|---|---|---|---|---|---|---|---|
+| poe_batch03_plus_batch04 | 0.0 | 72.3% | 92% | 58% | 67% | 27.7% | 0.0% | 8.65 |
+| poe_batch03_plus_batch04 | 0.25 | 91.3% | 97% | 88% | 89% | 7.7% | 1.0% | 13.61 |
+| poe_batch03_plus_batch04 | 0.5 | 91.7% | 97% | 89% | 89% | 7.3% | 1.0% | 13.68 |
+| poe_batch02 | 0.0 | 45.7% | 92% | 8% | 37% | 54.3% | 0.0% | 3.20 |
+| poe_batch02 | 0.25 | 90.0% | 97% | 87% | 86% | 9.3% | 0.7% | 13.31 |
+| poe_batch02 | 0.5 | 90.3% | 97% | 88% | 86% | 9.0% | 0.7% | 13.38 |
+
+| beta | episodes won only by combined | only by batch02 | sign-test p (success) |
+|---|---|---|---|
+| beta=0.0 | 81 | 1 | 3.4e-23 |
+| beta=0.25 | 4 | 0 | 0.12 |
+| beta=0.5 | 4 | 0 | 0.12 |
+
+#### Step 6: multi-step rollout (combined model; evaluation only)
+
+Source: `poe/results/phase1_multistep_combined.json` (protocol: evaluation only, no planner seeds; `transitions_game2_eval.pkl`, 52,517 records); the full table for k = 1 to 10 with the old batch02 and MLP values is in the Step 6 result block above.
+
+| kind | k=1 | k=2 | k=3 | k=5 | k=10 |
+|---|---|---|---|---|---|
+| player | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| patrol | 0.9644 | 0.9296 | 0.8943 | 0.8225 | 0.7170 |
+| chaser | 0.9987 | 0.9985 | 0.9983 | 0.9977 | 0.9963 |
+
 ### Step 6: slides, viewer, report (in progress)
 
 - Presentation figures generated from saved experiment reports: `poe/results/step4_architecture.png`, `poe/results/poe_evaluation_map.png`, `poe/results/step3_multistep_accuracy.png`, `poe/results/step4_success_comparison.png`, and `poe/results/step4_tuning_heatmap.png` (SVG versions are alongside them). Recreate with `python -m poe.make_presentation_figures` from `maze_world/`.
@@ -266,3 +621,25 @@ python -m poe.run_fit --data transitions_game2_train.pkl --experts poe.trivial_e
 - 2 Dec 2026: created `poe/PRESENTATION_GUIDE.md` with Roman Urdu explanations of PoE, figure interpretations, measured prediction/planner results, level-wise PoE/Q-learning success, and limitations. Slides, viewer, and final report remain.
 - 2 Dec 2026: clarified the Step 2 provenance record: the original fresh-chat prompt/payload is unavailable, so whether the full-data movement-phase rates were supplied before final `batch02.py` cannot be verified from this repository.
 - 2 Dec 2026: completed Step 5 with 60 episodes per large map. The frozen PoE model achieved 100% player, 95.1-95.4% patrol, and 73.5-74.6% chaser one-step top-1 accuracy, but planner success was 48.3% on Big15, 1.7% on Big20, and 0% on Big20x2. True-dynamics planner and A* results plus full metrics are saved in `poe/results/step5_generalization.json`; see the Step 5 caveats above.
+- 3 Dec 2026: Phase 1 Step 0: wrote the pre-registered "Phase 1 protocol" (seed ranges, selection rule, run-once rule, diagnostic labelling) before any Phase 1 run. `python -m poe.test_framework` passes (11 checks). No result yet.
+- 3 Dec 2026: amended the Phase 1 protocol after review: primary 10x10 test moved to new seeds 14,000-14,099 (one-step base 14,500); 13,000-13,099 labelled previously seen; removed the "all new" wording; full seed overlap scan of all result JSONs, sidecars and script arguments found no overlap for the other new ranges. Step 1 not started.
+- 3 Dec 2026: fixed the old seed rule line in section 2 (now names 14,000, 81,000+ and 82,000+). Phase 1 Step 1 done: `poe/decision_metrics.py` and `poe/results/phase1_decision_metrics.json`. Result: batch03 improves only the not-tracking move-tick case; in tracking situations on planner-visited states PoE chaser top-1 is 0.571 vs MLP 0.876 / 0.982. Step 2 not started; waiting for the user.
+- 3 Dec 2026: Phase 1 Step 2a: wrote `poe/make_batch04_prompt.py` and generated `poe/prompts/batch04_stage1.txt` (45 raw examples, 3 groups of 15, no rule text), `poe/prompts/batch04_stage2_template.txt` (hypothesis slot empty) and `poe/prompts/batch04_manifest.json`. Examples come only from `transitions_game2_train.pkl` records with env seed below 12,100 (the random-play part, seeds 0-1,499; 324,219 records seeded 40,001+ or 60,000+ were excluded by this rule). No model contacted. Waiting for the user to inspect the files before the fresh chat is run.
+- 3 Dec 2026: Phase 1 Step 2a amended: added the line "Write only chaser_* functions." to the batch04 Stage 2 template and to its generator (Stage 1 file unchanged; all three prompt files regenerate identically). Recorded the batch04 scope (tracking case only; final model = batch03 plus the batch04 tracking expert) and the provenance of batch03's prompt. Fresh chat not yet run.
+- 3 Dec 2026: Phase 1 Step 2b-2d: read `poe/experts/batch04.py` (three chaser functions, saved verbatim by the user) and the provenance note; fitted it on the full train file (`poe/results/batch04_train_fit.json`); evaluated with the `decision_metrics` logic (`poe/decision_metrics_batch04.py`, `poe/results/phase1_decision_metrics_batch04.json`). Tracking move-tick chaser top-1: 0.964 (eval file) and 0.993 (planner-eval) for batch04 alone, against 0.873 and 0.571 for batch03. Combined model, tuning and planner tests not started.
+- 3 Dec 2026: Phase 1 Step 2: built `poe/experts/batch03_plus_batch04.py` (concatenation, no name collisions), fitted it on the full train file (`poe/results/batch03_plus_batch04_train_fit.json`), evaluated with the decision_metrics logic (`poe/decision_metrics_combined.py`, `poe/results/phase1_decision_metrics_combined.json`). Chaser top-1 on all subsets is at or above both MLPs on both frozen eval files (e.g. all ticks 0.9987 / 0.9985; tracking move tick 0.981 / 0.994). Saved the filled Stage 2 prompt as `poe/prompts/batch04_stage2_filled.txt` and regenerated the blank template. No planner run.
+- 3 Dec 2026: Phase 1 Step 3 part 1: wrote `poe/tune_planner_phase1.py` and ran the pre-registered planner selection for batch03 plus batch04 on validation seeds 12,100-12,199 only (`poe/results/phase1_batch03_plus_batch04_tuning.json`). Chosen alpha 0.05, beta 0.25, alpha_c 0.05 (success 0.937; beta 0.5 ties and loses on the beta tie-break). No test seed was run; stopped for review.
+- 3 Dec 2026 (02:44 machine clock): Phase 1 Step 3 part 2: wrote the pre-registered expectation for Fresh10A/B (PoE batch03 plus batch04 success 86-92%, not above true dynamics; frozen alpha 0.05, beta 0.25, alpha_c 0.05) into this file, then wrote `poe/evaluate_fresh10.py`. The script has not been run in any form (not even a smoke test); no test seed used. Stopped for the user's review.
+- 3 Dec 2026: smoke-tested `poe/evaluate_fresh10.py` on non-registered scratch seeds (71,000+), output outside the project: exit code 0, no errors, all five agents completed; numbers not read. Registered seeds not run.
+- 3 Dec 2026: the registered Fresh10 test (`poe/evaluate_fresh10.py`, planner seeds 81,000-81,099 per level) ran once; outputs `poe/results/phase1_fresh10_zero_shot.json` and `poe/results/phase1_fresh10_run_log.txt`.
+- 3 Dec 2026 (03:08 machine clock): Phase 1 Step 4 pre-registered in this file (expected outcome, design, label). Walkable-support fit started; script written. Nothing run on seeds 82,000+.
+- 3 Dec 2026: Phase 1 Step 4: fitted the walkable-support model (`poe/results/phase1_batch03_plus_batch04_walkable_train_fit.json`, full train file only) and wrote `poe/run_phase1_larger_maps.py`. Added a note on the weight arithmetic behind the pre-registered expectation (prediction itself unchanged). Nothing run on seeds 82,000+; stopped for review.
+- 3 Dec 2026: Phase 1 Step 4 registered run made once (`python -m poe.run_phase1_larger_maps --confirm-test-run`); outputs `poe/results/phase1_larger_maps_local.json`, `poe/results/phase1_larger_maps_walkable.json`, `poe/results/phase1_larger_maps_support_summary.json`, `poe/results/phase1_larger_maps_run_log.txt`. Result logged in section 4: local 92.2% vs walkable 91.7% overall; the registered prediction (walkable lower on each map, gap growing with size) is not supported (walkable lower only on Big20x2). Stopped for review.
+- 3 Dec 2026: the registered larger-map Step 4 run (local vs walkable support, seeds 82,000-82,059) finished once; outputs `poe/results/phase1_larger_maps_*.json`. Dated note added under the registered prediction (not supported as written). Wrote the pre-registered expectation for the 10x10 final test (section 4) and `poe/evaluate_final10.py` (seeds 14,000-14,099, one-step base 14,500). The script has not been run in any form; stopped for review.
+- 3 Dec 2026: the registered 10x10 final test (`poe/evaluate_final10.py`, seeds 14,000-14,099 per level, one-step base 14,500) was run once by the user; outputs `poe/results/phase1_final10_test.json` and `poe/results/phase1_final10_run_log.txt`. Result logged in section 4: PoE batch03_plus_batch04 94.0% (inside the registered 88-96%), batch02 84.3%, MLP planner-aug 87.7%, true dynamics 92.0%, A* 65.7%, Q-learning 97.7%. Prediction supported. Stopped for review.
+- 3 Dec 2026: the registered 10x10 final test (seeds 14,000-14,099) ran once; outputs `poe/results/phase1_final10_test.json` and `poe/results/phase1_final10_run_log.txt`.
+- 3 Dec 2026: Phase 1 Step 5 (beta sweep): registered the new analysis range 15,000-15,099 per level (overlap scan on all saved JSONs and scripts; see section 4), wrote the expected outcome, and wrote `poe/beta_sweep.py`. The script has not been run in any form; stopped for review.
+- 3 Dec 2026: Phase 1 Step 5 (beta sweep) ran: first attempt interrupted by a power loss (no JSON), repeated once with identical settings; result `poe/results/phase1_beta_sweep.json` and logged under the Step 5 section. Beta 0 is clearly worse for both models; at beta 0.25 and 0.5 the combined model is 1.3 points above `batch02`, not significant. Added by the reviewer at the user's request.
+- 3 Dec 2026: Step 6 (multi-step rollout) is promoted from optional to planned, because the project brief lists "multi-step prediction error" as a required metric and the saved rollout (`poe/results/step3_multistep_metrics.json`) is for the old `batch02` experts only. It will use the combined model (`batch03_plus_batch04`), not `batch03` alone as the Phase 1 protocol line says. Decision by the user and reviewer; no result yet.
+- 3 Dec 2026: Phase 1 Step 6 prepared: wrote `poe/phase1_multistep.py` (imports `poe/multistep_error.py` unchanged; replaces the batch02-only one-step check by a computed k = 1 equality check), wrote the dated expected outcome (section 4) and `poe/check_batch04_examples_vs_eval.py`. Result of the example check (`poe/results/batch04_examples_vs_eval_check.json`): none of the 45 batch04 examples appears in `transitions_game2_eval.pkl`. Smoke test for timing only; the full rollout is not run; stopped for the user to run it.
+- 3 Dec 2026: Phase 1 complete. The registered Step 6 rollout (`poe/phase1_multistep.py`) was run once by the user (`poe/results/phase1_multistep_combined.json`, `poe/results/phase1_multistep_run_log.txt`); its result block and a Phase 1 results summary (one table per step, each naming its source file) were generated by `poe/make_phase1_summary.py` from the saved result JSONs and added to section 4 (also saved as `poe/results/phase1_step6_result.md` and `poe/results/phase1_results_summary.md`). Chaser k=10 prediction (0.90-0.99) was not held: measured 0.9963, above the range; the other Step 6 predictions held. No heavy job was run for this entry.

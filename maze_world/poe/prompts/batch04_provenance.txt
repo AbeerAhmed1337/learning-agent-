@@ -1,0 +1,10 @@
+batch04 provenance
+
+Writer: Claude Opus 5.5
+Date and time: 3 Dec 2026, about 02:00 to 02:08 (Asia/Karachi)
+Chat setup: new chat, memory paused, "Search and reference chats" off (confirmed)
+Known leak: the account's artifact list (titles only) was visible, including two maze-project artifacts
+Stage 1: batch04_stage1.txt pasted unedited
+Stage 2: batch04_stage2_template.txt with the Stage 1 reply and the 45 examples filled in, pasted unedited
+Output: three chaser functions, saved verbatim as poe/experts/batch04.py
+Edits after generation: none

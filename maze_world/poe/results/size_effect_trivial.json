@@ -1,0 +1,702 @@
+{
+  "experts": [
+    "poe.trivial_experts.chaser_stays_put",
+    "poe.trivial_experts.patrol_lists_self_and_neighbors",
+    "poe.trivial_experts.patrol_stays_put",
+    "poe.trivial_experts.player_moves_as_commanded",
+    "poe.trivial_experts.player_never_moves"
+  ],
+  "episodes_per_level": 60,
+  "seeds": {
+    "fit": 72000,
+    "seen": 73000,
+    "unseen": 74000
+  },
+  "fit_records": 17293,
+  "supports": {
+    "local": {
+      "weights": {
+        "player": {
+          "poe.trivial_experts.player_moves_as_commanded": 2.661863533676463,
+          "poe.trivial_experts.player_never_moves": 0.0
+        },
+        "patrol": {
+          "poe.trivial_experts.patrol_lists_self_and_neighbors": 0.0,
+          "poe.trivial_experts.patrol_stays_put": 0.5567581540292513
+        },
+        "chaser": {
+          "poe.trivial_experts.chaser_stays_put": 0.9329024347848781
+        }
+      },
+      "eval": {
+        "training levels, other seeds": {
+          "player": {
+            "n": 19095,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999873489977161,
+            "nll": 1.2651087346206473e-05,
+            "uniform_nll": 1.2829445312429093,
+            "per_level": {
+              "0": {
+                "n": 9738,
+                "top1": 1.0,
+                "nll": 1.38525906990453e-05
+              },
+              "1": {
+                "n": 5014,
+                "top1": 1.0,
+                "nll": 1.1294631905396545e-05
+              },
+              "2": {
+                "n": 4343,
+                "top1": 1.0,
+                "nll": 1.1523071672772553e-05
+              }
+            },
+            "mean_support_size": 3.66598586017282,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 23438,
+            "top1": 0.8048894956907586,
+            "mean_prob_true": 0.6590737574762554,
+            "nll": 0.7194192216522255,
+            "uniform_nll": 1.4219814513637443,
+            "per_level": {
+              "0": {
+                "n": 9738,
+                "top1": 0.8030396385294721,
+                "nll": 0.7536743979604953
+              },
+              "1": {
+                "n": 5014,
+                "top1": 0.8055444754686877,
+                "nll": 0.6881688223729825
+              },
+              "2": {
+                "n": 8686,
+                "top1": 0.8065853096937601,
+                "nll": 0.6990545653197586
+              }
+            },
+            "mean_support_size": 4.194641180988139,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 9357,
+            "top1": 0.9524420220156032,
+            "mean_prob_true": 0.9051617164458511,
+            "nll": 0.25538528551940654,
+            "uniform_nll": 1.5736885371450866,
+            "per_level": {
+              "1": {
+                "n": 5014,
+                "top1": 0.9557239728759473,
+                "nll": 0.2413880310442154
+              },
+              "2": {
+                "n": 4343,
+                "top1": 0.9486530048353673,
+                "nll": 0.2715451367601637
+              }
+            },
+            "mean_support_size": 4.84792134231057,
+            "skipped_outside_support": 0
+          }
+        },
+        "Big15": {
+          "player": {
+            "n": 8459,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999838886812,
+            "nll": 1.6111453316041116e-05,
+            "uniform_nll": 1.4686441570027564,
+            "per_level": {
+              "3": {
+                "n": 8459,
+                "top1": 1.0,
+                "nll": 1.6111453316041116e-05
+              }
+            },
+            "mean_support_size": 4.395200378295307,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 8459,
+            "top1": 0.8032864404775978,
+            "mean_prob_true": 0.6280837008972091,
+            "nll": 0.7691828688004293,
+            "uniform_nll": 1.5959052676978203,
+            "per_level": {
+              "3": {
+                "n": 8459,
+                "top1": 0.8032864404775978,
+                "nll": 0.7691828688004293
+              }
+            },
+            "mean_support_size": 4.939354533632817,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 8459,
+            "top1": 0.9776569334436694,
+            "mean_prob_true": 0.9275466072794123,
+            "nll": 0.1488672306387831,
+            "uniform_nll": 1.6063918620734374,
+            "per_level": {
+              "3": {
+                "n": 8459,
+                "top1": 0.9776569334436694,
+                "nll": 0.1488672306387831
+              }
+            },
+            "mean_support_size": 4.986759664262915,
+            "skipped_outside_support": 0
+          }
+        },
+        "Big20": {
+          "player": {
+            "n": 13928,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999829730023638,
+            "nll": 1.702714645748136e-05,
+            "uniform_nll": 1.5142919536707642,
+            "per_level": {
+              "4": {
+                "n": 13928,
+                "top1": 1.0,
+                "nll": 1.702714645748136e-05
+              }
+            },
+            "mean_support_size": 4.588167719701321,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 13928,
+            "top1": 0.8012636415852958,
+            "mean_prob_true": 0.6249705995015371,
+            "nll": 0.776990185828173,
+            "uniform_nll": 1.605544755988856,
+            "per_level": {
+              "4": {
+                "n": 13928,
+                "top1": 0.8012636415852958,
+                "nll": 0.776990185828173
+              }
+            },
+            "mean_support_size": 4.9825531303848365,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 13928,
+            "top1": 0.9959075244112578,
+            "mean_prob_true": 0.9445224655167572,
+            "nll": 0.07060388446159804,
+            "uniform_nll": 1.6089572758359214,
+            "per_level": {
+              "4": {
+                "n": 13928,
+                "top1": 0.9959075244112578,
+                "nll": 0.07060388446159804
+              }
+            },
+            "mean_support_size": 4.997846065479609,
+            "skipped_outside_support": 0
+          }
+        },
+        "Big20x2": {
+          "player": {
+            "n": 12188,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999830635576955,
+            "nll": 1.6936589658019232e-05,
+            "uniform_nll": 1.5099299689337464,
+            "per_level": {
+              "5": {
+                "n": 12188,
+                "top1": 1.0,
+                "nll": 1.6936589658019232e-05
+              }
+            },
+            "mean_support_size": 4.569084345257631,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 24376,
+            "top1": 0.8017722349852314,
+            "mean_prob_true": 0.627891579787841,
+            "nll": 0.7717119609543904,
+            "uniform_nll": 1.5909280559868841,
+            "per_level": {
+              "5": {
+                "n": 24376,
+                "top1": 0.8017722349852314,
+                "nll": 0.7717119609543904
+              }
+            },
+            "mean_support_size": 4.917049556941254,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 12188,
+            "top1": 0.9967180833606827,
+            "mean_prob_true": 0.9452699029680398,
+            "nll": 0.06713891800892534,
+            "uniform_nll": 1.6092548278005963,
+            "per_level": {
+              "5": {
+                "n": 12188,
+                "top1": 0.9967180833606827,
+                "nll": 0.06713891800892534
+              }
+            },
+            "mean_support_size": 4.999179520840171,
+            "skipped_outside_support": 0
+          }
+        },
+        "Fresh10A": {
+          "player": {
+            "n": 3662,
+            "top1": 1.0,
+            "mean_prob_true": 0.999987535389739,
+            "nll": 1.2464693690363665e-05,
+            "uniform_nll": 1.269986910345124,
+            "per_level": {
+              "6": {
+                "n": 3662,
+                "top1": 1.0,
+                "nll": 1.2464693690363665e-05
+              }
+            },
+            "mean_support_size": 3.6267067176406336,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 3662,
+            "top1": 0.8066630256690334,
+            "mean_prob_true": 0.6429727535764488,
+            "nll": 0.7415908353339428,
+            "uniform_nll": 1.5222557696808958,
+            "per_level": {
+              "6": {
+                "n": 3662,
+                "top1": 0.8066630256690334,
+                "nll": 0.7415908353339428
+              }
+            },
+            "mean_support_size": 4.632441288913162,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 3662,
+            "top1": 0.9309120699071546,
+            "mean_prob_true": 0.8844654426614724,
+            "nll": 0.348694549641829,
+            "uniform_nll": 1.588967362764609,
+            "per_level": {
+              "6": {
+                "n": 3662,
+                "top1": 0.9309120699071546,
+                "nll": 0.348694549641829
+              }
+            },
+            "mean_support_size": 4.910158383397051,
+            "skipped_outside_support": 0
+          }
+        },
+        "Fresh10B": {
+          "player": {
+            "n": 2509,
+            "top1": 1.0,
+            "mean_prob_true": 0.999985355489086,
+            "nll": 1.464462317817504e-05,
+            "uniform_nll": 1.3936208698159094,
+            "per_level": {
+              "7": {
+                "n": 2509,
+                "top1": 1.0,
+                "nll": 1.464462317817504e-05
+              }
+            },
+            "mean_support_size": 4.086090075727381,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 2509,
+            "top1": 0.8102829812674373,
+            "mean_prob_true": 0.6419029029448793,
+            "nll": 0.7376819551736028,
+            "uniform_nll": 1.546025655723446,
+            "per_level": {
+              "7": {
+                "n": 2509,
+                "top1": 0.8102829812674373,
+                "nll": 0.7376819551736028
+              }
+            },
+            "mean_support_size": 4.715823037066561,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 2509,
+            "top1": 0.9481865284974094,
+            "mean_prob_true": 0.9006080145773095,
+            "nll": 0.2745450154394964,
+            "uniform_nll": 1.5901598824601202,
+            "per_level": {
+              "7": {
+                "n": 2509,
+                "top1": 0.9481865284974094,
+                "nll": 0.2745450154394964
+              }
+            },
+            "mean_support_size": 4.915105619768832,
+            "skipped_outside_support": 0
+          }
+        }
+      }
+    },
+    "walkable": {
+      "weights": {
+        "player": {
+          "poe.trivial_experts.player_moves_as_commanded": 3.316598588894598,
+          "poe.trivial_experts.player_never_moves": 0.0
+        },
+        "patrol": {
+          "poe.trivial_experts.patrol_lists_self_and_neighbors": 3.895589167239771,
+          "poe.trivial_experts.patrol_stays_put": 0.5567742763955945
+        },
+        "chaser": {
+          "poe.trivial_experts.chaser_stays_put": 1.4945664012351003
+        }
+      },
+      "eval": {
+        "training levels, other seeds": {
+          "player": {
+            "n": 19095,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999874202431327,
+            "nll": 1.257983623672686e-05,
+            "uniform_nll": 4.006932784051715,
+            "per_level": {
+              "0": {
+                "n": 9738,
+                "top1": 1.0,
+                "nll": 1.3264008686064699e-05
+              },
+              "1": {
+                "n": 5014,
+                "top1": 1.0,
+                "nll": 1.186780553119604e-05
+              },
+              "2": {
+                "n": 4343,
+                "top1": 1.0,
+                "nll": 1.186780553119604e-05
+              }
+            },
+            "mean_support_size": 55.0598586017282,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 23438,
+            "top1": 0.8048894956907586,
+            "mean_prob_true": 0.6590727140845865,
+            "nll": 0.7194341469984856,
+            "uniform_nll": 3.9966137461074593,
+            "per_level": {
+              "0": {
+                "n": 9738,
+                "top1": 0.8030396385294721,
+                "nll": 0.7536946182015306
+              },
+              "1": {
+                "n": 5014,
+                "top1": 0.8055444754686877,
+                "nll": 0.688179268258175
+              },
+              "2": {
+                "n": 8686,
+                "top1": 0.8065853096937601,
+                "nll": 0.6990661402552971
+              }
+            },
+            "mean_support_size": 54.492874818670536,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 9357,
+            "top1": 0.9524420220156032,
+            "mean_prob_true": 0.9051580301460362,
+            "nll": 0.37829973202985523,
+            "uniform_nll": 3.9512437185814306,
+            "per_level": {
+              "1": {
+                "n": 5014,
+                "top1": 0.9557239728759473,
+                "nll": 0.35571094174691736
+              },
+              "2": {
+                "n": 4343,
+                "top1": 0.9486530048353673,
+                "nll": 0.40437852421927506
+              }
+            },
+            "mean_support_size": 52.0,
+            "skipped_outside_support": 0
+          }
+        },
+        "Big15": {
+          "player": {
+            "n": 8459,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999630015203763,
+            "nll": 3.6999164084505765e-05,
+            "uniform_nll": 5.075173815233826,
+            "per_level": {
+              "3": {
+                "n": 8459,
+                "top1": 1.0,
+                "nll": 3.6999164084505765e-05
+              }
+            },
+            "mean_support_size": 160.0,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 8459,
+            "top1": 0.8032864404775978,
+            "mean_prob_true": 0.6280464391073564,
+            "nll": 0.769255561955358,
+            "uniform_nll": 5.075173815233826,
+            "per_level": {
+              "3": {
+                "n": 8459,
+                "top1": 0.8032864404775978,
+                "nll": 0.769255561955358
+              }
+            },
+            "mean_support_size": 160.0,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 8459,
+            "top1": 0.9776569334436694,
+            "mean_prob_true": 0.8406325327514848,
+            "nll": 0.3048089868249027,
+            "uniform_nll": 5.075173815233826,
+            "per_level": {
+              "3": {
+                "n": 8459,
+                "top1": 0.9776569334436694,
+                "nll": 0.3048089868249027
+              }
+            },
+            "mean_support_size": 160.0,
+            "skipped_outside_support": 0
+          }
+        },
+        "Big20": {
+          "player": {
+            "n": 13928,
+            "top1": 1.0,
+            "mean_prob_true": 0.999927169124849,
+            "nll": 7.283352744735794e-05,
+            "uniform_nll": 5.749392985908254,
+            "per_level": {
+              "4": {
+                "n": 13928,
+                "top1": 1.0,
+                "nll": 7.283352744735794e-05
+              }
+            },
+            "mean_support_size": 314.0,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 13928,
+            "top1": 0.8012636415852958,
+            "mean_prob_true": 0.6248844856451582,
+            "nll": 0.7771414384904153,
+            "uniform_nll": 5.749392985908254,
+            "per_level": {
+              "4": {
+                "n": 13928,
+                "top1": 0.8012636415852958,
+                "nll": 0.7771414384904153
+              }
+            },
+            "mean_support_size": 314.0,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 13928,
+            "top1": 0.9959075244112578,
+            "mean_prob_true": 0.7539468718605964,
+            "nll": 0.3065041311819754,
+            "uniform_nll": 5.749392985908254,
+            "per_level": {
+              "4": {
+                "n": 13928,
+                "top1": 0.9959075244112578,
+                "nll": 0.3065041311819754
+              }
+            },
+            "mean_support_size": 314.0,
+            "skipped_outside_support": 0
+          }
+        },
+        "Big20x2": {
+          "player": {
+            "n": 12188,
+            "top1": 1.0,
+            "mean_prob_true": 0.999927169124849,
+            "nll": 7.283352744735794e-05,
+            "uniform_nll": 5.749392985908254,
+            "per_level": {
+              "5": {
+                "n": 12188,
+                "top1": 1.0,
+                "nll": 7.283352744735794e-05
+              }
+            },
+            "mean_support_size": 314.0,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 24376,
+            "top1": 0.8017722349852314,
+            "mean_prob_true": 0.6278086478734276,
+            "nll": 0.7718577780470055,
+            "uniform_nll": 5.749392985908254,
+            "per_level": {
+              "5": {
+                "n": 24376,
+                "top1": 0.8017722349852314,
+                "nll": 0.7718577780470055
+              }
+            },
+            "mean_support_size": 314.0,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 12188,
+            "top1": 0.9967180833606827,
+            "mean_prob_true": 0.7545598697485109,
+            "nll": 0.30092527065065267,
+            "uniform_nll": 5.749392985908254,
+            "per_level": {
+              "5": {
+                "n": 12188,
+                "top1": 0.9967180833606827,
+                "nll": 0.30092527065065267
+              }
+            },
+            "mean_support_size": 314.0,
+            "skipped_outside_support": 0
+          }
+        },
+        "Fresh10A": {
+          "player": {
+            "n": 3662,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999872014740506,
+            "nll": 1.2798607851749466e-05,
+            "uniform_nll": 4.02535169073515,
+            "per_level": {
+              "6": {
+                "n": 3662,
+                "top1": 1.0,
+                "nll": 1.2798607851749466e-05
+              }
+            },
+            "mean_support_size": 56.0,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 3662,
+            "top1": 0.8066630256690334,
+            "mean_prob_true": 0.6429688801826292,
+            "nll": 0.7416100757465561,
+            "uniform_nll": 4.02535169073515,
+            "per_level": {
+              "6": {
+                "n": 3662,
+                "top1": 0.8066630256690334,
+                "nll": 0.7416100757465561
+              }
+            },
+            "mean_support_size": 56.0,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 3662,
+            "top1": 0.9309120699071546,
+            "mean_prob_true": 0.8812841167237527,
+            "nll": 0.5303746023296051,
+            "uniform_nll": 4.02535169073515,
+            "per_level": {
+              "6": {
+                "n": 3662,
+                "top1": 0.9309120699071546,
+                "nll": 0.5303746023296051
+              }
+            },
+            "mean_support_size": 56.0,
+            "skipped_outside_support": 0
+          }
+        },
+        "Fresh10B": {
+          "player": {
+            "n": 2509,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999867360792807,
+            "nll": 1.3264008686064699e-05,
+            "uniform_nll": 4.060443010546421,
+            "per_level": {
+              "7": {
+                "n": 2509,
+                "top1": 1.0,
+                "nll": 1.3264008686064699e-05
+              }
+            },
+            "mean_support_size": 58.0,
+            "skipped_outside_support": 0
+          },
+          "patrol": {
+            "n": 2509,
+            "top1": 0.8102829812674373,
+            "mean_prob_true": 0.6418982725163167,
+            "nll": 0.7377020893198595,
+            "uniform_nll": 4.060443010546421,
+            "per_level": {
+              "7": {
+                "n": 2509,
+                "top1": 0.8102829812674373,
+                "nll": 0.7377020893198595
+              }
+            },
+            "mean_support_size": 58.0,
+            "skipped_outside_support": 0
+          },
+          "chaser": {
+            "n": 2509,
+            "top1": 0.9481865284974094,
+            "mean_prob_true": 0.8958805559028167,
+            "nll": 0.41341844590755694,
+            "uniform_nll": 4.060443010546421,
+            "per_level": {
+              "7": {
+                "n": 2509,
+                "top1": 0.9481865284974094,
+                "nll": 0.41341844590755694
+              }
+            },
+            "mean_support_size": 58.0,
+            "skipped_outside_support": 0
+          }
+        }
+      }
+    }
+  }
+}

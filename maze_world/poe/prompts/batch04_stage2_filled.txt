@@ -1,0 +1,222 @@
+Use the causal hypotheses below and the transition examples to write small,
+independent Python expert functions.
+
+CAUSAL HYPOTHESES:
+I worked out hypotheses for each object type: the player, chasers, patrols, the collision freeze and the tick counter. For each one I say how strong the evidence is and cite example numbers.
+
+One limit applies throughout. The "before" tick is always 2, 5, 8, 11 or 14, so nothing is known about behaviour at any other tick value.
+
+## 1. Tick counter (strongly supported)
+
+- **H1.** Each transition adds 1 to `tick`, and it wraps to 0 when it reaches `tick_period` (15). After tick 14 comes tick 0. This holds in every example, including the frozen ones (for example 15, 17, 31 and 41).
+
+## 2. Player
+
+- **H2. Normal move (strong).** The player moves one cell in the direction of the action. Seen in all of examples 1–15.
+- **H3. Wall block (strong).** If the target cell is a wall or off the board, the player stays put.
+  - Off the board: examples 16, 29 (top edge) and 28 (left edge).
+  - Interior walls: examples 17, 19, 21, 22, 23 and 30.
+  - Examples 19 and 30 hit the same target cell and both stay. The wall cells inferred here also explain chaser routing (see H7), which independently suggests the wall check is the same `is_wall` the pathfinding uses.
+- **H4. WAIT (strong).** The player stays put. Examples 18, 20, 24, 25, 26 and 27.
+- **H5. Enemies don't block (strong).** The player can step into a cell that held a chaser or a patrol before the move. Chasers: examples 31, 32, 34–40 and 42–45. Patrols: examples 33 and 41.
+
+## 3. Collision freeze (strongly supported)
+
+- **H6.** If the player's new cell matches a chaser's or patrol's position before the move, nothing else updates that tick. Only the player and the tick change. In that case:
+  - The chaser doesn't move, and `last_seen` and `memory_left` stay the same (all of examples 31–45).
+  - Chasers far from the player still freeze (examples 33 and 41). This makes it look like a global "caught / episode over" state, not a local block.
+  - Patrols don't move even at tick 14, when they normally would (examples 31, 32, 34 and 41).
+- **Not a freeze (strong):** a chaser moving onto the player's cell on its own move. That chaser still updates normally in that same tick (examples 11 and 18).
+
+## 4. Chaser
+
+- **H7. Movement (strong).** The chaser moves exactly one cell every tick along a shortest path that goes around walls. A greedy step toward the player doesn't fit:
+  - Example 19: the chaser goes right, away from the player, because the cell above is a wall and the route around is shorter.
+  - Examples 20, 21 and 23 show the same kind of detour.
+  - Example 1 picks LEFT over UP even though both directions tie on distance, which suggests the UP cell is a wall.
+  - Moves were seen at every observed tick (2, 5, 8, 11, 14). Whether it also moves at the unobserved ticks is unknown.
+- **H8. Target (strong).** The chaser heads for the player's cell after the player moves, not before:
+  - Example 14 settles it. The chaser at (4,2) moves to (5,2), toward the player's new cell (5,1). The player's old cell (4,1) was right beside it.
+  - Example 1 also shows `last_seen` set to the player's new cell.
+- **H9. Tie-break (strong).** When several shortest paths exist, the first step follows the order UP, DOWN, LEFT, RIGHT, the same order as the action IDs.
+  - UP beats LEFT in examples 2, 7, 8, 9 and 13.
+  - DOWN beats LEFT in examples 10 and 14.
+  - UP beats RIGHT in example 12.
+  - No counterexamples.
+- **H10. Sight and memory (strong for "within sight", one example for "out of sight").**
+  - When the chaser sees the player, `last_seen` becomes the player's new cell and `memory_left` doesn't change (it stays 12 in every such example).
+  - When it can't see the player, `last_seen` stays the same and `memory_left` drops by 1. Only example 15 shows this: 12 becomes 11.
+  - In example 15 the out-of-sight chaser still moves one step, consistent with heading for `last_seen`. But a step toward the player's actual cell would be the same move, so that part is uncertain.
+- **H11. Sight rule (moderate).** The best fit is a Manhattan-distance radius, measured from the chaser's cell before it moves to the player's new cell:
+  - The largest distance where the player was seen is 5 (examples 2, 13 and 22). The only out-of-sight case is at 6 (example 15).
+  - "Radius 4, measured after the chaser moves" fits the data equally well. I can't tell the two apart from these examples.
+  - Ruled out:
+    - Path distance: seen at path distance 7 (example 22) but not at 6 (example 15).
+    - Chebyshev distance (larger of the row and column gaps): seen at 4 but not at 3.
+    - A straight line of sight blocked by walls: example 2's straight line crosses an inferred wall, yet the player was seen.
+- **H12. Shared cells (weak).** A chaser and a patrol can share a cell (example 30, before state). Whether chasers avoid patrols at all is unknown; example 8 is a tie either way.
+
+## 5. Patrol
+
+- **H13. When patrols move (strong for the observed ticks).** Patrols only moved on ticks where tick 14 wrapped to 0 (examples 15, 17, 19, 25, 26, 27 and 28). They never moved at ticks 2, 5, 8 or 11.
+  - "Moves when `tick` is `tick_period` − 1" fits.
+  - "Moves every 15th tick" and "moves on some other subset of ticks" can't be ruled out, because 9 of the 15 tick values never appear.
+- **H14. Target rule (strong).** In every example, the target is the route point one step past `route_index` in the patrol's direction (wrapping around the route). For instance:
+  - Example 9 wraps: index 0, direction −1, target is the 4th route point (5,2).
+  - Examples 8, 12 and 13 show the same rule on the second route.
+- **H15. Arrival update (strong, 3 cases).** When a patrol steps onto its target, `route_index` becomes that point's index and the target moves on one more step. `direction` stays the same.
+  - Example 15 (A): index 2 becomes 1, and the target becomes (3,2).
+  - Example 26 (A): index 0 becomes 3 (wrap), and the target becomes (5,7).
+  - Example 28 (B): index 2 becomes 1, and the target becomes (7,3).
+  - A direction reversal was never seen.
+- **H16. Step rule (moderate).** A patrol moves one cell along a shortest path that avoids walls, toward its target. 11 of the 13 observed patrol moves fit:
+  - Example 28 (A) goes right to get around a wall, which is a real shortest-path detour.
+  - Example 25 (A) is consistent with UP winning a tie.
+  - Example 19 (A) chose LEFT where UP-first would pick UP, unless the cell above (4,3) is a wall. That is plausible, but no example confirms it.
+- **Unexplained:** two moves go away from the target, and the patrol's state doesn't change:
+  - Example 26 (B): (7,4) goes to (6,4) even though the target (7,3) is right next to it.
+  - Example 27 (A): (3,2) goes to (3,1) while the target is (3,7).
+  - I couldn't find a rule in the given scene that explains both. I checked the player action, distance to the player, the chaser's position and coins.
+  - Many patrols also start off their route, for example at (2,8), (6,1) and (4,2). Together with these two moves, that suggests some random or hidden movement. A patrol expert could return a list of candidate cells on move ticks, or abstain, instead of a single cell.
+
+## 6. Not supported by any example
+
+- **Coins and the exit:** coins never change, and the player never steps onto a coin or the exit.
+- **Memory running out:** nothing shows what happens when `memory_left` reaches 0, or whether it resets to 12 when the chaser sees the player again. It never fell below 11.
+- **Chaser at its target:** what a chaser does once it reaches its target or `last_seen` is never shown.
+- **Unobserved ticks:** behaviour at ticks 0, 1, 3, 4, 6, 7, 9, 10, 12 and 13 is unknown.
+- **Patrols and occupied cells:** whether patrols avoid the player, chasers or each other is unknown.
+
+## How these map onto the expert functions
+
+- **Player:**
+  1. Find the cell one step in the action's direction.
+  2. If it's a wall, or the action is WAIT, stay put.
+  3. Otherwise move there.
+- **Chaser:**
+  1. If the player's predicted new cell holds a chaser or patrol (before the move), stay put.
+  2. Otherwise take the first step of the shortest path toward the player's new cell, using UP/DOWN/LEFT/RIGHT tie-breaks.
+  3. Head for `last_seen` instead if the player is beyond the sight radius. The radius is the shakiest part.
+- **Patrol:**
+  1. Stay put if the freeze applies, or if it isn't a tick-14 step.
+  2. Otherwise take the first shortest-path step toward the target.
+  3. Consider returning a list of cells or abstaining, because of the two unexplained moves.
+
+TRANSITION EXAMPLES:
+GROUP 1
+Example 1:
+{"before":{"player":{"pos":[4,5]},"patrols":[{"pos":[4,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[3,2]}],"chasers":[{"pos":[5,6],"last_seen":[4,5],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":0,"name":"UP"},"after":{"player":{"pos":[3,5]},"patrols":[{"pos":[4,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[3,2]}],"chasers":[{"pos":[5,5],"last_seen":[3,5],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 2:
+{"before":{"player":{"pos":[3,6]},"patrols":[{"pos":[4,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]}],"chasers":[{"pos":[6,7],"last_seen":[3,6],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[3,5]},"patrols":[{"pos":[4,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]}],"chasers":[{"pos":[5,7],"last_seen":[3,5],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+Example 3:
+{"before":{"player":{"pos":[5,4]},"patrols":[{"pos":[5,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]}],"chasers":[{"pos":[5,6],"last_seen":[5,4],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":5,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[5,3]},"patrols":[{"pos":[5,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]}],"chasers":[{"pos":[5,5],"last_seen":[5,3],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":6,"tick_period":15}}
+Example 4:
+{"before":{"player":{"pos":[4,2]},"patrols":[{"pos":[3,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]}],"chasers":[{"pos":[5,4],"last_seen":[4,2],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[4,1]},"patrols":[{"pos":[3,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]}],"chasers":[{"pos":[5,3],"last_seen":[4,1],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+Example 5:
+{"before":{"player":{"pos":[8,1]},"patrols":[{"pos":[5,4],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]}],"chasers":[{"pos":[7,5],"last_seen":[8,1],"memory_left":12}],"coins":[[1,7],[3,4],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":8,"tick_period":15},"action":{"id":0,"name":"UP"},"after":{"player":{"pos":[7,1]},"patrols":[{"pos":[5,4],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]}],"chasers":[{"pos":[7,4],"last_seen":[7,1],"memory_left":12}],"coins":[[1,7],[3,4],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":9,"tick_period":15}}
+Example 6:
+{"before":{"player":{"pos":[5,4]},"patrols":[{"pos":[3,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]}],"chasers":[{"pos":[5,7],"last_seen":[5,4],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[5,3]},"patrols":[{"pos":[3,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]}],"chasers":[{"pos":[5,6],"last_seen":[5,3],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 7:
+{"before":{"player":{"pos":[5,3]},"patrols":[{"pos":[2,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]}],"chasers":[{"pos":[6,7],"last_seen":[5,3],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":8,"tick_period":15},"action":{"id":3,"name":"RIGHT"},"after":{"player":{"pos":[5,4]},"patrols":[{"pos":[2,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]}],"chasers":[{"pos":[5,7],"last_seen":[5,4],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":9,"tick_period":15}}
+Example 8:
+{"before":{"player":{"pos":[7,2]},"patrols":[{"pos":[3,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[8,3],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[8,4],"last_seen":[7,2],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":3,"name":"RIGHT"},"after":{"player":{"pos":[7,3]},"patrols":[{"pos":[3,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[8,3],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[7,4],"last_seen":[7,3],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+Example 9:
+{"before":{"player":{"pos":[5,3]},"patrols":[{"pos":[3,2],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[5,2]}],"chasers":[{"pos":[6,7],"last_seen":[5,3],"memory_left":12}],"coins":[[1,7],[3,4],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":3,"name":"RIGHT"},"after":{"player":{"pos":[5,4]},"patrols":[{"pos":[3,2],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[5,2]}],"chasers":[{"pos":[5,7],"last_seen":[5,4],"memory_left":12}],"coins":[[1,7],[3,4],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+Example 10:
+{"before":{"player":{"pos":[7,4]},"patrols":[{"pos":[5,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]}],"chasers":[{"pos":[7,7],"last_seen":[7,4],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[8,4]},"patrols":[{"pos":[5,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]}],"chasers":[{"pos":[8,7],"last_seen":[8,4],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 11:
+{"before":{"player":{"pos":[3,5]},"patrols":[{"pos":[3,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]}],"chasers":[{"pos":[5,5],"last_seen":[3,5],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":8,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[4,5]},"patrols":[{"pos":[3,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]}],"chasers":[{"pos":[4,5],"last_seen":[4,5],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":9,"tick_period":15}}
+Example 12:
+{"before":{"player":{"pos":[3,7]},"patrols":[{"pos":[4,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]},{"pos":[8,3],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[7,3]}],"chasers":[{"pos":[6,7],"last_seen":[3,7],"memory_left":12}],"coins":[[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":5,"tick_period":15},"action":{"id":3,"name":"RIGHT"},"after":{"player":{"pos":[3,8]},"patrols":[{"pos":[4,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]},{"pos":[8,3],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[7,3]}],"chasers":[{"pos":[5,7],"last_seen":[3,8],"memory_left":12}],"coins":[[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":6,"tick_period":15}}
+Example 13:
+{"before":{"player":{"pos":[3,6]},"patrols":[{"pos":[5,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[3,2]},{"pos":[8,2],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":0,"target":[8,3]}],"chasers":[{"pos":[6,7],"last_seen":[3,6],"memory_left":12}],"coins":[[1,6],[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":8,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[3,5]},"patrols":[{"pos":[5,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[3,2]},{"pos":[8,2],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":0,"target":[8,3]}],"chasers":[{"pos":[5,7],"last_seen":[3,5],"memory_left":12}],"coins":[[1,6],[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":9,"tick_period":15}}
+Example 14:
+{"before":{"player":{"pos":[4,1]},"patrols":[{"pos":[3,7],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]},{"pos":[8,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[4,2],"last_seen":[4,1],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":5,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[5,1]},"patrols":[{"pos":[3,7],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]},{"pos":[8,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[5,2],"last_seen":[5,1],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":6,"tick_period":15}}
+Example 15:
+{"before":{"player":{"pos":[3,5]},"patrols":[{"pos":[3,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[7,6],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[6,7],"last_seen":[3,5],"memory_left":12}],"coins":[[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[3,4]},"patrols":[{"pos":[3,7],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]},{"pos":[7,5],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[5,7],"last_seen":[3,5],"memory_left":11}],"coins":[[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+GROUP 2
+Example 16:
+{"before":{"player":{"pos":[1,8]},"patrols":[{"pos":[5,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[7,3],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[4,8],"last_seen":[1,8],"memory_left":12}],"coins":[[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":0,"name":"UP"},"after":{"player":{"pos":[1,8]},"patrols":[{"pos":[5,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[7,3],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[3,8],"last_seen":[1,8],"memory_left":12}],"coins":[[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+Example 17:
+{"before":{"player":{"pos":[4,5]},"patrols":[{"pos":[5,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]},{"pos":[8,3],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[3,7],"last_seen":[4,5],"memory_left":12}],"coins":[[1,6],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[4,5]},"patrols":[{"pos":[5,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]},{"pos":[8,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[3,6],"last_seen":[4,5],"memory_left":12}],"coins":[[1,6],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 18:
+{"before":{"player":{"pos":[5,4]},"patrols":[{"pos":[4,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]}],"chasers":[{"pos":[5,5],"last_seen":[5,4],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":4,"name":"WAIT"},"after":{"player":{"pos":[5,4]},"patrols":[{"pos":[4,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]}],"chasers":[{"pos":[5,4],"last_seen":[5,4],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+Example 19:
+{"before":{"player":{"pos":[3,7]},"patrols":[{"pos":[5,3],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[3,2]},{"pos":[8,3],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[5,7],"last_seen":[3,7],"memory_left":12}],"coins":[[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[3,7]},"patrols":[{"pos":[5,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[3,2]},{"pos":[8,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[5,8],"last_seen":[3,7],"memory_left":12}],"coins":[[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 20:
+{"before":{"player":{"pos":[4,8]},"patrols":[{"pos":[5,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[3,2]}],"chasers":[{"pos":[5,7],"last_seen":[4,8],"memory_left":12}],"coins":[[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":5,"tick_period":15},"action":{"id":4,"name":"WAIT"},"after":{"player":{"pos":[4,8]},"patrols":[{"pos":[5,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[3,2]}],"chasers":[{"pos":[5,8],"last_seen":[4,8],"memory_left":12}],"coins":[[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":6,"tick_period":15}}
+Example 21:
+{"before":{"player":{"pos":[6,4]},"patrols":[{"pos":[5,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]}],"chasers":[{"pos":[7,5],"last_seen":[6,4],"memory_left":12}],"coins":[[1,7],[3,4],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":8,"tick_period":15},"action":{"id":3,"name":"RIGHT"},"after":{"player":{"pos":[6,4]},"patrols":[{"pos":[5,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]}],"chasers":[{"pos":[7,4],"last_seen":[6,4],"memory_left":12}],"coins":[[1,7],[3,4],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":9,"tick_period":15}}
+Example 22:
+{"before":{"player":{"pos":[3,6]},"patrols":[{"pos":[3,3],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[8,5],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[7,7],"last_seen":[3,6],"memory_left":12}],"coins":[[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[3,6]},"patrols":[{"pos":[3,3],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[8,5],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[6,7],"last_seen":[3,6],"memory_left":12}],"coins":[[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 23:
+{"before":{"player":{"pos":[2,7]},"patrols":[{"pos":[3,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]}],"chasers":[{"pos":[5,7],"last_seen":[2,7],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[2,7]},"patrols":[{"pos":[3,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]}],"chasers":[{"pos":[5,8],"last_seen":[2,7],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+Example 24:
+{"before":{"player":{"pos":[5,3]},"patrols":[{"pos":[3,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[8,7],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[8,3]}],"chasers":[{"pos":[5,6],"last_seen":[5,3],"memory_left":12}],"coins":[[1,6],[3,2],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":8,"tick_period":15},"action":{"id":4,"name":"WAIT"},"after":{"player":{"pos":[5,3]},"patrols":[{"pos":[3,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[8,7],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[8,3]}],"chasers":[{"pos":[5,5],"last_seen":[5,3],"memory_left":12}],"coins":[[1,6],[3,2],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":9,"tick_period":15}}
+Example 25:
+{"before":{"player":{"pos":[3,6]},"patrols":[{"pos":[6,1],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[5,2]},{"pos":[8,5],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[6,7],"last_seen":[3,6],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":4,"name":"WAIT"},"after":{"player":{"pos":[3,6]},"patrols":[{"pos":[5,1],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[5,2]},{"pos":[8,6],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[5,7],"last_seen":[3,6],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 26:
+{"before":{"player":{"pos":[8,1]},"patrols":[{"pos":[4,2],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[5,2]},{"pos":[7,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[8,5],"last_seen":[8,1],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":4,"name":"WAIT"},"after":{"player":{"pos":[8,1]},"patrols":[{"pos":[5,2],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[5,7]},{"pos":[6,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[8,4],"last_seen":[8,1],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 27:
+{"before":{"player":{"pos":[5,4]},"patrols":[{"pos":[3,2],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]}],"chasers":[{"pos":[5,7],"last_seen":[5,4],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":4,"name":"WAIT"},"after":{"player":{"pos":[5,4]},"patrols":[{"pos":[3,1],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]}],"chasers":[{"pos":[5,6],"last_seen":[5,4],"memory_left":12}],"coins":[[1,7],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 28:
+{"before":{"player":{"pos":[7,1]},"patrols":[{"pos":[5,7],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[8,7],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[7,7]}],"chasers":[{"pos":[7,5],"last_seen":[7,1],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[7,1]},"patrols":[{"pos":[5,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[7,7],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[7,4],"last_seen":[7,1],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 29:
+{"before":{"player":{"pos":[1,8]},"patrols":[{"pos":[5,5],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[7,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[5,8],"last_seen":[1,8],"memory_left":12}],"coins":[[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":8,"tick_period":15},"action":{"id":0,"name":"UP"},"after":{"player":{"pos":[1,8]},"patrols":[{"pos":[5,5],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[7,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[4,8],"last_seen":[1,8],"memory_left":12}],"coins":[[3,2],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":9,"tick_period":15}}
+Example 30:
+{"before":{"player":{"pos":[3,7]},"patrols":[{"pos":[3,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]}],"chasers":[{"pos":[3,5],"last_seen":[3,7],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[3,7]},"patrols":[{"pos":[3,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]}],"chasers":[{"pos":[3,6],"last_seen":[3,7],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+GROUP 3
+Example 31:
+{"before":{"player":{"pos":[3,8]},"patrols":[{"pos":[3,6],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]},{"pos":[7,5],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[4,8],"last_seen":[3,8],"memory_left":12}],"coins":[[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[4,8]},"patrols":[{"pos":[3,6],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]},{"pos":[7,5],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[4,8],"last_seen":[3,8],"memory_left":12}],"coins":[[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 32:
+{"before":{"player":{"pos":[6,1]},"patrols":[{"pos":[3,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[8,4],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[8,3]}],"chasers":[{"pos":[5,1],"last_seen":[6,1],"memory_left":12}],"coins":[[1,6],[3,7],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":0,"name":"UP"},"after":{"player":{"pos":[5,1]},"patrols":[{"pos":[3,8],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[3,7]},{"pos":[8,4],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[8,3]}],"chasers":[{"pos":[5,1],"last_seen":[6,1],"memory_left":12}],"coins":[[1,6],[3,7],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 33:
+{"before":{"player":{"pos":[6,4]},"patrols":[{"pos":[5,7],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]},{"pos":[7,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[5,6],"last_seen":[6,4],"memory_left":12}],"coins":[[1,6],[3,7],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":5,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[7,4]},"patrols":[{"pos":[5,7],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]},{"pos":[7,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[5,6],"last_seen":[6,4],"memory_left":12}],"coins":[[1,6],[3,7],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":6,"tick_period":15}}
+Example 34:
+{"before":{"player":{"pos":[3,7]},"patrols":[{"pos":[3,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]}],"chasers":[{"pos":[3,6],"last_seen":[3,7],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[3,6]},"patrols":[{"pos":[3,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]}],"chasers":[{"pos":[3,6],"last_seen":[3,7],"memory_left":12}],"coins":[[1,7],[3,4],[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 35:
+{"before":{"player":{"pos":[6,4]},"patrols":[{"pos":[5,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]},{"pos":[7,3],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":0,"target":[7,7]}],"chasers":[{"pos":[5,4],"last_seen":[6,4],"memory_left":12}],"coins":[[3,7],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":0,"name":"UP"},"after":{"player":{"pos":[5,4]},"patrols":[{"pos":[5,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]},{"pos":[7,3],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":0,"target":[7,7]}],"chasers":[{"pos":[5,4],"last_seen":[6,4],"memory_left":12}],"coins":[[3,7],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 36:
+{"before":{"player":{"pos":[1,3]},"patrols":[{"pos":[3,3],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]}],"chasers":[{"pos":[1,4],"last_seen":[1,3],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":3,"name":"RIGHT"},"after":{"player":{"pos":[1,4]},"patrols":[{"pos":[3,3],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]}],"chasers":[{"pos":[1,4],"last_seen":[1,3],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 37:
+{"before":{"player":{"pos":[6,4]},"patrols":[{"pos":[3,5],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]},{"pos":[8,7],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[7,7]}],"chasers":[{"pos":[7,4],"last_seen":[6,4],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[7,4]},"patrols":[{"pos":[3,5],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]},{"pos":[8,7],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[7,7]}],"chasers":[{"pos":[7,4],"last_seen":[6,4],"memory_left":12}],"coins":[[1,6],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 38:
+{"before":{"player":{"pos":[2,8]},"patrols":[{"pos":[3,2],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[5,2]},{"pos":[8,5],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[8,3]}],"chasers":[{"pos":[3,8],"last_seen":[2,8],"memory_left":12}],"coins":[[3,2],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":8,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[3,8]},"patrols":[{"pos":[3,2],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[5,2]},{"pos":[8,5],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":2,"target":[8,3]}],"chasers":[{"pos":[3,8],"last_seen":[2,8],"memory_left":12}],"coins":[[3,2],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":9,"tick_period":15}}
+Example 39:
+{"before":{"player":{"pos":[2,8]},"patrols":[{"pos":[3,5],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]}],"chasers":[{"pos":[3,8],"last_seen":[2,8],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[3,8]},"patrols":[{"pos":[3,5],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[3,2]}],"chasers":[{"pos":[3,8],"last_seen":[2,8],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 40:
+{"before":{"player":{"pos":[1,5]},"patrols":[{"pos":[3,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[7,3],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":0,"target":[7,7]}],"chasers":[{"pos":[1,6],"last_seen":[1,5],"memory_left":12}],"coins":[[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":11,"tick_period":15},"action":{"id":3,"name":"RIGHT"},"after":{"player":{"pos":[1,6]},"patrols":[{"pos":[3,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[7,3],"direction":1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":0,"target":[7,7]}],"chasers":[{"pos":[1,6],"last_seen":[1,5],"memory_left":12}],"coins":[[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":12,"tick_period":15}}
+Example 41:
+{"before":{"player":{"pos":[2,8]},"patrols":[{"pos":[3,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]},{"pos":[7,5],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[5,7],"last_seen":[2,8],"memory_left":12}],"coins":[[3,2],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":14,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[3,8]},"patrols":[{"pos":[3,8],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":1,"target":[5,7]},{"pos":[7,5],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[5,7],"last_seen":[2,8],"memory_left":12}],"coins":[[3,2],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":0,"tick_period":15}}
+Example 42:
+{"before":{"player":{"pos":[5,6]},"patrols":[{"pos":[3,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[8,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[5,5],"last_seen":[5,6],"memory_left":12}],"coins":[[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":2,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[5,5]},"patrols":[{"pos":[3,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[8,4],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":3,"target":[8,7]}],"chasers":[{"pos":[5,5],"last_seen":[5,6],"memory_left":12}],"coins":[[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":3,"tick_period":15}}
+Example 43:
+{"before":{"player":{"pos":[3,7]},"patrols":[{"pos":[5,2],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[5,7]}],"chasers":[{"pos":[3,8],"last_seen":[3,7],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":5,"tick_period":15},"action":{"id":3,"name":"RIGHT"},"after":{"player":{"pos":[3,8]},"patrols":[{"pos":[5,2],"direction":-1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":3,"target":[5,7]}],"chasers":[{"pos":[3,8],"last_seen":[3,7],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":6,"tick_period":15}}
+Example 44:
+{"before":{"player":{"pos":[2,8]},"patrols":[{"pos":[5,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]}],"chasers":[{"pos":[2,7],"last_seen":[2,8],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":5,"tick_period":15},"action":{"id":2,"name":"LEFT"},"after":{"player":{"pos":[2,7]},"patrols":[{"pos":[5,5],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":2,"target":[5,2]}],"chasers":[{"pos":[2,7],"last_seen":[2,8],"memory_left":12}],"coins":[[7,1],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":6,"tick_period":15}}
+Example 45:
+{"before":{"player":{"pos":[4,8]},"patrols":[{"pos":[3,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[7,7],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[5,8],"last_seen":[4,8],"memory_left":12}],"coins":[[3,2],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":5,"tick_period":15},"action":{"id":1,"name":"DOWN"},"after":{"player":{"pos":[5,8]},"patrols":[{"pos":[3,6],"direction":1,"route":[[3,2],[3,7],[5,7],[5,2]],"route_index":0,"target":[3,7]},{"pos":[7,7],"direction":-1,"route":[[7,3],[7,7],[8,7],[8,3]],"route_index":1,"target":[7,3]}],"chasers":[{"pos":[5,8],"last_seen":[4,8],"memory_left":12}],"coins":[[3,2],[3,7],[5,5],[7,2],[8,6]],"exit":[8,8],"rows":10,"cols":10,"tick":6,"tick_period":15}}
+
+
+Expert API:
+- Write functions named player_*, patrol_* or chaser_* with signature
+  f(scene, me, action).
+- Return a cell (row, col), a list of possible cells, or None to abstain.
+- Actions: UP=0, DOWN=1, LEFT=2, RIGHT=3, WAIT=4.
+- Available scene values: player.pos; patrols with pos, direction, route, route_index, target;
+  chasers with pos, last_seen and memory_left; coins, exit, rows, cols, tick and tick_period.
+- Helpers: scene.is_wall(cell), scene.neighbors(cell), scene.step_cell(cell, action),
+  scene.bfs_path(a, b), scene.distance(a, b), scene.manhattan(a, b).
+- Cell predictions must be based only on the supplied scene, object and action. Do not assume
+  hidden state or hard-code coordinates.
+
+
+Requirements:
+- Output Python source only; no imports, file access, environment access or other side effects.
+- Give each function a unique name with the correct player_, patrol_ or chaser_ prefix.
+- Use only the API and fields listed above. Do not hard-code map coordinates or infer unseen
+  variables.
+- Return one cell, a list of plausible cells, or None when the examples do not support a rule.
+- Keep each expert short and focused on one rule. Do not combine unrelated cases.
+- Add no claims that are not supported by the examples.
+Write only chaser_* functions.

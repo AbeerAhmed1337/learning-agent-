@@ -1,0 +1,623 @@
+{
+  "date": "2026-12-03",
+  "protocol": "ANALYSIS SWEEP on registered seeds (Phase 1 Step 5 in poe/PLAN.md), run once; neither validation nor test; nothing selected or tuned from it",
+  "levels": {
+    "Courtyard": 0,
+    "Warrens": 1,
+    "Gauntlet": 2
+  },
+  "game": {
+    "coin_reward": 2.0,
+    "patrol_random_p": 0.2
+  },
+  "planner_seeds_per_level": [
+    15000,
+    15099
+  ],
+  "episodes_per_level": 100,
+  "same_seeds_for_all_cells": true,
+  "betas": [
+    0.0,
+    0.25,
+    0.5
+  ],
+  "fixed_planner_parameters": {
+    "alpha": 0.05,
+    "alpha_c": 0.05,
+    "identical_for_both_models": true
+  },
+  "models": {
+    "poe_batch03_plus_batch04": {
+      "experts": "poe/experts/batch03_plus_batch04.py",
+      "fit_report": "poe/results/batch03_plus_batch04_train_fit.json"
+    },
+    "poe_batch02": {
+      "experts": "poe/experts/batch02.py",
+      "fit_report": "poe/results/step3_base_local_eval.json"
+    }
+  },
+  "reward_head": "reward_done_v2_game2",
+  "poe_sampling": {
+    "guard_samples_per_action": 8,
+    "seed": 0,
+    "environment_clones_used_for_poe_guards": false
+  },
+  "weights_refit": false,
+  "runs": {
+    "poe_batch03_plus_batch04|beta=0.0": {
+      "model": "poe_batch03_plus_batch04",
+      "beta": 0.0,
+      "overall": {
+        "success_rate": 0.7233333333333334,
+        "caught_rate": 0.27666666666666667,
+        "timeout_rate": 0.0,
+        "mean_reward": 8.64926666666667
+      },
+      "by_level": {
+        "Courtyard": {
+          "success_rate": 0.92,
+          "caught_rate": 0.08,
+          "timeout_rate": 0.0,
+          "mean_reward": 12.221799999999998
+        },
+        "Warrens": {
+          "success_rate": 0.58,
+          "caught_rate": 0.42,
+          "timeout_rate": 0.0,
+          "mean_reward": 4.828399999999999
+        },
+        "Gauntlet": {
+          "success_rate": 0.67,
+          "caught_rate": 0.33,
+          "timeout_rate": 0.0,
+          "mean_reward": 8.897600000000004
+        }
+      },
+      "seconds": 24.822292500000003
+    },
+    "poe_batch03_plus_batch04|beta=0.25": {
+      "model": "poe_batch03_plus_batch04",
+      "beta": 0.25,
+      "overall": {
+        "success_rate": 0.9133333333333333,
+        "caught_rate": 0.07666666666666666,
+        "timeout_rate": 0.01,
+        "mean_reward": 13.610700000000007
+      },
+      "by_level": {
+        "Courtyard": {
+          "success_rate": 0.97,
+          "caught_rate": 0.03,
+          "timeout_rate": 0.0,
+          "mean_reward": 13.280600000000002
+        },
+        "Warrens": {
+          "success_rate": 0.88,
+          "caught_rate": 0.09,
+          "timeout_rate": 0.03,
+          "mean_reward": 12.659600000000003
+        },
+        "Gauntlet": {
+          "success_rate": 0.89,
+          "caught_rate": 0.11,
+          "timeout_rate": 0.0,
+          "mean_reward": 14.891900000000012
+        }
+      },
+      "seconds": 61.04905260000004
+    },
+    "poe_batch03_plus_batch04|beta=0.5": {
+      "model": "poe_batch03_plus_batch04",
+      "beta": 0.5,
+      "overall": {
+        "success_rate": 0.9166666666666666,
+        "caught_rate": 0.07333333333333333,
+        "timeout_rate": 0.01,
+        "mean_reward": 13.68293333333334
+      },
+      "by_level": {
+        "Courtyard": {
+          "success_rate": 0.97,
+          "caught_rate": 0.03,
+          "timeout_rate": 0.0,
+          "mean_reward": 13.280400000000002
+        },
+        "Warrens": {
+          "success_rate": 0.89,
+          "caught_rate": 0.08,
+          "timeout_rate": 0.03,
+          "mean_reward": 12.859200000000003
+        },
+        "Gauntlet": {
+          "success_rate": 0.89,
+          "caught_rate": 0.11,
+          "timeout_rate": 0.0,
+          "mean_reward": 14.909200000000013
+        }
+      },
+      "seconds": 65.59149159999998
+    },
+    "poe_batch02|beta=0.0": {
+      "model": "poe_batch02",
+      "beta": 0.0,
+      "overall": {
+        "success_rate": 0.45666666666666667,
+        "caught_rate": 0.5433333333333333,
+        "timeout_rate": 0.0,
+        "mean_reward": 3.1987666666666676
+      },
+      "by_level": {
+        "Courtyard": {
+          "success_rate": 0.92,
+          "caught_rate": 0.08,
+          "timeout_rate": 0.0,
+          "mean_reward": 12.221799999999998
+        },
+        "Warrens": {
+          "success_rate": 0.08,
+          "caught_rate": 0.92,
+          "timeout_rate": 0.0,
+          "mean_reward": -5.126900000000001
+        },
+        "Gauntlet": {
+          "success_rate": 0.37,
+          "caught_rate": 0.63,
+          "timeout_rate": 0.0,
+          "mean_reward": 2.5014000000000025
+        }
+      },
+      "seconds": 24.264542399999982
+    },
+    "poe_batch02|beta=0.25": {
+      "model": "poe_batch02",
+      "beta": 0.25,
+      "overall": {
+        "success_rate": 0.9,
+        "caught_rate": 0.09333333333333334,
+        "timeout_rate": 0.006666666666666667,
+        "mean_reward": 13.307566666666672
+      },
+      "by_level": {
+        "Courtyard": {
+          "success_rate": 0.97,
+          "caught_rate": 0.03,
+          "timeout_rate": 0.0,
+          "mean_reward": 13.280600000000002
+        },
+        "Warrens": {
+          "success_rate": 0.87,
+          "caught_rate": 0.11,
+          "timeout_rate": 0.02,
+          "mean_reward": 12.385300000000004
+        },
+        "Gauntlet": {
+          "success_rate": 0.86,
+          "caught_rate": 0.14,
+          "timeout_rate": 0.0,
+          "mean_reward": 14.256800000000013
+        }
+      },
+      "seconds": 61.20534550000002
+    },
+    "poe_batch02|beta=0.5": {
+      "model": "poe_batch02",
+      "beta": 0.5,
+      "overall": {
+        "success_rate": 0.9033333333333333,
+        "caught_rate": 0.09,
+        "timeout_rate": 0.006666666666666667,
+        "mean_reward": 13.383833333333339
+      },
+      "by_level": {
+        "Courtyard": {
+          "success_rate": 0.97,
+          "caught_rate": 0.03,
+          "timeout_rate": 0.0,
+          "mean_reward": 13.280400000000002
+        },
+        "Warrens": {
+          "success_rate": 0.88,
+          "caught_rate": 0.1,
+          "timeout_rate": 0.02,
+          "mean_reward": 12.624000000000002
+        },
+        "Gauntlet": {
+          "success_rate": 0.86,
+          "caught_rate": 0.14,
+          "timeout_rate": 0.0,
+          "mean_reward": 14.247100000000014
+        }
+      },
+      "seconds": 50.504092300000025
+    }
+  },
+  "paired_combined_vs_batch02_by_beta": {
+    "beta=0.0": {
+      "overall": {
+        "n": 300,
+        "success_both": 136,
+        "success_only_a": 81,
+        "success_only_b": 1,
+        "success_neither": 82,
+        "success_sign_test_p": 3.432799542095065e-23,
+        "return_mean_diff_a_minus_b": 5.4505,
+        "return_a_higher": 85,
+        "return_b_higher": 21,
+        "return_equal": 194,
+        "return_sign_test_p": 2.582673954792027e-10
+      },
+      "Courtyard": {
+        "n": 100,
+        "success_both": 92,
+        "success_only_a": 0,
+        "success_only_b": 0,
+        "success_neither": 8,
+        "success_sign_test_p": 1.0,
+        "return_mean_diff_a_minus_b": 0.0,
+        "return_a_higher": 0,
+        "return_b_higher": 0,
+        "return_equal": 100,
+        "return_sign_test_p": 1.0
+      },
+      "Warrens": {
+        "n": 100,
+        "success_both": 8,
+        "success_only_a": 50,
+        "success_only_b": 0,
+        "success_neither": 42,
+        "success_sign_test_p": 1.7763568394002505e-15,
+        "return_mean_diff_a_minus_b": 9.955300000000001,
+        "return_a_higher": 50,
+        "return_b_higher": 14,
+        "return_equal": 36,
+        "return_sign_test_p": 7.069487542545679e-06
+      },
+      "Gauntlet": {
+        "n": 100,
+        "success_both": 36,
+        "success_only_a": 31,
+        "success_only_b": 1,
+        "success_neither": 32,
+        "success_sign_test_p": 1.5366822481155396e-08,
+        "return_mean_diff_a_minus_b": 6.396200000000001,
+        "return_a_higher": 35,
+        "return_b_higher": 7,
+        "return_equal": 58,
+        "return_sign_test_p": 1.5097200957825407e-05
+      }
+    },
+    "beta=0.25": {
+      "overall": {
+        "n": 300,
+        "success_both": 270,
+        "success_only_a": 4,
+        "success_only_b": 0,
+        "success_neither": 26,
+        "success_sign_test_p": 0.125,
+        "return_mean_diff_a_minus_b": 0.30313333333333337,
+        "return_a_higher": 7,
+        "return_b_higher": 4,
+        "return_equal": 289,
+        "return_sign_test_p": 0.548828125
+      },
+      "Courtyard": {
+        "n": 100,
+        "success_both": 97,
+        "success_only_a": 0,
+        "success_only_b": 0,
+        "success_neither": 3,
+        "success_sign_test_p": 1.0,
+        "return_mean_diff_a_minus_b": 0.0,
+        "return_a_higher": 0,
+        "return_b_higher": 0,
+        "return_equal": 100,
+        "return_sign_test_p": 1.0
+      },
+      "Warrens": {
+        "n": 100,
+        "success_both": 87,
+        "success_only_a": 1,
+        "success_only_b": 0,
+        "success_neither": 12,
+        "success_sign_test_p": 1.0,
+        "return_mean_diff_a_minus_b": 0.2743,
+        "return_a_higher": 2,
+        "return_b_higher": 1,
+        "return_equal": 97,
+        "return_sign_test_p": 1.0
+      },
+      "Gauntlet": {
+        "n": 100,
+        "success_both": 86,
+        "success_only_a": 3,
+        "success_only_b": 0,
+        "success_neither": 11,
+        "success_sign_test_p": 0.25,
+        "return_mean_diff_a_minus_b": 0.6351,
+        "return_a_higher": 5,
+        "return_b_higher": 3,
+        "return_equal": 92,
+        "return_sign_test_p": 0.7265625
+      }
+    },
+    "beta=0.5": {
+      "overall": {
+        "n": 300,
+        "success_both": 271,
+        "success_only_a": 4,
+        "success_only_b": 0,
+        "success_neither": 25,
+        "success_sign_test_p": 0.125,
+        "return_mean_diff_a_minus_b": 0.29910000000000003,
+        "return_a_higher": 17,
+        "return_b_higher": 4,
+        "return_equal": 279,
+        "return_sign_test_p": 0.007197380065917969
+      },
+      "Courtyard": {
+        "n": 100,
+        "success_both": 97,
+        "success_only_a": 0,
+        "success_only_b": 0,
+        "success_neither": 3,
+        "success_sign_test_p": 1.0,
+        "return_mean_diff_a_minus_b": 0.0,
+        "return_a_higher": 0,
+        "return_b_higher": 0,
+        "return_equal": 100,
+        "return_sign_test_p": 1.0
+      },
+      "Warrens": {
+        "n": 100,
+        "success_both": 88,
+        "success_only_a": 1,
+        "success_only_b": 0,
+        "success_neither": 11,
+        "success_sign_test_p": 1.0,
+        "return_mean_diff_a_minus_b": 0.23519999999999994,
+        "return_a_higher": 4,
+        "return_b_higher": 2,
+        "return_equal": 94,
+        "return_sign_test_p": 0.6875
+      },
+      "Gauntlet": {
+        "n": 100,
+        "success_both": 86,
+        "success_only_a": 3,
+        "success_only_b": 0,
+        "success_neither": 11,
+        "success_sign_test_p": 0.25,
+        "return_mean_diff_a_minus_b": 0.6621000000000001,
+        "return_a_higher": 13,
+        "return_b_higher": 2,
+        "return_equal": 85,
+        "return_sign_test_p": 0.00738525390625
+      }
+    }
+  },
+  "paired_beta_vs_beta0_by_model": {
+    "poe_batch03_plus_batch04: beta=0.25 vs beta=0": {
+      "overall": {
+        "n": 300,
+        "success_both": 206,
+        "success_only_a": 68,
+        "success_only_b": 11,
+        "success_neither": 15,
+        "success_sign_test_p": 3.544560973532992e-11,
+        "return_mean_diff_a_minus_b": 4.9614333333333365,
+        "return_a_higher": 153,
+        "return_b_higher": 89,
+        "return_equal": 58,
+        "return_sign_test_p": 4.664827801566295e-05
+      },
+      "Courtyard": {
+        "n": 100,
+        "success_both": 90,
+        "success_only_a": 7,
+        "success_only_b": 2,
+        "success_neither": 1,
+        "success_sign_test_p": 0.1796875,
+        "return_mean_diff_a_minus_b": 1.0588000000000002,
+        "return_a_higher": 14,
+        "return_b_higher": 32,
+        "return_equal": 54,
+        "return_sign_test_p": 0.011351591436778108
+      },
+      "Warrens": {
+        "n": 100,
+        "success_both": 55,
+        "success_only_a": 33,
+        "success_only_b": 3,
+        "success_neither": 9,
+        "success_sign_test_p": 2.2721360437572002e-07,
+        "return_mean_diff_a_minus_b": 7.831200000000001,
+        "return_a_higher": 75,
+        "return_b_higher": 21,
+        "return_equal": 4,
+        "return_sign_test_p": 2.7069291882474876e-08
+      },
+      "Gauntlet": {
+        "n": 100,
+        "success_both": 61,
+        "success_only_a": 28,
+        "success_only_b": 6,
+        "success_neither": 5,
+        "success_sign_test_p": 0.00019512558355927467,
+        "return_mean_diff_a_minus_b": 5.994300000000007,
+        "return_a_higher": 64,
+        "return_b_higher": 36,
+        "return_equal": 0,
+        "return_sign_test_p": 0.006637120515926126
+      }
+    },
+    "poe_batch03_plus_batch04: beta=0.5 vs beta=0": {
+      "overall": {
+        "n": 300,
+        "success_both": 207,
+        "success_only_a": 68,
+        "success_only_b": 10,
+        "success_neither": 15,
+        "success_sign_test_p": 9.70811491825464e-12,
+        "return_mean_diff_a_minus_b": 5.0336666666666705,
+        "return_a_higher": 155,
+        "return_b_higher": 87,
+        "return_equal": 58,
+        "return_sign_test_p": 1.466234271874885e-05
+      },
+      "Courtyard": {
+        "n": 100,
+        "success_both": 90,
+        "success_only_a": 7,
+        "success_only_b": 2,
+        "success_neither": 1,
+        "success_sign_test_p": 0.1796875,
+        "return_mean_diff_a_minus_b": 1.0586000000000002,
+        "return_a_higher": 14,
+        "return_b_higher": 32,
+        "return_equal": 54,
+        "return_sign_test_p": 0.011351591436778108
+      },
+      "Warrens": {
+        "n": 100,
+        "success_both": 55,
+        "success_only_a": 34,
+        "success_only_b": 3,
+        "success_neither": 8,
+        "success_sign_test_p": 1.233129296451807e-07,
+        "return_mean_diff_a_minus_b": 8.030800000000001,
+        "return_a_higher": 76,
+        "return_b_higher": 20,
+        "return_equal": 4,
+        "return_sign_test_p": 7.319367989521491e-09
+      },
+      "Gauntlet": {
+        "n": 100,
+        "success_both": 62,
+        "success_only_a": 27,
+        "success_only_b": 5,
+        "success_neither": 6,
+        "success_sign_test_p": 0.00011307420209050179,
+        "return_mean_diff_a_minus_b": 6.011600000000008,
+        "return_a_higher": 65,
+        "return_b_higher": 35,
+        "return_equal": 0,
+        "return_sign_test_p": 0.0035176417229701583
+      }
+    },
+    "poe_batch02: beta=0.25 vs beta=0": {
+      "overall": {
+        "n": 300,
+        "success_both": 132,
+        "success_only_a": 138,
+        "success_only_b": 5,
+        "success_neither": 25,
+        "success_sign_test_p": 8.636411235831265e-35,
+        "return_mean_diff_a_minus_b": 10.108800000000004,
+        "return_a_higher": 184,
+        "return_b_higher": 59,
+        "return_equal": 57,
+        "return_sign_test_p": 3.857391969474388e-16
+      },
+      "Courtyard": {
+        "n": 100,
+        "success_both": 90,
+        "success_only_a": 7,
+        "success_only_b": 2,
+        "success_neither": 1,
+        "success_sign_test_p": 0.1796875,
+        "return_mean_diff_a_minus_b": 1.0588000000000002,
+        "return_a_higher": 14,
+        "return_b_higher": 32,
+        "return_equal": 54,
+        "return_sign_test_p": 0.011351591436778108
+      },
+      "Warrens": {
+        "n": 100,
+        "success_both": 8,
+        "success_only_a": 79,
+        "success_only_b": 0,
+        "success_neither": 13,
+        "success_sign_test_p": 3.308722450212111e-24,
+        "return_mean_diff_a_minus_b": 17.512200000000004,
+        "return_a_higher": 89,
+        "return_b_higher": 8,
+        "return_equal": 3,
+        "return_sign_test_p": 1.9995754035249446e-18
+      },
+      "Gauntlet": {
+        "n": 100,
+        "success_both": 34,
+        "success_only_a": 52,
+        "success_only_b": 3,
+        "success_neither": 11,
+        "success_sign_test_p": 1.5418777365994174e-12,
+        "return_mean_diff_a_minus_b": 11.755400000000009,
+        "return_a_higher": 81,
+        "return_b_higher": 19,
+        "return_equal": 0,
+        "return_sign_test_p": 2.702762522048789e-10
+      }
+    },
+    "poe_batch02: beta=0.5 vs beta=0": {
+      "overall": {
+        "n": 300,
+        "success_both": 132,
+        "success_only_a": 139,
+        "success_only_b": 5,
+        "success_neither": 24,
+        "success_sign_test_p": 4.4723634529742794e-35,
+        "return_mean_diff_a_minus_b": 10.185066666666671,
+        "return_a_higher": 184,
+        "return_b_higher": 59,
+        "return_equal": 57,
+        "return_sign_test_p": 3.857391969474388e-16
+      },
+      "Courtyard": {
+        "n": 100,
+        "success_both": 90,
+        "success_only_a": 7,
+        "success_only_b": 2,
+        "success_neither": 1,
+        "success_sign_test_p": 0.1796875,
+        "return_mean_diff_a_minus_b": 1.0586000000000002,
+        "return_a_higher": 14,
+        "return_b_higher": 32,
+        "return_equal": 54,
+        "return_sign_test_p": 0.011351591436778108
+      },
+      "Warrens": {
+        "n": 100,
+        "success_both": 8,
+        "success_only_a": 80,
+        "success_only_b": 0,
+        "success_neither": 12,
+        "success_sign_test_p": 1.6543612251060553e-24,
+        "return_mean_diff_a_minus_b": 17.750900000000005,
+        "return_a_higher": 90,
+        "return_b_higher": 7,
+        "return_equal": 3,
+        "return_sign_test_p": 1.754739194853469e-19
+      },
+      "Gauntlet": {
+        "n": 100,
+        "success_both": 34,
+        "success_only_a": 52,
+        "success_only_b": 3,
+        "success_neither": 11,
+        "success_sign_test_p": 1.5418777365994174e-12,
+        "return_mean_diff_a_minus_b": 11.745700000000006,
+        "return_a_higher": 80,
+        "return_b_higher": 20,
+        "return_equal": 0,
+        "return_sign_test_p": 1.1159089057251951e-09
+      }
+    }
+  },
+  "total_seconds": 287.4471907,
+  "notes": [
+    "only the world model differs between the two arms; alpha, alpha_c, guard samples, sampling seed, reward head and seeds are identical.",
+    "paired comparisons share the initial state per (level, seed); trajectories diverge.",
+    "each level has few distinct start configurations, so episodes are not independent.",
+    "one expert fit per model and one PoE sampling seed."
+  ]
+}

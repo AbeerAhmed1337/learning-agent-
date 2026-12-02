@@ -1,0 +1,24 @@
+=== local support: D:\MS_AI\Semester_1\Advanced AI\Syed Bilal Ahsan Class\Course Project\learning-agent-\.venv\Scripts\python.exe -m poe.evaluate_generalization --experts poe/experts/batch03_plus_batch04.py --fit-report poe/results/batch03_plus_batch04_train_fit.json --alpha 0.05 --beta 0.25 --alpha-c 0.05 --transition-seed 82500 --planner-seed-start 82000 --episodes-per-map 60 --out poe/results/phase1_larger_maps_local.json
+Collecting 60 random-policy episodes per large map for one-step evaluation.
+Evaluating poe on Big15, Big20, and Big20x2.
+poe: success=0.922, return=11.73
+Evaluating true_dynamics on Big15, Big20, and Big20x2.
+true_dynamics: success=0.939, return=12.00
+Evaluating astar on Big15, Big20, and Big20x2.
+astar: success=0.950, return=7.48
+Step 5 map-adapted parameter evaluation:
+one-step records: 34873
+planner episodes: 180 per agent
+saved poe\results\phase1_larger_maps_local.json
+=== walkable support: D:\MS_AI\Semester_1\Advanced AI\Syed Bilal Ahsan Class\Course Project\learning-agent-\.venv\Scripts\python.exe -m poe.evaluate_generalization --experts poe/experts/batch03_plus_batch04.py --fit-report poe/results/phase1_batch03_plus_batch04_walkable_train_fit.json --alpha 0.05 --beta 0.25 --alpha-c 0.05 --transition-seed 82500 --planner-seed-start 82000 --episodes-per-map 60 --out poe/results/phase1_larger_maps_walkable.json
+Collecting 60 random-policy episodes per large map for one-step evaluation.
+Evaluating poe on Big15, Big20, and Big20x2.
+poe: success=0.917, return=11.63
+Evaluating true_dynamics on Big15, Big20, and Big20x2.
+true_dynamics: success=0.939, return=12.00
+Evaluating astar on Big15, Big20, and Big20x2.
+astar: success=0.950, return=7.48
+Step 5 map-adapted parameter evaluation:
+one-step records: 34873
+planner episodes: 180 per agent
+saved poe\results\phase1_larger_maps_walkable.json

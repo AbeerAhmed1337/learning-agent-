@@ -1,0 +1,36 @@
+{
+  "data_file": "transitions_game2_train.pkl",
+  "training_records": 479036,
+  "records_by_seed_decade": {
+    "0": 154817,
+    "40000": 150003,
+    "60000": 174216
+  },
+  "max_example_seed_exclusive": 12100,
+  "records_excluded_by_seed_rule": 324219,
+  "sampling_seed": 20261203,
+  "examples_per_group": 15,
+  "group_definitions_not_in_prompt": {
+    "group_1": "player changed cell and the chaser changed cell",
+    "group_2": "player kept its cell (stayed or bumped a wall) and the chaser changed cell",
+    "group_3": "the chaser kept its cell"
+  },
+  "selection_criteria_not_in_prompt": {
+    "one chaser in the scene": true,
+    "tick % 3": 2,
+    "memory_left": "> 0",
+    "manhattan_chaser_to_player_before_state_at_most": 5
+  },
+  "candidate_transitions_by_group": {
+    "group_1": 1635,
+    "group_2": 1420,
+    "group_3": 85
+  },
+  "examples_written_by_group": {
+    "group_1": 15,
+    "group_2": 15,
+    "group_3": 15
+  },
+  "model_contacted": false,
+  "prompt_text_sources": "task wording as in the earlier Stage 1 prompts (plus 'short', 'in words'); API text from poe.make_prompt_batches.API_CONTEXT; Stage 2 wording from STAGE2_TEMPLATE; no hypothesis text"
+}

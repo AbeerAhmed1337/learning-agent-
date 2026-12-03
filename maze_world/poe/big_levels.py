@@ -6,12 +6,14 @@ Importing this module does nothing. Call `register()` to APPEND the levels to
 IMPORTANT: `learning/planner.py` builds its distance tables once, at import time, from whatever
 is in LEVELS at that moment. Call `register()` BEFORE importing `learning.planner`.
 
-Levels (all have a patrol route that is a rectangle and one chaser):
+Levels (all have patrol routes that are rectangles):
   Big15    15x15, 1 patrol, 1 chaser
   Big20    20x20, 1 patrol, 1 chaser
   Big20x2  20x20, 2 patrols, 1 chaser
   Fresh10A 10x10, 1 patrol, 1 chaser   (unseen layout, not one of the three training levels)
   Fresh10B 10x10, 1 patrol, 1 chaser   (unseen layout)
+  Fresh20x2x2 20x20, 2 patrols, 2 chasers (unseen layout)
+  Challenge20x3x3 20x20, 3 patrols, 3 chasers (Gauntlet-style guard stress test)
 New levels are appended at the end of this list, so earlier indices do not change.
 """
 
@@ -20,7 +22,10 @@ from collections import deque
 from game_config import LEVELS
 
 
-def _build(n, name, inner_walls, coins, routes, chaser_spawn):
+def _build(n, name, inner_walls, coins, routes, chaser_spawn,
+           player_start=(1, 1), exit_cell=None):
+    if exit_cell is None:
+        exit_cell = (n - 2, n - 2)
     grid = [["#" if r in (0, n - 1) or c in (0, n - 1) else "." for c in range(n)]
             for r in range(n)]
     for r, c in inner_walls:
@@ -30,8 +35,8 @@ def _build(n, name, inner_walls, coins, routes, chaser_spawn):
     return {
         "name": name,
         "layout": ["".join(row) for row in grid],
-        "player_start": (1, 1),
-        "exit": (n - 2, n - 2),
+        "player_start": player_start,
+        "exit": exit_cell,
         "coins": list(coins),
         "enemies": enemies,
     }
@@ -111,7 +116,46 @@ def make_levels():
         coins=[(1, 4), (6, 6), (8, 2)],
         routes=[_rect(2, 3, 5, 5)],
         chaser_spawn=(7, 7))
-    levels = [big15, big20, big20x2, fresh10a, fresh10b]
+    gauntlet = LEVELS[2]["layout"]
+    scaled_gauntlet = [
+        "".join(cell * 2 for cell in row)
+        for row in gauntlet
+        for _ in range(2)
+    ]
+    fresh_walls = [
+        (row, col)
+        for row in range(1, 19)
+        for col in range(1, 19)
+        if scaled_gauntlet[row][col] == "#"
+    ]
+    fresh_routes = [
+        [(6, 4), (6, 16), (10, 16), (10, 4)],
+        [(14, 6), (14, 14), (16, 14), (16, 6)],
+    ]
+    fresh20x2x2 = _build(
+        20, "Fresh20x2x2",
+        inner_walls=fresh_walls,
+        coins=[(2, 12), (6, 8), (8, 16), (10, 10), (14, 4), (17, 17)],
+        routes=fresh_routes,
+        chaser_spawn=(3, 16),
+        player_start=(2, 2),
+        exit_cell=(17, 17))
+    fresh20x2x2["enemies"].append(
+        {"type": "chaser", "spawn": (16, 3), "path": []})
+    challenge_routes = fresh_routes + [[(2, 14), (2, 16), (4, 16), (4, 14)]]
+    challenge20 = _build(
+        20, "Challenge20x3x3",
+        inner_walls=fresh_walls,
+        coins=list(fresh20x2x2["coins"]),
+        routes=challenge_routes,
+        chaser_spawn=(3, 12),
+        player_start=(2, 2),
+        exit_cell=(17, 17))
+    challenge20["enemies"].extend([
+        {"type": "chaser", "spawn": (16, 3), "path": []},
+        {"type": "chaser", "spawn": (12, 8), "path": []},
+    ])
+    levels = [big15, big20, big20x2, fresh10a, fresh10b, fresh20x2x2, challenge20]
     for level in levels:
         validate_level(level)
     return levels

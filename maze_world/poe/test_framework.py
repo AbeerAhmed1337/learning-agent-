@@ -227,6 +227,23 @@ def test_big_levels_are_valid_and_playable():
         layout = LEVELS[indices[name]]["layout"]
         assert len(layout) == 10 and all(len(r) == 10 for r in layout), name
         assert tuple(layout) not in training_layouts, name
+    fresh20 = LEVELS[indices["Fresh20x2x2"]]
+    assert len(fresh20["layout"]) == 20
+    assert all(len(row) == 20 for row in fresh20["layout"])
+    assert sum(enemy["type"] == "patrol" for enemy in fresh20["enemies"]) == 2
+    assert sum(enemy["type"] == "chaser" for enemy in fresh20["enemies"]) == 2
+    assert tuple(fresh20["layout"]) not in training_layouts
+    assert sum(row.count("#") for row in fresh20["layout"]) >= 140
+    scaled_gauntlet = [
+        "".join(cell * 2 for cell in row)
+        for row in LEVELS[2]["layout"]
+        for _ in range(2)
+    ]
+    assert fresh20["layout"] == scaled_gauntlet
+    challenge20 = LEVELS[indices["Challenge20x3x3"]]
+    assert challenge20["layout"] == scaled_gauntlet
+    assert sum(enemy["type"] == "patrol" for enemy in challenge20["enemies"]) == 3
+    assert sum(enemy["type"] == "chaser" for enemy in challenge20["enemies"]) == 3
     rng = random.Random(0)
     for name, idx in indices.items():
         lm = level_map(idx)

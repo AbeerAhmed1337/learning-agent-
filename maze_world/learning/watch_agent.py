@@ -68,7 +68,7 @@ import pygame
 
 from environment import MazeEnv
 from game import FPS, INK, MAX_FRAME_MS, MazeGame
-from game_config import HUD_HEIGHT, TICK_MS, WINDOW_HEIGHT, WINDOW_WIDTH
+from game_config import CELL_SIZE, HUD_HEIGHT, LEVELS, TICK_MS, WINDOW_HEIGHT, WINDOW_WIDTH
 from learning.results_io import RESULTS_DIR
 from learning.viewer_agents import (
     ACTION_NAMES, AGENT_NAMES, actual_outcome, build_agent, compare_prediction, game_env_kwargs,
@@ -98,7 +98,6 @@ SMALL_RANGE, BODY_RANGE, TITLE_RANGE = (12, 17), (16, 21), (23, 27)
 PAD = 6
 PANEL_MIN = 128              # bottom panel height of the original viewer
 RIGHT_X = 232                # bottom panel: scores left, prediction comparison right
-RIGHT_WIDTH = WINDOW_WIDTH - RIGHT_X - 12
 
 # --- side panel fonts ---------------------------------------------------------------------
 # The panel uses the largest font (up to SIDE_MAX_PX on screen) for which both the widest
@@ -197,7 +196,7 @@ WORST_CASE_INFO = ("world model: uniform_ce_all_e30_game2 | reward head: reward_
                    "detector: v2_or_rule | alpha 0.05   beta 0.25   alpha_c 0.05")
 
 
-def panel_height_for(scale, kind="default"):
+def panel_height_for(scale, kind="default", map_width=WINDOW_WIDTH):
     """Logical height of the BOTTOM panel that holds the worst-case text at this scale.
     kind "q" measures the Q-learning texts instead of the prediction block; kind "planner" adds
     the lines with the models and parameters under the action scores."""
@@ -205,11 +204,12 @@ def panel_height_for(scale, kind="default"):
     small, body = get_font("arial", sizes["small"]), get_font("arial", sizes["body"], True)
     line = small.get_linesize() + 1
     worst = Q_WORST_CASE_RIGHT if kind == "q" else WORST_CASE_RIGHT
-    right = sum(len(wrap_text(t, small, RIGHT_WIDTH)) for t in worst) * line
+    right_width = map_width - RIGHT_X - 12
+    right = sum(len(wrap_text(t, small, right_width)) for t in worst) * line
     left = body.get_linesize() + 5 * line
     if kind == "planner":
         left += len(wrap_text(WORST_CASE_INFO, small, RIGHT_X - PAD - 16)) * line
-    hint = len(wrap_text(HINT_TEXT, small, WINDOW_WIDTH - 2 * PAD)) * line
+    hint = len(wrap_text(HINT_TEXT, small, map_width - 2 * PAD)) * line
     return max(PANEL_MIN, PAD + max(left, right) + 4 + hint + PAD)
 
 
@@ -244,13 +244,20 @@ def side_sizes(scale):
     return list(range(hi, 11, -1))
 
 
-def canvas_size_for(panel, scale, kind="default"):
+def map_canvas_size(level):
+    layout = LEVELS[level]["layout"]
+    return len(layout[0]) * CELL_SIZE, HUD_HEIGHT + len(layout) * CELL_SIZE
+
+
+def canvas_size_for(panel, scale, kind="default", map_width=WINDOW_WIDTH,
+                    map_height=WINDOW_HEIGHT):
     if panel == "right":
-        return (WINDOW_WIDTH + SIDE_PANEL_WIDTH, WINDOW_HEIGHT)
-    return (WINDOW_WIDTH, WINDOW_HEIGHT + panel_height_for(scale, kind))
+        return (map_width + SIDE_PANEL_WIDTH, map_height)
+    return (map_width, map_height + panel_height_for(scale, kind, map_width))
 
 
-def choose_scale(requested, screen_width, screen_height, panel, kind="default"):
+def choose_scale(requested, screen_width, screen_height, panel, kind="default",
+                 map_width=WINDOW_WIDTH, map_height=WINDOW_HEIGHT):
     """requested: 'auto' or a number. Auto = the largest scale <= 1.0 for which the canvas
     fits within SCREEN_FRACTION of the screen width and (SCREEN_FRACTION of the screen
     height minus the title-bar allowance)."""
@@ -260,7 +267,7 @@ def choose_scale(requested, screen_width, screen_height, panel, kind="default"):
     budget_h = SCREEN_FRACTION * screen_height - TITLE_BAR_PX
     scale = 1.0
     while scale > MIN_SCALE:
-        w, h = canvas_size_for(panel, scale, kind)
+        w, h = canvas_size_for(panel, scale, kind, map_width, map_height)
         if w * scale <= budget_w and h * scale <= budget_h:
             return round(scale, 2)
         scale = round(scale - 0.01, 2)
@@ -271,7 +278,7 @@ class AgentViewer(MazeGame):
 
     def __init__(self, agent, level, seed, speed, scale=1.0, panel="right", env_kwargs=None):
         env_kwargs = dict(env_kwargs) if env_kwargs else game_env_kwargs()
-        super().__init__(env_kwargs=env_kwargs)                    # creates a first full-size window (replaced below)
+        super().__init__(env_kwargs=env_kwargs, level_index=level, create_display=False)
         self.scale = scale
         self.panel = panel
         sizes = fonts_for(scale)
@@ -280,8 +287,12 @@ class AgentViewer(MazeGame):
         self.title_font = get_font("georgia", sizes["title"], True)
         self.kind = "q" if agent.is_q else "planner" if agent.info_lines() else "default"
         self.side = None
-        self.panel_height = panel_height_for(scale, self.kind) if panel == "bottom" else 0
-        self.canvas_size = canvas_size_for(panel, scale, self.kind)
+        self.right_width = self.window_width - RIGHT_X - 12
+        self.panel_height = (
+            panel_height_for(scale, self.kind, self.window_width) if panel == "bottom" else 0
+        )
+        self.canvas_size = canvas_size_for(
+            panel, scale, self.kind, self.window_width, self.window_height)
         self.window_size = (round(self.canvas_size[0] * scale), round(self.canvas_size[1] * scale))
         self.window = pygame.display.set_mode(self.window_size)
         self.game_info = {"patrol_random_p": env_kwargs.get("patrol_random_p", 0.0),
@@ -394,9 +405,9 @@ class AgentViewer(MazeGame):
         """Own HUD layout (the maze-wide strip at the top): the same information as game.py's,
         laid out with measured widths so larger fonts at small scales still fit."""
         p = self.palette()
-        pygame.draw.rect(self.screen, p["hud"], (0, 0, WINDOW_WIDTH, HUD_HEIGHT))
+        pygame.draw.rect(self.screen, p["hud"], (0, 0, self.window_width, HUD_HEIGHT))
         pygame.draw.line(self.screen, p["accent"], (0, HUD_HEIGHT - 2),
-                         (WINDOW_WIDTH, HUD_HEIGHT - 2), 2)
+                         (self.window_width, HUD_HEIGHT - 2), 2)
         if self.finished():
             self.draw_outcome_banner()
             return
@@ -406,7 +417,7 @@ class AgentViewer(MazeGame):
         state = "PAUSED" if self.paused else "RUNNING"
         self.text(f"{self.viewed.name} | {self.speed:g} steps/s | {state}", 12, 4, GOLD, small)
         right = f"SEED {self.seed}   TICK {self.env.steps}"
-        self.text(right, WINDOW_WIDTH - 12 - self.text_width(right, small), 4,
+        self.text(right, self.window_width - 12 - self.text_width(right, small), 4,
                   (187, 202, 178), small)
 
         self.text(self.env.level["name"], 12, 4 + small_h, CREAM, self.title_font)
@@ -414,7 +425,7 @@ class AgentViewer(MazeGame):
         info = self.env._info()
         y = HUD_HEIGHT - small_h - 7
         x = 12
-        for value, color in ((f"LEVEL {self.level_index + 1}/3", (187, 202, 178)),
+        for value, color in ((f"LEVEL {self.level_index + 1}", (187, 202, 178)),
                              (f"COINS {info['coins_collected']}/{len(self.env.level['coins'])}", GOLD),
                              (f"TIME {self.env.steps * TICK_MS / 1000:.1f}/"
                               f"{self.env.max_steps * TICK_MS / 1000:.0f}s", (217, 227, 210))):
@@ -422,27 +433,28 @@ class AgentViewer(MazeGame):
             x += self.text_width(value, small) + 22
         if self.panel == "bottom" and self.last is not None:
             ms = f"decision {self.last['decision_ms']:.2f} ms"
-            self.text(ms, WINDOW_WIDTH - 12 - self.text_width(ms, small), y, (187, 202, 178), small)
+            self.text(ms, self.window_width - 12 - self.text_width(ms, small), y,
+                      (187, 202, 178), small)
 
     def draw_outcome_banner(self):
         color = OUTCOME_COLORS.get(self.env.outcome, (90, 90, 90))
-        pygame.draw.rect(self.screen, color, (0, 0, WINDOW_WIDTH, HUD_HEIGHT - 2))
+        pygame.draw.rect(self.screen, color, (0, 0, self.window_width, HUD_HEIGHT - 2))
         title = self.title_font.render(outcome_title(self.env), True, CREAM)
-        self.screen.blit(title, title.get_rect(midtop=(WINDOW_WIDTH // 2, 6)))
+        self.screen.blit(title, title.get_rect(midtop=(self.window_width // 2, 6)))
         info = self.env._info()
         line = (f"tick {self.env.steps}   return {self.env.total_reward:.2f}   "
                 f"coins {info['coins_collected']}/{len(self.env.level['coins'])}   "
                 f"seed {self.seed}   |   R: restart   ESC: quit")
         surface = self.small_font.render(line, True, CREAM)
         self.screen.blit(surface, surface.get_rect(
-            midtop=(WINDOW_WIDTH // 2, 6 + self.title_font.get_linesize() + 4)))
+            midtop=(self.window_width // 2, 6 + self.title_font.get_linesize() + 4)))
 
     def draw_prediction_overlay(self):
         """Faint rings at the cells the world model predicted for the chosen action."""
         if not (self.viewed.has_prediction and self.last and self.last.get("pred_step")):
             return
         step = self.last["pred_step"]
-        layer = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
+        layer = pygame.Surface((self.window_width, self.window_height), pygame.SRCALPHA)
         rings = [(step.player, PLAYER_RING, 24)]
         for cell, kind in zip(step.guards, self.guard_kinds):
             rings.append((cell, PATROL_RING if kind == "patrol" else CHASER_RING, 18))
@@ -463,7 +475,7 @@ class AgentViewer(MazeGame):
     def side_section(self, title, y):
         """Section title with an underline; returns the y below it."""
         lay = self.side
-        x0, margin = WINDOW_WIDTH, SIDE_MARGIN
+        x0, margin = self.window_width, SIDE_MARGIN
         accent = self.palette()["accent"]
         self.text(title, x0 + margin, y, accent, lay["small"])
         y += lay["row_h"] - 4
@@ -476,7 +488,7 @@ class AgentViewer(MazeGame):
         Returns the y below the rows."""
         lay = self.side
         small, row_h = lay["small"], lay["row_h"]
-        x0, margin = WINDOW_WIDTH, SIDE_MARGIN
+        x0, margin = self.window_width, SIDE_MARGIN
         inner = SIDE_PANEL_WIDTH - 2 * margin
         highlight = tuple(min(255, c + 26) for c in self.palette()["hud"])
         best = max(values)
@@ -506,7 +518,7 @@ class AgentViewer(MazeGame):
         if not lines:
             return y
         lay = self.side
-        x0, margin = WINDOW_WIDTH, SIDE_MARGIN
+        x0, margin = self.window_width, SIDE_MARGIN
         inner = SIDE_PANEL_WIDTH - 2 * margin
         y = self.side_section("AGENT", y)
         for text in lines:
@@ -518,7 +530,7 @@ class AgentViewer(MazeGame):
         """Side-panel sections for the Q-learning agent; returns the y below them."""
         lay = self.side
         small, row_h, gap = lay["small"], lay["row_h"], lay["gap"]
-        x0, margin = WINDOW_WIDTH, SIDE_MARGIN
+        x0, margin = self.window_width, SIDE_MARGIN
         inner = SIDE_PANEL_WIDTH - 2 * margin
         last, q, training = self.last, self.last["q"], self.viewed.training
 
@@ -579,12 +591,14 @@ class AgentViewer(MazeGame):
         lay = self.side
         small, head = lay["small"], lay["head"]
         row_h, gap = lay["row_h"], lay["gap"]
-        x0, margin = WINDOW_WIDTH, SIDE_MARGIN
+        x0, margin = self.window_width, SIDE_MARGIN
         p = self.palette()
-        pygame.draw.rect(self.screen, p["hud"], (x0, 0, SIDE_PANEL_WIDTH, WINDOW_HEIGHT))
-        pygame.draw.line(self.screen, p["accent"], (x0, 0), (x0, WINDOW_HEIGHT), 2)
+        pygame.draw.rect(
+            self.screen, p["hud"], (x0, 0, SIDE_PANEL_WIDTH, self.window_height))
+        pygame.draw.line(
+            self.screen, p["accent"], (x0, 0), (x0, self.window_height), 2)
         inner = SIDE_PANEL_WIDTH - 2 * margin
-        keys_top = WINDOW_HEIGHT - 14 - (row_h + 2) - 2 * row_h
+        keys_top = self.window_height - 14 - (row_h + 2) - 2 * row_h
 
         last = self.last
         y = 16
@@ -712,13 +726,15 @@ class AgentViewer(MazeGame):
 
     # ---------------------------- bottom panel (earlier layout) --------------------------
     def draw_bottom_panel(self):
-        top = WINDOW_HEIGHT
+        top = self.window_height
         p = self.palette()
         small, body = self.small_font, self.font
-        pygame.draw.rect(self.screen, p["hud"], (0, top, WINDOW_WIDTH, self.panel_height))
-        pygame.draw.line(self.screen, p["accent"], (0, top), (WINDOW_WIDTH, top), 2)
+        pygame.draw.rect(
+            self.screen, p["hud"], (0, top, self.window_width, self.panel_height))
+        pygame.draw.line(
+            self.screen, p["accent"], (0, top), (self.window_width, top), 2)
         line = small.get_linesize() + 1
-        full = WINDOW_WIDTH - 2 * PAD
+        full = self.window_width - 2 * PAD
         reserved = len(wrap_text(HINT_TEXT, small, full)) * line
         self.draw_wrapped(HINT_TEXT, PAD + 4, top + self.panel_height - PAD - reserved, MUTED,
                           small, full)
@@ -749,10 +765,11 @@ class AgentViewer(MazeGame):
             ry = y0
             ry = self.draw_wrapped("state seen in training: yes" if q["seen"] else
                                    "state seen in training: no (defaults to UP)", RIGHT_X, ry,
-                                   GREEN if q["seen"] else RED, small, RIGHT_WIDTH)
+                                   GREEN if q["seen"] else RED, small, self.right_width)
             ry = self.draw_wrapped("Q agent: the best agent of this level, trained on the game",
-                                   RIGHT_X, ry, GREEN, small, RIGHT_WIDTH)
-            ry = self.draw_wrapped(NO_MODEL_TEXT, RIGHT_X, ry, MUTED, small, RIGHT_WIDTH)
+                                   RIGHT_X, ry, GREEN, small, self.right_width)
+            ry = self.draw_wrapped(NO_MODEL_TEXT, RIGHT_X, ry, MUTED, small,
+                                  self.right_width)
             self.text(f"outcome actual {outcome}", RIGHT_X, ry,
                       GREEN if outcome == "exit" else RED if outcome == "caught" else CREAM, small)
             return
@@ -774,17 +791,17 @@ class AgentViewer(MazeGame):
 
         if self.viewed.has_prediction and last["comparison"]:
             y = y0
-            y = self.draw_wrapped(PANEL_TITLE, RIGHT_X, y, GOLD, small, RIGHT_WIDTH)
+            y = self.draw_wrapped(PANEL_TITLE, RIGHT_X, y, GOLD, small, self.right_width)
             for label, pred, actual, ok in comparison_rows(last["comparison"]):
                 color = GREEN if ok else RED
                 y = self.draw_wrapped(f"{label:<7} pred {pred}  actual {actual}  "
                                       f"{'OK' if ok else 'MISS'}", RIGHT_X, y, color, small,
-                                      RIGHT_WIDTH)
+                                      self.right_width)
             self.draw_wrapped(counts_text(self.pred_counts, self.guard_kinds), RIGHT_X, y, MUTED,
-                              small, RIGHT_WIDTH)
+                              small, self.right_width)
         elif self.viewed.has_scores:
             self.draw_wrapped("True dynamics: the simulated next state is exact, no prediction "
-                              "error.", RIGHT_X, y0, MUTED, small, RIGHT_WIDTH)
+                              "error.", RIGHT_X, y0, MUTED, small, self.right_width)
 
     def draw(self):
         self.time = pygame.time.get_ticks()
@@ -996,8 +1013,11 @@ def main(argv=None):
     if not screen_w or screen_w <= 0 or not screen_h or screen_h <= 0:
         screen_w, screen_h = 1920, 1080
     kind = "q" if agent.is_q else "planner" if agent.info_lines() else "default"
-    scale = choose_scale(args.scale, screen_w, screen_h, args.panel, kind)
-    canvas = canvas_size_for(args.panel, scale, kind)
+    map_width, map_height = map_canvas_size(args.level)
+    scale = choose_scale(
+        args.scale, screen_w, screen_h, args.panel, kind, map_width, map_height)
+    canvas = canvas_size_for(
+        args.panel, scale, kind, map_width, map_height)
     window = (round(canvas[0] * scale), round(canvas[1] * scale))
     print(f"Watching {args.agent} on level {args.level}, seed {args.seed}, {args.speed:g} steps/s.")
     if args.panel == "right":

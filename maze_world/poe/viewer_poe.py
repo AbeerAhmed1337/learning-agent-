@@ -31,6 +31,11 @@ Run from maze_world/ (examples):
     python -m poe.viewer_poe --agent poe_wm_batch02 --level 1 --seed 14058
 Fresh10A is level 6 and Fresh10B is level 7 (poe/big_levels.py, poe/results/phase1_fresh10_zero_shot.json):
     python -m poe.viewer_poe --agent poe_wm --level 7 --seed 81023
+Fresh20x2x2 is level 8 (20x20, two patrols and two chasers; rule reward because the learned
+reward head is fixed to 10x10):
+    python -m poe.viewer_poe --agent poe_wm_batch02 --level 8 --seed 83100
+Challenge20x3x3 is level 9 (20x20, three patrols and three chasers):
+    python -m poe.viewer_poe --agent poe_wm_batch02 --level 9 --seed 84100
 Planner-augmented MLP (the "mlp_planner_aug" row of the result tables):
     python -m poe.viewer_poe --agent mlp_planner_aug --level 2 --seed 14021
 Headless check, every agent on the registered cases (final 10x10 test and Fresh10), one table:
@@ -52,9 +57,12 @@ from poe.big_levels import register
 
 LEVEL_INDICES = register()      # must run before learning.planner / learning.watch_agent are imported
 FRESH10 = {"Fresh10A": LEVEL_INDICES["Fresh10A"], "Fresh10B": LEVEL_INDICES["Fresh10B"]}   # 6 and 7
-VIEWER_LEVELS = (0, 1, 2, *sorted(FRESH10.values()))
+FRESH20 = LEVEL_INDICES["Fresh20x2x2"]
+CHALLENGE20 = LEVEL_INDICES["Challenge20x3x3"]
+VIEWER_LEVELS = (0, 1, 2, *sorted(FRESH10.values()), FRESH20, CHALLENGE20)
 
 import learning.watch_agent as wa
+from game_config import LEVELS
 from learning.planner import CAUGHT, CONTINUE, EXIT, DepthOnePlanner, Step, WorldModelSimulator
 from learning.viewer_agents import REWARD_HEAD, ViewedAgent, game_env_kwargs, guard_types_for_prediction
 from poe.multistep_error import predict_cells
@@ -175,11 +183,14 @@ def build_poe_agent(name, level, overrides=None):
     kwargs = game_env_kwargs()
     simulator = PoEWorldSimulator(
         expert_file=spec["experts"], fit_report=spec["fit_report"], reward_variant=REWARD_HEAD,
-        guard_samples=GUARD_SAMPLES, coin_reward=kwargs["coin_reward"], seed=SAMPLING_SEED)
+        guard_samples=GUARD_SAMPLES, coin_reward=kwargs["coin_reward"], seed=SAMPLING_SEED,
+        rule_based_reward=(len(LEVELS[level]["layout"]) != 10
+                           or len(LEVELS[level]["layout"][0]) != 10))
     planner = DepthOnePlanner(simulator, chosen["alpha"], chosen["beta"], seed=0,
                               alpha_c=chosen["alpha_c"])
     info = {"label": spec["label"], "experts": spec["experts"], "fit_report": spec["fit_report"],
-            "reward_head": REWARD_HEAD, "guard_samples": GUARD_SAMPLES, "overridden": bool(overrides),
+            "reward_head": simulator.reward_variant, "guard_samples": GUARD_SAMPLES,
+            "overridden": bool(overrides),
             **{k: chosen[k] for k in ("alpha", "beta", "alpha_c")}}
     return PoEViewedAgent(name, level, planner, info)
 
@@ -200,7 +211,8 @@ def _widen_level_choices():
                 wanted, argv[i + 1] = int(argv[i + 1]), "0"
         if wanted is not None and wanted not in VIEWER_LEVELS:
             raise SystemExit(f"--level must be one of {VIEWER_LEVELS} "
-                             "(6 = Fresh10A, 7 = Fresh10B)")
+                             "(6 = Fresh10A, 7 = Fresh10B, 8 = Fresh20x2x2, "
+                             "9 = Challenge20x3x3)")
         args = original(argv)
         if wanted is not None:
             args.level = wanted

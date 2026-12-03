@@ -99,6 +99,10 @@ def _planner_result(agent, levels, seeds, kwargs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--episodes-per-map", type=int, default=60)
+    parser.add_argument(
+        "--level", choices=LEVEL_INDICES,
+        help="evaluate only this registered map instead of the default larger maps",
+    )
     parser.add_argument("--transition-seed", type=int, default=74000)
     parser.add_argument("--planner-seed-start", type=int, default=75000)
     parser.add_argument("--guard-samples", type=int, default=8)
@@ -121,7 +125,8 @@ def main():
     if out_path.exists():
         raise SystemExit(f"refusing to overwrite: {out_path}")
 
-    levels = {name: LEVEL_INDICES[name] for name in LARGE_LEVEL_NAMES}
+    level_names = (args.level,) if args.level else LARGE_LEVEL_NAMES
+    levels = {name: LEVEL_INDICES[name] for name in level_names}
     kwargs = env_kwargs("v2")
     episode_count = args.episodes_per_map * len(levels)
 
@@ -168,7 +173,7 @@ def main():
     }
     planner_results = {}
     for name, agent in planners.items():
-        print(f"Evaluating {name} on Big15, Big20, and Big20x2.", flush=True)
+        print(f"Evaluating {name} on {', '.join(levels)}.", flush=True)
         planner_results[name] = _planner_result(agent, levels, planner_seeds, kwargs)
         print(
             f"{name}: success={planner_results[name]['overall']['success_rate']:.3f}, "

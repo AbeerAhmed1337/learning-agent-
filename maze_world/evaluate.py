@@ -72,14 +72,17 @@ def aggregate(episodes):
     }
 
 
-def evaluate(agent, levels=(0, 1, 2), seeds=EVAL_SEEDS, max_steps=None):
+def evaluate(agent, levels=(0, 1, 2), seeds=EVAL_SEEDS, max_steps=None, env_kwargs=None):
     """Evaluate an agent on every (level, seed) pair.
 
+    env_kwargs: optional extra MazeEnv keyword arguments (e.g. game_config.env_kwargs("v2")).
     Returns {"episodes": [...], "by_level": {level: metrics}, "overall": metrics}.
     """
     episodes = []
     for level in levels:
-        kwargs = {} if max_steps is None else {"max_steps": max_steps}
+        kwargs = dict(env_kwargs or {})
+        if max_steps is not None:
+            kwargs["max_steps"] = max_steps
         env = MazeEnv(level, seed=seeds[0], **kwargs)
         for seed in seeds:
             result = run_episode(agent, env, seed)

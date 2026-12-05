@@ -135,8 +135,10 @@ def random_policy(rng):
 
 
 def collect_transitions(levels, episodes_per_level, policy=None, base_seed=0,
-                        max_steps=None):
+                        max_steps=None, env_kwargs=None):
     """Run `policy(env) -> action` and log every transition.
+
+    env_kwargs: optional extra MazeEnv keyword arguments (e.g. the v2 game).
 
     Episode k uses env seed base_seed + k, so the whole dataset is
     reproducible. Observations are stored as raw tuples (small); encode them
@@ -148,7 +150,9 @@ def collect_transitions(levels, episodes_per_level, policy=None, base_seed=0,
     records = []
     episode_id = 0
     for level_index in levels:
-        kwargs = {} if max_steps is None else {"max_steps": max_steps}
+        kwargs = dict(env_kwargs or {})
+        if max_steps is not None:
+            kwargs["max_steps"] = max_steps
         env = MazeEnv(level_index, seed=base_seed, **kwargs)
         for _ in range(episodes_per_level):
             seed = base_seed + episode_id

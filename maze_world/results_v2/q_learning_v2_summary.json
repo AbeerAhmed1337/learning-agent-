@@ -1,0 +1,305 @@
+{
+  "version": "v2",
+  "patrol_random_p": 0.2,
+  "coin_reward": 2.0,
+  "levels": {
+    "1": {
+      "level": 1,
+      "level_name": "The Courtyard",
+      "episodes": 9000,
+      "version": "v2",
+      "patrol_random_p": 0.2,
+      "coin_reward": 2.0,
+      "test_seeds": [
+        10000,
+        10099
+      ],
+      "validation_seeds": [
+        5000,
+        5029
+      ],
+      "best_agent_seed": 1,
+      "mean_over_agent_seeds": {
+        "success_rate": 1.0,
+        "caught_rate": 0.0,
+        "timeout_rate": 0.0,
+        "mean_reward": 13.495566666666663,
+        "mean_coins": 2.0,
+        "mean_steps": 21.679999999999996
+      },
+      "std_success_over_agent_seeds": 0.0,
+      "per_agent_seed": [
+        {
+          "agent_seed": 0,
+          "test": {
+            "episodes": 100,
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0,
+            "mean_reward": 13.421099999999994,
+            "std_reward": 0.20380821867628368,
+            "mean_steps": 22.07,
+            "mean_coins": 2.0,
+            "mean_decision_ms": 0.008966415381629032,
+            "decisions": 2207,
+            "unseen_state_decisions": 2
+          },
+          "q_table_size": 14191,
+          "train_seconds": 18.632921200000055,
+          "steps_to_90pct_success": 86700,
+          "final_validation_success": 1.0
+        },
+        {
+          "agent_seed": 1,
+          "test": {
+            "episodes": 100,
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0,
+            "mean_reward": 13.512599999999999,
+            "std_reward": 0.21777796031738383,
+            "mean_steps": 22.82,
+            "mean_coins": 2.0,
+            "mean_decision_ms": 0.009565165440798525,
+            "decisions": 2282,
+            "unseen_state_decisions": 0
+          },
+          "q_table_size": 13204,
+          "train_seconds": 19.056589199999962,
+          "steps_to_90pct_success": 95248,
+          "final_validation_success": 1.0
+        },
+        {
+          "agent_seed": 2,
+          "test": {
+            "episodes": 100,
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0,
+            "mean_reward": 13.552999999999999,
+            "std_reward": 0.13306765196695997,
+            "mean_steps": 20.15,
+            "mean_coins": 2.0,
+            "mean_decision_ms": 0.010676927254201288,
+            "decisions": 2015,
+            "unseen_state_decisions": 3
+          },
+          "q_table_size": 13757,
+          "train_seconds": 18.750883499999873,
+          "steps_to_90pct_success": 94056,
+          "final_validation_success": 1.0
+        }
+      ],
+      "extra_rows": {
+        "astar": {
+          "episodes": 100,
+          "success_rate": 1.0,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_reward": 9.7222,
+          "std_reward": 0.19768449610427213,
+          "mean_steps": 14.89,
+          "mean_coins": 0.01,
+          "mean_decision_ms": 0.19465962513845825
+        },
+        "random": {
+          "episodes": 100,
+          "success_rate": 0.14,
+          "caught_rate": 0.61,
+          "timeout_rate": 0.25,
+          "mean_reward": -8.433499999999995,
+          "std_reward": 6.954650152955214,
+          "mean_steps": 181.1,
+          "mean_coins": 1.53,
+          "mean_decision_ms": 0.004027641384844255
+        },
+        "v1_trained_q_on_v2": {
+          "episodes": 100,
+          "success_rate": 0.99,
+          "caught_rate": 0.01,
+          "timeout_rate": 0.0,
+          "mean_reward": 13.104600000000003,
+          "std_reward": 1.9970480314704502,
+          "mean_steps": 32.17,
+          "mean_coins": 2.0,
+          "mean_decision_ms": 0.010825764176251593,
+          "decisions": 3217,
+          "unseen_state_decisions": 80,
+          "agent_file": "D:\\MS_AI\\Semester_1\\Advanced AI\\Syed Bilal Ahsan Class\\Course Project\\learning-agent-\\maze_world\\learning\\results\\q_learning_level1_best_agent.pkl"
+        }
+      }
+    },
+    "2": {
+      "level": 2,
+      "level_name": "The Warrens",
+      "episodes": 90000,
+      "version": "v2",
+      "patrol_random_p": 0.2,
+      "coin_reward": 2.0,
+      "test_seeds": [
+        10000,
+        10099
+      ],
+      "validation_seeds": [
+        5000,
+        5029
+      ],
+      "best_agent_seed": 0,
+      "mean_over_agent_seeds": {
+        "success_rate": 0.98,
+        "caught_rate": 0.02,
+        "timeout_rate": 0.0,
+        "mean_reward": 16.22820000000001,
+        "mean_coins": 3.99,
+        "mean_steps": 60.99
+      },
+      "std_success_over_agent_seeds": 0.0,
+      "per_agent_seed": [
+        {
+          "agent_seed": 0,
+          "test": {
+            "episodes": 100,
+            "success_rate": 0.98,
+            "caught_rate": 0.02,
+            "timeout_rate": 0.0,
+            "mean_reward": 16.22820000000001,
+            "std_reward": 3.0613802050709085,
+            "mean_steps": 60.99,
+            "mean_coins": 3.99,
+            "mean_decision_ms": 0.010180827853670527,
+            "decisions": 6099,
+            "unseen_state_decisions": 7
+          },
+          "q_table_size": 144798,
+          "train_seconds": 379.4871097,
+          "steps_to_90pct_success": 2421124,
+          "final_validation_success": 0.9333333333333333
+        }
+      ],
+      "extra_rows": {
+        "astar": {
+          "episodes": 100,
+          "success_rate": 0.32,
+          "caught_rate": 0.68,
+          "timeout_rate": 0.0,
+          "mean_reward": -0.8908,
+          "std_reward": 9.373910355876038,
+          "mean_steps": 51.54,
+          "mean_coins": 1.87,
+          "mean_decision_ms": 0.34921295379313916
+        },
+        "random": {
+          "episodes": 100,
+          "success_rate": 0.01,
+          "caught_rate": 0.98,
+          "timeout_rate": 0.01,
+          "mean_reward": -10.808200000000001,
+          "std_reward": 3.2433971018054497,
+          "mean_steps": 81.96,
+          "mean_coins": 0.97,
+          "mean_decision_ms": 0.003452053754970345
+        },
+        "v1_trained_q_on_v2": {
+          "episodes": 100,
+          "success_rate": 0.77,
+          "caught_rate": 0.23,
+          "timeout_rate": 0.0,
+          "mean_reward": 8.8679,
+          "std_reward": 9.08478742679211,
+          "mean_steps": 45.08,
+          "mean_coins": 2.33,
+          "mean_decision_ms": 0.02326053507526124,
+          "decisions": 4508,
+          "unseen_state_decisions": 317,
+          "agent_file": "D:\\MS_AI\\Semester_1\\Advanced AI\\Syed Bilal Ahsan Class\\Course Project\\learning-agent-\\maze_world\\learning\\results\\q_learning_level2_best_agent.pkl"
+        }
+      }
+    },
+    "3": {
+      "level": 3,
+      "level_name": "The Gauntlet",
+      "episodes": 240000,
+      "version": "v2",
+      "patrol_random_p": 0.2,
+      "coin_reward": 2.0,
+      "test_seeds": [
+        10000,
+        10099
+      ],
+      "validation_seeds": [
+        5000,
+        5029
+      ],
+      "best_agent_seed": 0,
+      "mean_over_agent_seeds": {
+        "success_rate": 0.93,
+        "caught_rate": 0.07,
+        "timeout_rate": 0.0,
+        "mean_reward": 15.539800000000007,
+        "mean_coins": 3.94,
+        "mean_steps": 40.46
+      },
+      "std_success_over_agent_seeds": 0.0,
+      "per_agent_seed": [
+        {
+          "agent_seed": 0,
+          "test": {
+            "episodes": 100,
+            "success_rate": 0.93,
+            "caught_rate": 0.07,
+            "timeout_rate": 0.0,
+            "mean_reward": 15.539800000000007,
+            "std_reward": 5.491530019948904,
+            "mean_steps": 40.46,
+            "mean_coins": 3.94,
+            "mean_decision_ms": 0.013255696234188414,
+            "decisions": 4046,
+            "unseen_state_decisions": 70
+          },
+          "q_table_size": 477683,
+          "train_seconds": 778.7020006,
+          "steps_to_90pct_success": 11097078,
+          "final_validation_success": 0.9333333333333333
+        }
+      ],
+      "extra_rows": {
+        "astar": {
+          "episodes": 100,
+          "success_rate": 0.7,
+          "caught_rate": 0.3,
+          "timeout_rate": 0.0,
+          "mean_reward": 8.641800000000003,
+          "std_reward": 9.802832690605305,
+          "mean_steps": 29.91,
+          "mean_coins": 2.62,
+          "mean_decision_ms": 0.2736774011760902
+        },
+        "random": {
+          "episodes": 100,
+          "success_rate": 0.0,
+          "caught_rate": 1.0,
+          "timeout_rate": 0.0,
+          "mean_reward": -10.2394,
+          "std_reward": 1.9278977255030905,
+          "mean_steps": 79.97,
+          "mean_coins": 1.35,
+          "mean_decision_ms": 0.0032376606645183608
+        },
+        "v1_trained_q_on_v2": {
+          "episodes": 100,
+          "success_rate": 0.56,
+          "caught_rate": 0.44,
+          "timeout_rate": 0.0,
+          "mean_reward": 6.253200000000004,
+          "std_reward": 10.045218552127176,
+          "mean_steps": 48.49,
+          "mean_coins": 3.12,
+          "mean_decision_ms": 0.014283292479548557,
+          "decisions": 4849,
+          "unseen_state_decisions": 342,
+          "agent_file": "D:\\MS_AI\\Semester_1\\Advanced AI\\Syed Bilal Ahsan Class\\Course Project\\learning-agent-\\maze_world\\learning\\results\\q_learning_level3_best_agent.pkl"
+        }
+      }
+    }
+  }
+}

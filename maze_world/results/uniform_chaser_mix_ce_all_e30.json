@@ -1,0 +1,66 @@
+{
+  "variant": "uniform_chaser_mix_ce_all_e30",
+  "hyperparameters": {
+    "model_type": "WorldModel MLP (920 -> 256 -> 256 -> 700)",
+    "epochs": 30,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "hidden_size": 256,
+    "loss_type": "ce_all",
+    "torch_seed": 0,
+    "critical_weight": 1.0,
+    "tempo_value_weighting": false,
+    "tempo_value_weighting_details": null,
+    "weight_application": "loss = mean over the batch of (per_sample_loss * weight); not normalised by the sum of the weights",
+    "sample_weights": "uniform"
+  },
+  "dataset": {
+    "file": "transitions_chaser_mix.pkl",
+    "train_transitions": 263136,
+    "train_seed_range": [
+      0,
+      20599
+    ],
+    "critical_fraction": 0.08440122218168551,
+    "critical_records": 22209,
+    "mean_sample_weight": 1.0
+  },
+  "training": {
+    "final_train_loss": 0.16143712096227053,
+    "epoch_losses": [
+      14.479242939678231,
+      5.010687798489971,
+      3.6887812148795485,
+      2.8871052099320917,
+      1.9515671677417192,
+      1.30113401658544,
+      0.9536461002429761,
+      0.7565420039535424,
+      0.6283951021887649,
+      0.5433687930934609,
+      0.4827460795949008,
+      0.4357349794413738,
+      0.396571609779067,
+      0.36672661268376205,
+      0.3389326567837143,
+      0.3192086892269772,
+      0.29652744842593315,
+      0.2813316497049757,
+      0.26508163118121775,
+      0.25320339009345166,
+      0.24079761003673794,
+      0.22984118806385115,
+      0.21988805024551095,
+      0.21115623595548433,
+      0.20142137424783174,
+      0.19281989114571269,
+      0.18407241718316475,
+      0.17622146276057413,
+      0.1685782974253138,
+      0.16143712096227053
+    ],
+    "weights_file": "world_model_uniform_chaser_mix_ce_all_e30.pth",
+    "training_seconds": 360.0267731000022
+  },
+  "last_updated": "2026-11-26"
+}

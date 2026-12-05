@@ -37,6 +37,21 @@ pip install -r requirements.txt
 python game.py
 ```
 
+Play the 20x20 Gauntlet-style level yourself, with the v2 patrol behavior:
+
+```powershell
+python game.py --level Fresh20x2x2 --version v2
+```
+
+For the harder stress-test level with 3 patrols and 3 chasers:
+
+```powershell
+python game.py --level Challenge20x3x3 --version v2
+```
+
+The window scales the level to fit your screen. Use **WASD** or the arrow keys to move,
+**Space** to wait, **P** to pause, **R** to restart, **N** for a new seed, and **Esc** to quit.
+
 The game starts with the seed in `game_config.py` (`RANDOM_SEED`, default
 `42`). Restarting with **R** reuses that seed; **N** chooses a new seed, which
 is shown in the game HUD so the run can be reproduced by setting

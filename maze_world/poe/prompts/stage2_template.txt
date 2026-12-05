@@ -1,0 +1,30 @@
+Use the causal hypotheses below and the transition examples to write small,
+independent Python expert functions.
+
+CAUSAL HYPOTHESES:
+{paste the reviewed Stage 1 hypotheses here}
+
+TRANSITION EXAMPLES:
+{paste the relevant Stage 1 transition examples here}
+
+Expert API:
+- Write functions named player_*, patrol_* or chaser_* with signature
+  f(scene, me, action).
+- Return a cell (row, col), a list of possible cells, or None to abstain.
+- Actions: UP=0, DOWN=1, LEFT=2, RIGHT=3, WAIT=4.
+- Available scene values: player.pos; patrols with pos, direction, route, route_index, target;
+  chasers with pos, last_seen and memory_left; coins, exit, rows, cols, tick and tick_period.
+- Helpers: scene.is_wall(cell), scene.neighbors(cell), scene.step_cell(cell, action),
+  scene.bfs_path(a, b), scene.distance(a, b), scene.manhattan(a, b).
+- Cell predictions must be based only on the supplied scene, object and action. Do not assume
+  hidden state or hard-code coordinates.
+
+
+Requirements:
+- Output Python source only; no imports, file access, environment access or other side effects.
+- Give each function a unique name with the correct player_, patrol_ or chaser_ prefix.
+- Use only the API and fields listed above. Do not hard-code map coordinates or infer unseen
+  variables.
+- Return one cell, a list of plausible cells, or None when the examples do not support a rule.
+- Keep each expert short and focused on one rule. Do not combine unrelated cases.
+- Add no claims that are not supported by the examples.

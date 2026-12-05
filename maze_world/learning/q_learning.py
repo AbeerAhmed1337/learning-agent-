@@ -75,9 +75,11 @@ class QAgent:
     """Tabular Q-learning agent. Callable as agent(env) -> greedy action,
     so it plugs straight into evaluate()."""
 
-    def __init__(self, level_index=0, alpha=0.5, gamma=0.97, seed=0, phase_period=None):
+    def __init__(self, level_index=0, alpha=0.5, gamma=0.97, seed=0, phase_period=None,
+                 env_kwargs=None):
         self.level_index = level_index
-        self.phase_period = phase_period or phase_period_for(MazeEnv(level_index))
+        self.phase_period = phase_period or phase_period_for(
+            MazeEnv(level_index, **(env_kwargs or {})))
         self.alpha = alpha
         self.gamma = gamma
         self.q = {}                                   # state key -> array of 5 values
@@ -137,8 +139,13 @@ class QAgent:
 
 def train(level_index=0, episodes=3000, alpha=0.5, alpha_end=0.05, gamma=0.97,
           eps_start=1.0, eps_end=0.05, explore_fraction=0.3,
-          agent_seed=0, base_seed=0, eval_every=100, val_seeds=VAL_SEEDS):
+          agent_seed=0, base_seed=0, eval_every=100, val_seeds=VAL_SEEDS, env_kwargs=None, progress=None):
     """Train one agent. Returns (agent, history).
+
+    env_kwargs: optional extra MazeEnv keyword arguments (default None = the v1 game); used
+    for the training environment and the validation evaluations.
+    progress: optional callback progress(episode, history) called after every episode (and
+    after that episode's validation, if any). It must only read; training is unchanged.
 
     Exploration: epsilon falls linearly from eps_start to eps_end over the
     first `explore_fraction` of training, then stays at eps_end.
@@ -146,9 +153,9 @@ def train(level_index=0, episodes=3000, alpha=0.5, alpha_end=0.05, gamma=0.97,
     Every `eval_every` episodes the GREEDY policy is evaluated on validation
     seeds (never on the final test seeds).
     """
-    env = MazeEnv(level_index, seed=base_seed)
+    env = MazeEnv(level_index, seed=base_seed, **(env_kwargs or {}))
     agent = QAgent(level_index, alpha, gamma, seed=agent_seed,
-                   phase_period=phase_period_for(env))
+                   phase_period=phase_period_for(env), env_kwargs=env_kwargs)
 
     history = {
         "episode_reward": [], "episode_outcome": [], "episode_steps": [],
@@ -187,11 +194,15 @@ def train(level_index=0, episodes=3000, alpha=0.5, alpha_end=0.05, gamma=0.97,
         history["episode_steps"].append(env.steps)
 
         if episode % eval_every == 0:
-            result = evaluate(agent, levels=(level_index,), seeds=val_seeds)["overall"]
+            result = evaluate(agent, levels=(level_index,), seeds=val_seeds,
+                              env_kwargs=env_kwargs)["overall"]
             history["eval_episode"].append(episode)
             history["eval_env_steps"].append(total_env_steps)
             history["eval_success"].append(result["success_rate"])
             history["eval_reward"].append(result["mean_reward"])
+
+        if progress is not None:
+            progress(episode, history)
 
     history["q_table_size"] = len(agent.q)
     history["total_env_steps"] = total_env_steps

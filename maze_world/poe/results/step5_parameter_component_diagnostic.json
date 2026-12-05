@@ -1,0 +1,127 @@
+{
+  "date": "2026-12-02",
+  "purpose": "one-factor PoE planner parameter diagnosis",
+  "warning": "Reuses the original Step 5 planner seeds; diagnostic only, not an independent test.",
+  "maps": [
+    "Big15",
+    "Big20",
+    "Big20x2"
+  ],
+  "episodes_per_map": 60,
+  "seed_range_per_map": [
+    75000,
+    75059
+  ],
+  "same_seeds_all_conditions": true,
+  "fixed_parameter": {
+    "alpha": 0.05
+  },
+  "conditions": {
+    "beta_only_increased": {
+      "parameters": {
+        "alpha": 0.05,
+        "beta": 0.5,
+        "alpha_c": 0.05
+      },
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.8888888888888888,
+        "caught_rate": 0.044444444444444446,
+        "timeout_rate": 0.06666666666666667,
+        "mean_reward": 11.092277777777781,
+        "std_reward": 6.053163987219645,
+        "mean_steps": 108.15,
+        "mean_coins": 2.5722222222222224,
+        "mean_decision_ms": 2.3010619457332124
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 0.9333333333333333,
+          "caught_rate": 0.05,
+          "timeout_rate": 0.016666666666666666,
+          "mean_reward": 11.998666666666667,
+          "std_reward": 5.259527059431189,
+          "mean_steps": 34.233333333333334,
+          "mean_coins": 1.9666666666666666,
+          "mean_decision_ms": 1.9366138666010644
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.9,
+          "caught_rate": 0.03333333333333333,
+          "timeout_rate": 0.06666666666666667,
+          "mean_reward": 11.145333333333333,
+          "std_reward": 5.65471704764163,
+          "mean_steps": 142.73333333333332,
+          "mean_coins": 2.8333333333333335,
+          "mean_decision_ms": 1.904499839979278
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.8333333333333334,
+          "caught_rate": 0.05,
+          "timeout_rate": 0.11666666666666667,
+          "mean_reward": 10.132833333333336,
+          "std_reward": 6.966996744572865,
+          "mean_steps": 147.48333333333332,
+          "mean_coins": 2.9166666666666665,
+          "mean_decision_ms": 3.062072130619295
+        }
+      }
+    },
+    "alpha_c_only_increased": {
+      "parameters": {
+        "alpha": 0.05,
+        "beta": 0.0,
+        "alpha_c": 0.1
+      },
+      "overall": {
+        "episodes": 180,
+        "success_rate": 0.3,
+        "caught_rate": 0.3888888888888889,
+        "timeout_rate": 0.3111111111111111,
+        "mean_reward": 0.8318888888888918,
+        "std_reward": 10.488282286484655,
+        "mean_steps": 126.7388888888889,
+        "mean_coins": 2.9055555555555554,
+        "mean_decision_ms": 2.5698673770591434
+      },
+      "by_level": {
+        "Big15": {
+          "episodes": 60,
+          "success_rate": 0.0,
+          "caught_rate": 1.0,
+          "timeout_rate": 0.0,
+          "mean_reward": -5.016999999999994,
+          "std_reward": 0.7307058231600464,
+          "mean_steps": 40.85,
+          "mean_coins": 2.9,
+          "mean_decision_ms": 2.3294185998971715
+        },
+        "Big20": {
+          "episodes": 60,
+          "success_rate": 0.48333333333333334,
+          "caught_rate": 0.08333333333333333,
+          "timeout_rate": 0.43333333333333335,
+          "mean_reward": 4.534000000000004,
+          "std_reward": 11.858874763933837,
+          "mean_steps": 161.63333333333333,
+          "mean_coins": 2.966666666666667,
+          "mean_decision_ms": 2.322110435178104
+        },
+        "Big20x2": {
+          "episodes": 60,
+          "success_rate": 0.4166666666666667,
+          "caught_rate": 0.08333333333333333,
+          "timeout_rate": 0.5,
+          "mean_reward": 2.97866666666667,
+          "std_reward": 11.6756829160249,
+          "mean_steps": 177.73333333333332,
+          "mean_coins": 2.85,
+          "mean_decision_ms": 3.058073096102155
+        }
+      }
+    }
+  }
+}

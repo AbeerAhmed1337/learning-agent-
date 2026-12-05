@@ -5,8 +5,7 @@ import pygame
 
 from environment import MazeEnv
 from game_config import (
-    CELL_SIZE, FPS, HUD_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH,
-    HUMAN_MOVE_COOLDOWN_TICKS, RANDOM_SEED, TICK_MS, WAIT,
+    CELL_SIZE, FPS, HUD_HEIGHT, HUMAN_MOVE_COOLDOWN_TICKS, LEVELS, RANDOM_SEED, TICK_MS, WAIT,
 )
 
 # ---------------------------------------------------------
@@ -23,7 +22,6 @@ KEY_TO_ACTION = {
 }
 
 SIZE = CELL_SIZE
-GRID = 10
 
 # Largest frame time we will simulate in one go (e.g. after dragging the window)
 MAX_FRAME_MS = 250
@@ -68,15 +66,20 @@ THEMES = [
 
 class MazeGame:
 
-    def __init__(self):
+    def __init__(self, env_kwargs=None, level_index=0, create_display=True):
+        # Extra MazeEnv keyword arguments (game version, see --version at the bottom).
+        self.env_kwargs = dict(env_kwargs or {})
         pygame.init()
-
+        self.level_index = level_index
+        self.seed = RANDOM_SEED
+        self.env = MazeEnv(self.level_index, seed=self.seed, **self.env_kwargs)
+        self.cell_size = SIZE
+        self.create_display = create_display
+        self.window = None
+        self.display_scale = 1.0
+        self._set_canvas_size()
         pygame.display.set_caption(
             "Maze World | Learning to Play by Imagining"
-        )
-
-        self.screen = pygame.display.set_mode(
-            (WINDOW_WIDTH, WINDOW_HEIGHT)
         )
 
         self.clock = pygame.time.Clock()
@@ -90,11 +93,6 @@ class MazeGame:
         self.small_font = pygame.font.SysFont(
             "arial", 12
         )
-
-        self.level_index = 0
-        self.seed = RANDOM_SEED
-
-        self.env = MazeEnv(self.level_index, seed=self.seed)
 
         self.running = True
         self.time = 0
@@ -111,6 +109,32 @@ class MazeGame:
 
         self.grass_details = self.make_grass_details()
 
+    def _set_canvas_size(self):
+        layout = self.env.level["layout"]
+        self.window_width = len(layout[0]) * self.cell_size
+        self.window_height = HUD_HEIGHT + len(layout) * self.cell_size
+        if not self.create_display:
+            self.screen = None
+            return
+
+        info = pygame.display.Info()
+        screen_width = info.current_w or 1920
+        screen_height = info.current_h or 1080
+        available_width = max(1, screen_width - 32)
+        available_height = max(1, screen_height - 80)
+        self.display_scale = min(
+            1.0,
+            available_width / self.window_width,
+            available_height / self.window_height,
+        )
+        display_size = (
+            round(self.window_width * self.display_scale),
+            round(self.window_height * self.display_scale),
+        )
+        self.window = pygame.display.set_mode(display_size)
+        self.screen = pygame.Surface(
+            (self.window_width, self.window_height)).convert()
+
     # -----------------------------------------------------
     # GENERAL HELPERS
     # -----------------------------------------------------
@@ -123,14 +147,14 @@ class MazeGame:
 
     def tile_position(self, row, col):
         return (
-            col * SIZE,
-            HUD_HEIGHT + row * SIZE
+            col * self.cell_size,
+            HUD_HEIGHT + row * self.cell_size
         )
 
     def center_position(self, row, col):
         return (
-            col * SIZE + SIZE // 2,
-            HUD_HEIGHT + row * SIZE + SIZE // 2
+            col * self.cell_size + self.cell_size // 2,
+            HUD_HEIGHT + row * self.cell_size + self.cell_size // 2
         )
 
     def visual_center(self, prev, current):
@@ -151,8 +175,8 @@ class MazeGame:
     def make_grass_details(self):
         details = {}
 
-        for row in range(GRID):
-            for col in range(GRID):
+        for row, line in enumerate(self.env.level["layout"]):
+            for col in range(len(line)):
 
                 rng = random.Random(
                     row * 1009 + col * 917 + RANDOM_SEED
@@ -179,7 +203,7 @@ class MazeGame:
 
         pygame.draw.rect(
             self.screen, p["grass"],
-            (x, y, SIZE, SIZE)
+            (x, y, self.cell_size, self.cell_size)
         )
 
         # Natural colour variation
@@ -241,8 +265,8 @@ class MazeGame:
         pygame.draw.line(
             self.screen,
             p["grass_dark"],
-            (x, y + SIZE - 1),
-            (x + SIZE, y + SIZE - 1),
+            (x, y + self.cell_size - 1),
+            (x + self.cell_size, y + self.cell_size - 1),
             1
         )
 
@@ -259,7 +283,7 @@ class MazeGame:
         pygame.draw.rect(
             self.screen,
             p["wall_dark"],
-            (x, y, SIZE, SIZE)
+            (x, y, self.cell_size, self.cell_size)
         )
 
         # Four stone blocks with staggered joints
@@ -1000,14 +1024,14 @@ class MazeGame:
         pygame.draw.rect(
             self.screen,
             p["hud"],
-            (0, 0, WINDOW_WIDTH, HUD_HEIGHT)
+            (0, 0, self.window_width, HUD_HEIGHT)
         )
 
         pygame.draw.line(
             self.screen,
             p["accent"],
             (0, HUD_HEIGHT - 2),
-            (WINDOW_WIDTH, HUD_HEIGHT - 2),
+            (self.window_width, HUD_HEIGHT - 2),
             2
         )
 
@@ -1022,7 +1046,7 @@ class MazeGame:
 
         self.text(
             f"SEED {self.seed}   TICK {self.env.steps}",
-            WINDOW_WIDTH - 170, 8,
+            self.window_width - 170, 8,
             (187, 202, 178),
             self.small_font
         )
@@ -1035,7 +1059,7 @@ class MazeGame:
         )
 
         self.text(
-            f"LEVEL {self.level_index + 1}/3",
+            f"LEVEL {self.level_index + 1}",
             17, 57,
             (187, 202, 178),
             self.small_font
@@ -1065,7 +1089,7 @@ class MazeGame:
         )
 
         self.text(
-            "R: RESTART  N: NEW SEED  P: PAUSE  1-3: LEVEL  ESC: QUIT",
+            "R: RESTART  N: NEW SEED  P: PAUSE  ESC: QUIT",
             250, 77,
             (178, 194, 177),
             self.small_font
@@ -1078,7 +1102,7 @@ class MazeGame:
     def draw_overlay(self, title, hint):
 
         overlay = pygame.Surface(
-            (WINDOW_WIDTH, WINDOW_HEIGHT),
+            (self.window_width, self.window_height),
             pygame.SRCALPHA
         )
 
@@ -1094,8 +1118,8 @@ class MazeGame:
             title_surface,
             title_surface.get_rect(
                 center=(
-                    WINDOW_WIDTH // 2,
-                    WINDOW_HEIGHT // 2
+                    self.window_width // 2,
+                    self.window_height // 2
                 )
             )
         )
@@ -1110,8 +1134,8 @@ class MazeGame:
             hint_surface,
             hint_surface.get_rect(
                 center=(
-                    WINDOW_WIDTH // 2,
-                    WINDOW_HEIGHT // 2 + 35
+                    self.window_width // 2,
+                    self.window_height // 2 + 35
                 )
             )
         )
@@ -1189,6 +1213,14 @@ class MazeGame:
 
             self.draw_overlay("PAUSED", "Press P to resume")
 
+        self.present()
+
+    def present(self):
+        if self.display_scale == 1.0:
+            self.window.blit(self.screen, (0, 0))
+        else:
+            pygame.transform.smoothscale(
+                self.screen, self.window.get_size(), self.window)
         pygame.display.flip()
 
     # -----------------------------------------------------
@@ -1288,8 +1320,11 @@ class MazeGame:
 
         self.env = MazeEnv(
             index,
-            seed=self.seed
+            seed=self.seed,
+            **self.env_kwargs
         )
+        self._set_canvas_size()
+        self.grass_details = self.make_grass_details()
         self.reset_clock()
 
     def handle_events(self):
@@ -1346,4 +1381,26 @@ class MazeGame:
 
 
 if __name__ == "__main__":
-    MazeGame().run()
+    import argparse
+
+    from poe.big_levels import register
+    from version_args import add_version_args, resolve_env_kwargs
+
+    register()
+    parser = argparse.ArgumentParser(description="Maze World (human player)")
+    add_version_args(parser, default="v1")
+    parser.add_argument(
+        "--level",
+        choices=tuple(level["name"] for level in LEVELS),
+        default=LEVELS[0]["name"],
+        help="level name (includes Fresh20x2x2)",
+    )
+    cli_args = parser.parse_args()
+    cli_kwargs, cli_version = resolve_env_kwargs(cli_args)
+    print("game version:", cli_version)
+    level_index = next(
+        index for index, level in enumerate(LEVELS)
+        if level["name"] == cli_args.level
+    )
+    print("level:", cli_args.level)
+    MazeGame(env_kwargs=cli_kwargs, level_index=level_index).run()

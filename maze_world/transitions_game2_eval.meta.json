@@ -1,0 +1,260 @@
+{
+  "file": "transitions_game2_eval.pkl",
+  "kind": "evaluation episodes on the training maps",
+  "date": "2026-11-30",
+  "game": {
+    "patrol_random_p": 0.2,
+    "coin_reward": 2.0
+  },
+  "random": {
+    "episodes_per_level": 100,
+    "seeds": [
+      10000,
+      10099
+    ]
+  },
+  "q_policy": {
+    "episodes_per_level": 100,
+    "seeds": [
+      10100,
+      10199
+    ],
+    "epsilons": [
+      0.0,
+      0.1,
+      0.25,
+      0.5,
+      0.8
+    ]
+  },
+  "report": {
+    "total": {
+      "transitions": 52517,
+      "transitions_per_level": {
+        "1": 23834,
+        "2": 15818,
+        "3": 12865
+      },
+      "critical_share": 0.12405506788278081,
+      "chaser": {
+        "transitions_levels_2_3": 28683,
+        "chaser_moves": 1983,
+        "chaser_move_share": 0.06913502771676602,
+        "detect_events": 313,
+        "forget_events": 11,
+        "distinct_move_situations": 491,
+        "distinct_move_situations_without_memory_left": 481,
+        "critical_share": 0.17843321828260642,
+        "idle_share": 0.7862148310846145
+      },
+      "caught_by_per_level": {
+        "1": {
+          "None": 23763,
+          "patrol": 71
+        },
+        "2": {
+          "None": 15668,
+          "patrol": 67,
+          "chaser": 83
+        },
+        "3": {
+          "None": 12694,
+          "patrol": 73,
+          "chaser": 98
+        }
+      },
+      "patrol_within_2": 4061,
+      "patrol_within_2_no_catch": 3823,
+      "episode_outcomes_per_level": {
+        "1": {
+          "caught": 71,
+          "timeout": 27,
+          "success": 102
+        },
+        "2": {
+          "caught": 150,
+          "success": 49,
+          "timeout": 1
+        },
+        "3": {
+          "caught": 171,
+          "success": 29
+        }
+      },
+      "exit_transitions": 180,
+      "exit_transitions_per_level": {
+        "1": 102,
+        "2": 49,
+        "3": 29
+      }
+    },
+    "by_source": {
+      "random": {
+        "transitions": 31486,
+        "transitions_per_level": {
+          "1": 16595,
+          "2": 7759,
+          "3": 7132
+        },
+        "critical_share": 0.11077939401638824,
+        "chaser": {
+          "transitions_levels_2_3": 14891,
+          "chaser_moves": 658,
+          "chaser_move_share": 0.044187764421462626,
+          "detect_events": 125,
+          "forget_events": 0,
+          "distinct_move_situations": 256,
+          "distinct_move_situations_without_memory_left": 255,
+          "critical_share": 0.1600295480491572,
+          "idle_share": 0.8616614062185213
+        },
+        "caught_by_per_level": {
+          "1": {
+            "None": 16530,
+            "patrol": 65
+          },
+          "2": {
+            "None": 7659,
+            "patrol": 49,
+            "chaser": 51
+          },
+          "3": {
+            "None": 7032,
+            "patrol": 55,
+            "chaser": 45
+          }
+        },
+        "patrol_within_2": 2661,
+        "patrol_within_2_no_catch": 2473,
+        "episode_outcomes_per_level": {
+          "1": {
+            "caught": 65,
+            "timeout": 22,
+            "success": 13
+          },
+          "2": {
+            "caught": 100
+          },
+          "3": {
+            "caught": 100
+          }
+        },
+        "exit_transitions": 13,
+        "exit_transitions_per_level": {
+          "1": 13,
+          "2": 0,
+          "3": 0
+        }
+      },
+      "q_policy": {
+        "transitions": 21031,
+        "transitions_per_level": {
+          "1": 7239,
+          "2": 8059,
+          "3": 5733
+        },
+        "critical_share": 0.1439303884741572,
+        "chaser": {
+          "transitions_levels_2_3": 13792,
+          "chaser_moves": 1325,
+          "chaser_move_share": 0.09607018561484919,
+          "detect_events": 188,
+          "forget_events": 11,
+          "distinct_move_situations": 389,
+          "distinct_move_situations_without_memory_left": 381,
+          "critical_share": 0.19830336426914152,
+          "idle_share": 0.7047563805104409
+        },
+        "caught_by_per_level": {
+          "1": {
+            "None": 7233,
+            "patrol": 6
+          },
+          "2": {
+            "None": 8009,
+            "chaser": 32,
+            "patrol": 18
+          },
+          "3": {
+            "None": 5662,
+            "chaser": 53,
+            "patrol": 18
+          }
+        },
+        "patrol_within_2": 1400,
+        "patrol_within_2_no_catch": 1350,
+        "episode_outcomes_per_level": {
+          "1": {
+            "success": 89,
+            "caught": 6,
+            "timeout": 5
+          },
+          "2": {
+            "success": 49,
+            "caught": 50,
+            "timeout": 1
+          },
+          "3": {
+            "success": 29,
+            "caught": 71
+          }
+        },
+        "exit_transitions": 167,
+        "exit_transitions_per_level": {
+          "1": 89,
+          "2": 49,
+          "3": 29
+        }
+      }
+    },
+    "distribution": {
+      "source": {
+        "random": 31486,
+        "q_policy": 21031
+      },
+      "chaser_situation": {
+        "no_chaser": 23834,
+        "chaser_routine": 15165,
+        "chaser_move_tick": 7386,
+        "chaser_caught": 321,
+        "chaser_detected": 312,
+        "tracking": 2375,
+        "tracking_move_tick": 1000,
+        "tracking_critical": 2113,
+        "target_forgotten": 11
+      },
+      "scenario": {
+        "random": 31486,
+        "q_policy": 21031
+      },
+      "level": {
+        "1": 23834,
+        "2": 15818,
+        "3": 12865
+      },
+      "chaser_band": {
+        "None": 23834,
+        "7+": 21684,
+        "5-6": 2391,
+        "3-4": 2496,
+        "0-2": 2112
+      },
+      "caught_by": {
+        "None": 52125,
+        "patrol": 211,
+        "chaser": 181
+      },
+      "outcome": {
+        "playing": 51917,
+        "caught": 392,
+        "timeout": 28,
+        "success": 180
+      },
+      "episode_outcome": {
+        "caught": 32305,
+        "timeout": 8400,
+        "success": 11812
+      }
+    }
+  }
+}

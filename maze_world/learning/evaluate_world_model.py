@@ -1,10 +1,12 @@
 import math
 import os
+from pathlib import Path
 
 import torch
 
 from env_utils import collect_transitions, load_transitions, save_transitions
 from game_config import CHASER_MEMORY_TICKS
+from learning.collect_chaser_data import chaser_state
 from learning.world_model import (
     WorldModel,
     build_dataset,
@@ -20,16 +22,22 @@ EVAL_PATH = "transitions_eval.pkl"
 PLAYER_INPUT_SLICE = slice(3 * GRID_CELLS, 4 * GRID_CELLS)   # player channel in the input
 
 
-def load_eval_records():
-    """Random-policy transitions on held-out seeds (never used for training)."""
-    if os.path.exists(EVAL_PATH):
-        return load_transitions(EVAL_PATH)
+def load_eval_records(path=EVAL_PATH, env_kwargs=None,
+                      episodes_per_level=EVAL_EPISODES_PER_LEVEL, base_seed=EVAL_BASE_SEED):
+    """Random-policy transitions on held-out seeds (never used for training).
+
+    path selects the eval file and env_kwargs the game it is built in (only used if the file is
+    missing and has to be built). With the defaults this is the original eval cache, exactly as
+    before. An existing file is loaded, never rebuilt."""
+    if os.path.exists(path):
+        return load_transitions(path)
     records = collect_transitions(
         levels=[0, 1, 2],
-        episodes_per_level=EVAL_EPISODES_PER_LEVEL,
-        base_seed=EVAL_BASE_SEED,
+        episodes_per_level=episodes_per_level,
+        base_seed=base_seed,
+        env_kwargs=env_kwargs,
     )
-    save_transitions(records, EVAL_PATH)
+    save_transitions(records, path)
     return records
 
 
@@ -322,6 +330,53 @@ def _scopes(levels, valid_levels, applicable):
     return scopes
 
 
+def chaser_distance_accuracy_report(model, X, Y, records, near_distance=3):
+    """Exact chaser-set accuracy split by current Manhattan distance and actual movement."""
+    model.eval()
+    with torch.no_grad():
+        prediction = model(X)
+
+    channel = CHANNELS_TO_EVALUATE["chaser"][0]
+    correct, _, applicable = _exact_match(
+        "topk_set", _cells(prediction, channel), _cells(Y, channel),
+        _cells(X, channel, from_input=True))
+    before = [chaser_state(record["obs"]) for record in records]
+    after = [chaser_state(record["next_obs"]) for record in records]
+    present = torch.tensor([state is not None for state in before])
+    near = torch.tensor([
+        state is not None and state["distance"] <= near_distance for state in before])
+    moved = torch.tensor([
+        old is not None and new is not None and old["pos"] != new["pos"]
+        for old, new in zip(before, after)])
+    scopes = {
+        "all_chaser_transitions": present,
+        "near_chaser": near,
+        "far_chaser": present & ~near,
+        "near_chaser_moved": near & moved,
+        "all_chaser_moved": present & moved,
+    }
+
+    result = {"near_distance": near_distance, "scopes": {}}
+    for name, scope in scopes.items():
+        mask = scope & applicable
+        n = int(mask.sum())
+        n_correct = int(correct[mask].sum())
+        result["scopes"][name] = {
+            "n": n,
+            "correct": n_correct,
+            "accuracy": n_correct / n if n else None,
+        }
+    return result
+
+
+def print_chaser_distance_accuracy_report(report, label):
+    print(f"\nCHASER exact-set accuracy by current distance ({label})")
+    for scope, metrics in report["scopes"].items():
+        accuracy = ("n/a" if metrics["accuracy"] is None
+                    else f"{metrics['accuracy'] * 100:.2f}%")
+        print(f"  {scope:<25} {metrics['correct']}/{metrics['n']} ({accuracy})")
+
+
 def paired_comparison(model_a, model_b, X, Y, records):
     """Per-transition comparison of two models on the SAME eval transitions.
 
@@ -430,6 +485,8 @@ def build_final_report(paired, label_a, label_b):
         for name in REPORT_CHANNELS:
             for scope, splits in paired[name].items():
                 d = splits[split]
+                if d["n"] == 0:
+                    continue
                 net = d["a_correct"] - d["b_correct"]
                 p = _sign_test_p(d["only_a_correct"], d["only_b_correct"])
                 verdict = _compare_verdict(net, p, label_a, label_b)
@@ -447,6 +504,8 @@ def build_final_report(paired, label_a, label_b):
     lines.append("CHASER on CRITICAL transitions vs the no-change baseline")
     for scope, splits in paired["chaser"].items():
         d = splits["critical"]
+        if d["n"] == 0:
+            continue
         for tag, label, correct, only_m, only_b in (
                 ("a", label_a, d["a_correct"], d["a_only_vs_baseline"], d["baseline_only_vs_a"]),
                 ("b", label_b, d["b_correct"], d["b_only_vs_baseline"], d["baseline_only_vs_b"])):
@@ -468,6 +527,8 @@ def build_final_report(paired, label_a, label_b):
         for name in REPORT_CHANNELS:
             for scope, splits in paired[name].items():
                 d = splits[split]
+                if d["n"] == 0:
+                    continue
                 net = d["a_correct"] - d["b_correct"]
                 if abs(net) <= HANDFUL:
                     handful += 1
@@ -487,7 +548,7 @@ def build_final_report(paired, label_a, label_b):
                                        "within_handful": handful, "handful_threshold": HANDFUL}
     lines += [
         "",
-        "MEASURED: every count above, on the same 30,230 held-out eval transitions.",
+        "MEASURED: every count above, on the same held-out eval transitions.",
         "NOT MEASURED: variation between training seeds (one seed per variant). The sign "
         "test only reflects the finite size of the eval set. A difference is called a "
         "handful when it is at most " + str(HANDFUL) + " transitions.",
@@ -584,6 +645,8 @@ def print_key_facts(facts, label):
     print(f"\nKEY FACTS ({label} model)")
     print(f"  player overall: {p['accuracy']*100:.2f}% ({p['errors']} errors of {p['n']})")
     for scope, d in facts["player_by_level_critical"].items():
+        if d["n"] == 0:
+            continue
         print(f"  player critical {_scope_label(scope)}: {d['accuracy']*100:.2f}% "
               f"({d['errors']} errors of {d['n']})")
     for key, d in facts["chaser_vs_baseline"].items():
@@ -603,6 +666,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--variant", default="uniform_ce",
                         help="run name whose weights (world_model_<variant>.pth) to evaluate")
+    parser.add_argument("--eval-data", default=EVAL_PATH,
+                        help="transition file to evaluate (default: transitions_eval.pkl)")
     parser.add_argument("--weights-file", default=None,
                         help="explicit weights file, overrides the variant's default path")
     parser.add_argument("--hidden-size", type=int, default=256)
@@ -611,12 +676,21 @@ if __name__ == "__main__":
     parser.add_argument("--compare-variant", default=None,
                         help="second variant evaluated live with the same metrics and "
                              "printed side by side (its weights are world_model_<variant>.pth)")
+    parser.add_argument("--out", default=None,
+                        help="guard-channel report filename/path (relative paths are under "
+                             "results; default: <variant>_guard_channels.json)")
+    parser.add_argument("--chaser-near-distance", type=int, default=3,
+                        help="Manhattan distance threshold for the chaser accuracy split")
     args = parser.parse_args()
 
-    records = load_eval_records()
+    if args.chaser_near_distance < 0:
+        parser.error("--chaser-near-distance must be non-negative")
+
+    records = load_eval_records(path=args.eval_data)
     X, Y = build_dataset(records)
+    eval_seeds = seed_range(records)
     print("Held-out eval set:", X.shape, Y.shape,
-          f"(seeds {EVAL_BASE_SEED}+)")
+          f"(seeds {eval_seeds[0]}-{eval_seeds[1]})")
 
     weights_file = args.weights_file or weights_path(args.variant)
     model = WorldModel(hidden_size=args.hidden_size)
@@ -635,7 +709,7 @@ if __name__ == "__main__":
         report = guard_channel_report(model, X, Y, records)
         print_guard_report(report)
 
-        cmp_report, cmp_label, cmp_info = None, "n/a", {}
+        cmp_report, cmp_label, cmp_info, cmp_model = None, "n/a", {}, None
         if args.compare_variant:
             cmp_model = WorldModel(hidden_size=args.hidden_size)
             cmp_model.load_state_dict(torch.load(weights_path(args.compare_variant)))
@@ -674,10 +748,22 @@ if __name__ == "__main__":
         if cmp_facts:
             print_key_facts(cmp_facts, cmp_label)
 
+        chaser_distance_report = chaser_distance_accuracy_report(
+            model, X, Y, records, args.chaser_near_distance)
+        print_chaser_distance_accuracy_report(chaser_distance_report, label)
+        cmp_chaser_distance_report = None
+        if cmp_model is not None:
+            cmp_chaser_distance_report = chaser_distance_accuracy_report(
+                cmp_model, X, Y, records, args.chaser_near_distance)
+            print_chaser_distance_accuracy_report(cmp_chaser_distance_report, cmp_label)
+
         chaser_target_diagnostics(model, X, Y, records)
 
-        RESULTS_DIR.mkdir(exist_ok=True)
-        out = RESULTS_DIR / f"{args.variant}_guard_channels.json"
+        out = (RESULTS_DIR / f"{args.variant}_guard_channels.json" if args.out is None
+               else Path(args.out))
+        if args.out is not None and not out.is_absolute():
+            out = RESULTS_DIR / out
+        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps({
             "variant": args.variant,
             "date": date.today().isoformat(),
@@ -691,9 +777,10 @@ if __name__ == "__main__":
                 "critical_training_fraction": info.get("dataset", {}).get("critical_fraction"),
                 "mean_sample_weight": info.get("dataset", {}).get("mean_sample_weight"),
             },
-            "eval_file": EVAL_PATH,
+            "eval_file": args.eval_data,
             "eval_seed_range": seed_range(records),
             "eval_transitions": len(records),
+            "chaser_distance_accuracy": chaser_distance_report,
             "metric_definitions": "see the comment block above CHANNELS_TO_EVALUATE in learning/evaluate_world_model.py",
             "results": report,
             "critical_gap_summary": gaps,
@@ -711,6 +798,7 @@ if __name__ == "__main__":
                 "model_file": f"world_model_{args.compare_variant}.pth",
                 "training_torch_seed": cmp_info.get("hyperparameters", {}).get("torch_seed"),
                 "results": cmp_report,
+                "chaser_distance_accuracy": cmp_chaser_distance_report,
                 "critical_gap_summary": cmp_gaps,
                 "training_loss_plateau": cmp_plateau,
                 "key_facts": cmp_facts,
@@ -740,7 +828,7 @@ if __name__ == "__main__":
         args.variant,
         evaluation={
             "eval_set": "held-out (random policy)",
-            "eval_file": EVAL_PATH,
+            "eval_file": args.eval_data,
             "eval_transitions": len(records),
             "eval_seed_range": seed_range(records),
             "metrics": metrics,

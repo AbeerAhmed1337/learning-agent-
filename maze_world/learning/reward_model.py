@@ -1,7 +1,7 @@
 """Reward / termination model for planning on imagined states.
 
 Input  : the same 920-number X the world model uses (encoded state + tick phase
-         + action one-hot). It is built with world_model.build_dataset, so the
+         + action one-hot). It is built with world_model.build_inputs, so the
          two models can never disagree about the input encoding, and the model
          can later be applied to imagined states from world-model rollouts.
 Heads  : a) termination, 3-way classification: continue / reached_exit / caught
@@ -32,6 +32,8 @@ Training (from the maze_world directory):
 """
 
 import argparse
+import json
+import time
 
 import numpy as np
 import torch
@@ -39,8 +41,9 @@ import torch.nn as nn
 import torch.optim as optim
 
 from env_utils import load_transitions
-from learning.results_io import MAZE_ROOT, results_path, seed_range, update_result
-from learning.world_model import INPUT_SIZE, build_dataset
+from learning.results_io import (
+    MAZE_ROOT, read_data_meta, results_path, seed_range, update_result)
+from learning.world_model import INPUT_SIZE, build_inputs
 
 TERM_CONTINUE, TERM_EXIT, TERM_CAUGHT = 0, 1, 2
 TERM_NAMES = ("continue", "reached_exit", "caught")
@@ -53,7 +56,37 @@ TERM_NAMES = ("continue", "reached_exit", "caught")
 REWARD_VALUES = (-10.07, -10.02, -9.02, -0.07, -0.02, 0.98, 9.98)
 REWARD_TENSOR = torch.tensor(REWARD_VALUES, dtype=torch.float32)
 
+# REWARD_VALUES above are the fixed default classes (coin reward 1.0). A game with another coin
+# reward has other values, so a model can carry its own classes: reward_values_from_records() derives them from training data, and the model's
+# results JSON records them (hyperparameters.reward_values; see load_reward_values).
+
 DEFAULT_HIDDEN = 128
+
+
+def reward_values_from_records(records):
+    """The distinct non-timeout reward values of a transition list, sorted, rounded to 2
+    decimals. Timeout rows (truncated) are excluded because the timeout penalty is not
+    predictable from the state (see the module docstring)."""
+    return tuple(sorted({round(float(r["reward"]), 2) for r in records if not r["truncated"]}))
+
+
+def load_reward_values(variant):
+    """Reward classes of a trained reward model: hyperparameters.reward_values of
+    results/<variant>.json, or the fixed default REWARD_VALUES if the file or the key is missing."""
+    path = results_path(variant)
+    if path.exists():
+        values = json.loads(path.read_text()).get("hyperparameters", {}).get("reward_values")
+        if values:
+            return tuple(values)
+    return REWARD_VALUES
+
+
+def load_reward_model(variant, hidden_size=DEFAULT_HIDDEN):
+    """RewardDoneModel with its own reward classes, weights loaded, in eval mode."""
+    model = RewardDoneModel(hidden_size=hidden_size, reward_values=load_reward_values(variant))
+    model.load_state_dict(torch.load(weights_file(variant)))
+    model.eval()
+    return model
 
 
 def weights_file(variant):
@@ -61,9 +94,11 @@ def weights_file(variant):
 
 
 class RewardDoneModel(nn.Module):
-    def __init__(self, hidden_size=DEFAULT_HIDDEN):
+    def __init__(self, hidden_size=DEFAULT_HIDDEN, reward_values=None):
         super().__init__()
         self.hidden_size = hidden_size
+        self.reward_values = tuple(REWARD_VALUES if reward_values is None else reward_values)
+        self.reward_tensor = torch.tensor(self.reward_values, dtype=torch.float32)
         self.trunk = nn.Sequential(
             nn.Linear(INPUT_SIZE, hidden_size),
             nn.ReLU(),
@@ -71,7 +106,7 @@ class RewardDoneModel(nn.Module):
             nn.ReLU(),
         )
         self.term_head = nn.Linear(hidden_size, len(TERM_NAMES))
-        self.reward_head = nn.Linear(hidden_size, len(REWARD_VALUES))
+        self.reward_head = nn.Linear(hidden_size, len(self.reward_values))
 
     def forward(self, x):
         """Returns (termination logits (B, 3), reward logits (B, len(REWARD_VALUES)))."""
@@ -82,19 +117,20 @@ class RewardDoneModel(nn.Module):
     def predict(self, x):
         """Convenience for planners: (termination class, reward value) per row."""
         term_logits, reward_logits = self(x)
-        return term_logits.argmax(dim=1), REWARD_TENSOR[reward_logits.argmax(dim=1)]
+        return term_logits.argmax(dim=1), self.reward_tensor[reward_logits.argmax(dim=1)]
 
 
-def reward_class_index(reward):
+def reward_class_index(reward, reward_values=REWARD_VALUES):
     value = round(float(reward), 2)
-    for i, v in enumerate(REWARD_VALUES):
+    for i, v in enumerate(reward_values):
         if abs(v - value) < 1e-6:
             return i
-    raise ValueError(f"reward {reward!r} is not in REWARD_VALUES {REWARD_VALUES}")
+    raise ValueError(f"reward {reward!r} is not in the reward classes {tuple(reward_values)}")
 
 
-def build_labels(records):
-    """Returns (term_labels (N,) long, reward_labels (N,) long, reward_mask (N,) bool).
+def build_labels(records, reward_values=None):
+    """reward_values: the model's reward classes (default: the fixed REWARD_VALUES).
+    Returns (term_labels (N,) long, reward_labels (N,) long, reward_mask (N,) bool).
 
     reward_mask is False for truncated (timeout) transitions; their reward
     label is set to 0 and must be ignored through the mask."""
@@ -110,14 +146,14 @@ def build_labels(records):
         if r["truncated"]:
             mask[i] = False
         else:
-            reward[i] = reward_class_index(r["reward"])
+            reward[i] = reward_class_index(r["reward"], reward_values or REWARD_VALUES)
     return torch.tensor(term), torch.tensor(reward), torch.tensor(mask)
 
 
-def build_reward_dataset(records):
+def build_reward_dataset(records, reward_values=None):
     """X is identical to the world model's X."""
-    X, _ = build_dataset(records)
-    term, reward, mask = build_labels(records)
+    X = build_inputs(records)          # only the inputs: the world model's targets are not needed
+    term, reward, mask = build_labels(records, reward_values)
     return X, term, reward, mask
 
 
@@ -183,6 +219,10 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--hidden-size", type=int, default=DEFAULT_HIDDEN)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--reward-classes", choices=("fixed", "data"), default="fixed",
+                        help="fixed (default): the fixed REWARD_VALUES; data: the distinct "
+                             "non-timeout reward values of --data (needed for another game "
+                             "game; with coin reward 1.0 this gives the same seven values)")
     parser.add_argument("--class-weights", action="store_true",
                         help="inverse-frequency class weights on both heads, capped at "
                              f"{WEIGHT_CAP:g} (default: off = uniform, as reward_done_v1)")
@@ -195,7 +235,13 @@ if __name__ == "__main__":
                          "choose a new --variant (existing files are never overwritten)")
 
     records = load_transitions(args.data)
-    X, term_y, reward_y, reward_mask = build_reward_dataset(records)
+    if args.reward_classes == "data":
+        reward_values = reward_values_from_records(records)
+        print(f"Reward classes derived from {args.data}: {reward_values}"
+              f"{'  (identical to the fixed REWARD_VALUES)' if reward_values == REWARD_VALUES else ''}")
+    else:
+        reward_values = REWARD_VALUES
+    X, term_y, reward_y, reward_mask = build_reward_dataset(records, reward_values)
     print("X:", tuple(X.shape), "records:", len(records))
     term_counts = torch.bincount(term_y, minlength=3).tolist()
     print("termination label counts:", dict(zip(TERM_NAMES, term_counts)))
@@ -207,14 +253,14 @@ if __name__ == "__main__":
     if args.class_weights:
         term_w, term_counts_t = inverse_frequency_weights(term_y, len(TERM_NAMES))
         reward_w, reward_counts_t = inverse_frequency_weights(
-            reward_y, len(REWARD_VALUES), mask=reward_mask)
+            reward_y, len(reward_values), mask=reward_mask)
         weight_info = {
             "rule": f"w_c = min({WEIGHT_CAP:g}, n_max / n_c), counted on the training data; "
                     "reward counts exclude timeout rows",
             "termination": {n: {"count": int(c), "weight": float(w)}
                             for n, c, w in zip(TERM_NAMES, term_counts_t, term_w)},
             "reward": {f"{v:+.2f}": {"count": int(c), "weight": float(w)}
-                       for v, c, w in zip(REWARD_VALUES, reward_counts_t, reward_w)},
+                       for v, c, w in zip(reward_values, reward_counts_t, reward_w)},
         }
         print("Class weights (termination):", weight_info["termination"])
         print("Class weights (reward):", weight_info["reward"])
@@ -222,11 +268,13 @@ if __name__ == "__main__":
     # Seed twice (as the world-model trainer does): once for the initial weights,
     # once so batch shuffling does not depend on model construction.
     torch.manual_seed(args.seed)
-    model = RewardDoneModel(hidden_size=args.hidden_size)
+    model = RewardDoneModel(hidden_size=args.hidden_size, reward_values=reward_values)
     torch.manual_seed(args.seed)
+    training_started = time.perf_counter()
     model, losses = train(model, X, term_y, reward_y, reward_mask,
                           epochs=args.epochs, batch_size=args.batch_size, lr=args.lr,
                           term_weights=term_w, reward_weights=reward_w)
+    training_seconds = time.perf_counter() - training_started
 
     torch.save(model.state_dict(), out_path)
     print(f"Saved {out_path.name}")
@@ -235,7 +283,7 @@ if __name__ == "__main__":
         args.variant,
         hyperparameters={
             "architecture": f"{INPUT_SIZE} -> {args.hidden_size} -> {args.hidden_size} "
-                            f"-> [termination head 3, reward head {len(REWARD_VALUES)}]",
+                            f"-> [termination head 3, reward head {len(reward_values)}]",
             "epochs": args.epochs,
             "learning_rate": args.lr,
             "batch_size": args.batch_size,
@@ -244,11 +292,15 @@ if __name__ == "__main__":
             "sample_weights": weight_info,
             "loss": "cross-entropy(termination) + cross-entropy(reward), mean over batch; "
                     "reward term is 0 for truncated (timeout) rows",
-            "reward_values": list(REWARD_VALUES),
+            "reward_values": list(reward_values),
+            "reward_classes_source": ("derived from the training data (distinct non-timeout "
+                                      "rewards)" if args.reward_classes == "data"
+                                      else "fixed constants (REWARD_VALUES)"),
             "termination_classes": list(TERM_NAMES),
         },
         dataset={
             "file": args.data,
+            "data_meta": read_data_meta(args.data),     # game parameters etc., if a sidecar exists
             "train_transitions": len(records),
             "train_seed_range": seed_range(records),
             "termination_label_counts": dict(zip(TERM_NAMES, term_counts)),
@@ -259,6 +311,7 @@ if __name__ == "__main__":
             "final_train_loss": losses[-1],
             "epoch_losses": losses,
             "weights_file": out_path.name,
+            "training_seconds": training_seconds,
         },
     )
     print(f"Saved results/{args.variant}.json")

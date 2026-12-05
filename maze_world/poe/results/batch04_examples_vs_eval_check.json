@@ -1,0 +1,22 @@
+{
+  "check": "batch04 prompt examples vs the frozen eval file (identity check only)",
+  "examples": 45,
+  "rederivation_matches_stage1_text": true,
+  "manifest": "poe/prompts/batch04_manifest.json",
+  "stage1_text": "poe/prompts/batch04_stage1.txt",
+  "train_file": "transitions_game2_train.pkl",
+  "eval_file": "transitions_game2_eval.pkl",
+  "eval_records": 52517,
+  "example_seed_min_max": [
+    503,
+    1497
+  ],
+  "example_distinct_seeds": 43,
+  "eval_seed_min_max": [
+    10000,
+    10199
+  ],
+  "seeds_shared_with_eval": [],
+  "examples_identical_to_an_eval_record": [],
+  "result": "none of the 45 examples appears in the eval file"
+}

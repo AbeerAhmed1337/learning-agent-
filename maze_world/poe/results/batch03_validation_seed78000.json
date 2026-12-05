@@ -1,0 +1,296 @@
+{
+  "date": "2026-12-03",
+  "protocol": "fresh random-policy 10x10 validation transitions; experts fitted only on transitions_game2_train.pkl",
+  "validation_policy": "uniform random",
+  "episodes_per_level": 60,
+  "seed_ranges_by_level": {
+    "Level1": [
+      78000,
+      78059
+    ],
+    "Level2": [
+      78060,
+      78119
+    ],
+    "Level3": [
+      78120,
+      78179
+    ]
+  },
+  "total_transition_records": 18266,
+  "training_file": "transitions_game2_train.pkl",
+  "models": {
+    "batch02": {
+      "experts": "poe/experts/batch02.py",
+      "fit_report": "poe\\results\\step3_base_local_eval.json",
+      "by_kind": {
+        "player": {
+          "metrics": {
+            "n": 18266,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999995522762436,
+            "nll": 4.477238629255278e-07,
+            "uniform_nll": 1.2682054934156308,
+            "per_level": {
+              "0": {
+                "n": 9228,
+                "top1": 1.0,
+                "nll": 4.968083477353751e-07
+              },
+              "1": {
+                "n": 5249,
+                "top1": 1.0,
+                "nll": 3.987067205663229e-07
+              },
+              "2": {
+                "n": 3789,
+                "top1": 1.0,
+                "nll": 3.96084737673006e-07
+              }
+            }
+          },
+          "skipped_outside_support": 0,
+          "expert_validation": [
+            {
+              "expert": "poe_expert_file_batch02.player_step_or_bump",
+              "weight": 3.3830460687799753,
+              "coverage": 1.0,
+              "precision": 1.0,
+              "invalid_outputs": 0,
+              "errors": 0
+            }
+          ]
+        },
+        "patrol": {
+          "metrics": {
+            "n": 22055,
+            "top1": 0.9683518476535933,
+            "mean_prob_true": 0.9448214100251304,
+            "nll": 0.11446329674417108,
+            "uniform_nll": 1.4201148611268026,
+            "per_level": {
+              "0": {
+                "n": 9228,
+                "top1": 0.9648894668400521,
+                "nll": 0.12401280800174766
+              },
+              "1": {
+                "n": 5249,
+                "top1": 0.9721851781291675,
+                "nll": 0.10288204696158147
+              },
+              "2": {
+                "n": 7578,
+                "top1": 0.9699129057798892,
+                "nll": 0.11085642028915603
+              }
+            }
+          },
+          "skipped_outside_support": 0,
+          "expert_validation": [
+            {
+              "expert": "poe_expert_file_batch02.patrol_stay_phase_candidate",
+              "weight": 3.428563923208598,
+              "coverage": 0.8034005894355022,
+              "precision": 1.0,
+              "invalid_outputs": 0,
+              "errors": 0
+            },
+            {
+              "expert": "poe_expert_file_batch02.patrol_waypoint_phase_candidates",
+              "weight": 0.62259183151434,
+              "coverage": 0.19659941056449784,
+              "precision": 0.867619926199262,
+              "invalid_outputs": 0,
+              "errors": 0
+            }
+          ]
+        },
+        "chaser": {
+          "metrics": {
+            "n": 9038,
+            "top1": 0.7657225049789776,
+            "mean_prob_true": 0.7629387882674209,
+            "nll": 0.47463162582932145,
+            "uniform_nll": 1.5723598202995452,
+            "per_level": {
+              "1": {
+                "n": 5249,
+                "top1": 0.7625642979615165,
+                "nll": 0.4807834627098712
+              },
+              "2": {
+                "n": 3789,
+                "top1": 0.7700976510952758,
+                "nll": 0.4661093265983884
+              }
+            }
+          },
+          "skipped_outside_support": 0,
+          "expert_validation": [
+            {
+              "expert": "poe_expert_file_batch02.chaser_memory_phase_candidates",
+              "weight": 0.7683499896086288,
+              "coverage": 0.049347200708121264,
+              "precision": 0.9461883408071748,
+              "invalid_outputs": 0,
+              "errors": 0
+            },
+            {
+              "expert": "poe_expert_file_batch02.chaser_stay_phase_candidate",
+              "weight": 3.259402643495543,
+              "coverage": 0.6698384598362469,
+              "precision": 1.0,
+              "invalid_outputs": 0,
+              "errors": 0
+            }
+          ]
+        }
+      }
+    },
+    "batch03": {
+      "experts": "poe/experts/batch03.py",
+      "fit_report": "poe\\results\\batch03_train_fit.json",
+      "by_kind": {
+        "player": {
+          "metrics": {
+            "n": 18266,
+            "top1": 1.0,
+            "mean_prob_true": 0.9999995522762436,
+            "nll": 4.477238629255278e-07,
+            "uniform_nll": 1.2682054934156308,
+            "per_level": {
+              "0": {
+                "n": 9228,
+                "top1": 1.0,
+                "nll": 4.968083477353751e-07
+              },
+              "1": {
+                "n": 5249,
+                "top1": 1.0,
+                "nll": 3.987067205663229e-07
+              },
+              "2": {
+                "n": 3789,
+                "top1": 1.0,
+                "nll": 3.96084737673006e-07
+              }
+            }
+          },
+          "skipped_outside_support": 0,
+          "expert_validation": [
+            {
+              "expert": "poe_expert_file_batch03.player_step_or_bump",
+              "weight": 3.3830460687799753,
+              "coverage": 1.0,
+              "precision": 1.0,
+              "invalid_outputs": 0,
+              "errors": 0
+            }
+          ]
+        },
+        "patrol": {
+          "metrics": {
+            "n": 22055,
+            "top1": 0.9683518476535933,
+            "mean_prob_true": 0.9448214100251304,
+            "nll": 0.11446329674417108,
+            "uniform_nll": 1.4201148611268026,
+            "per_level": {
+              "0": {
+                "n": 9228,
+                "top1": 0.9648894668400521,
+                "nll": 0.12401280800174766
+              },
+              "1": {
+                "n": 5249,
+                "top1": 0.9721851781291675,
+                "nll": 0.10288204696158147
+              },
+              "2": {
+                "n": 7578,
+                "top1": 0.9699129057798892,
+                "nll": 0.11085642028915603
+              }
+            }
+          },
+          "skipped_outside_support": 0,
+          "expert_validation": [
+            {
+              "expert": "poe_expert_file_batch03.patrol_stay_phase_candidate",
+              "weight": 3.428563923208598,
+              "coverage": 0.8034005894355022,
+              "precision": 1.0,
+              "invalid_outputs": 0,
+              "errors": 0
+            },
+            {
+              "expert": "poe_expert_file_batch03.patrol_waypoint_phase_candidates",
+              "weight": 0.62259183151434,
+              "coverage": 0.19659941056449784,
+              "precision": 0.867619926199262,
+              "invalid_outputs": 0,
+              "errors": 0
+            }
+          ]
+        },
+        "chaser": {
+          "metrics": {
+            "n": 9038,
+            "top1": 0.9893228590396105,
+            "mean_prob_true": 0.9865377526021738,
+            "nll": 0.024137102427606576,
+            "uniform_nll": 1.5723598202995452,
+            "per_level": {
+              "1": {
+                "n": 5249,
+                "top1": 0.9894265574395122,
+                "nll": 0.023669163380202703
+              },
+              "2": {
+                "n": 3789,
+                "top1": 0.9891792029559251,
+                "nll": 0.02478535052996153
+              }
+            }
+          },
+          "skipped_outside_support": 0,
+          "expert_validation": [
+            {
+              "expert": "poe_expert_file_batch03.chaser_detected_target_phase_candidates",
+              "weight": 2.3311590727228944,
+              "coverage": 0.0029873865899535295,
+              "precision": 1.0,
+              "invalid_outputs": 0,
+              "errors": 0
+            },
+            {
+              "expert": "poe_expert_file_batch03.chaser_memory_phase_candidates",
+              "weight": 0.7683500160605584,
+              "coverage": 0.049347200708121264,
+              "precision": 0.9461883408071748,
+              "invalid_outputs": 0,
+              "errors": 0
+            },
+            {
+              "expert": "poe_expert_file_batch03.chaser_stay_phase_candidate",
+              "weight": 3.259391841917861,
+              "coverage": 0.6698384598362469,
+              "precision": 1.0,
+              "invalid_outputs": 0,
+              "errors": 0
+            },
+            {
+              "expert": "poe_expert_file_batch03.chaser_untracked_stay_phase_candidate",
+              "weight": 2.994401212304474,
+              "coverage": 0.27782695286567827,
+              "precision": 1.0,
+              "invalid_outputs": 0,
+              "errors": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

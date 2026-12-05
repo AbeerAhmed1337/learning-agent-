@@ -6,7 +6,9 @@ import numpy as np
 from env_utils import NUM_CHANNELS
 import torch.optim as optim
 import argparse
-from learning.results_io import seed_range, update_result, weights_path
+import time
+from pathlib import Path
+from learning.results_io import read_data_meta, seed_range, update_result, weights_path
 
 
 STATIC_CHANNELS = 2           # wall, exit
@@ -47,24 +49,29 @@ def dynamic_part(grid):
     return grid[STATIC_CHANNELS:]   # shape: (7, 10, 10)
 
 
-def build_dataset(records):
-    X_list = []
-    Y_list = []
-    for r in records:
+def build_inputs(records):
+    """The model inputs X, shape (N, INPUT_SIZE), float32: encoded state + tick phase + action
+    one-hot. Memory-safe: X is allocated once and filled row by row (the encoders return float32;
+    a row is cast on assignment), and the returned tensor shares that memory (no copy)."""
+    X = np.empty((len(records), INPUT_SIZE), dtype=np.float32)
+    for i, r in enumerate(records):
         grid, aux = encode_observation(r["obs"], r["level"])
-        state_vec = flatten_state(grid, aux)
-        action_vec = action_to_one_hot(r["action"]).numpy()
-        x = np.concatenate([state_vec, action_vec])
+        X[i, :STATE_SIZE] = flatten_state(grid, aux)
+        X[i, STATE_SIZE:] = 0.0
+        X[i, STATE_SIZE + int(r["action"])] = 1.0
+    return torch.from_numpy(X)
 
+
+def build_dataset(records):
+    """(X, Y): inputs as in build_inputs and targets Y, shape (N, OUTPUT_SIZE), float32 (the
+    dynamic channels of the next state). Both arrays are preallocated and filled row by row, so
+    the peak memory is the size of X and Y plus one row; the tensors are views, not copies."""
+    X = build_inputs(records)
+    Y = np.empty((len(records), OUTPUT_SIZE), dtype=np.float32)
+    for i, r in enumerate(records):
         next_grid, _ = encode_observation(r["next_obs"], r["level"])
-        y = dynamic_part(next_grid).ravel()
-
-        X_list.append(x)
-        Y_list.append(y)
-
-    X = torch.tensor(np.array(X_list), dtype=torch.float32)
-    Y = torch.tensor(np.array(Y_list), dtype=torch.float32)
-    return X, Y
+        Y[i] = dynamic_part(next_grid).ravel()
+    return X, torch.from_numpy(Y)
 
 PLAYER_CHANNEL = 1   # index of the player grid among the 7 dynamic channels
 PLAYER_SLICE = slice(PLAYER_CHANNEL * GRID_CELLS, (PLAYER_CHANNEL + 1) * GRID_CELLS)
@@ -183,9 +190,19 @@ if __name__ == "__main__":
     parser.add_argument("--loss", choices=["ce", "ce_all", "mse"], default="ce")
     parser.add_argument("--critical-weight", type=float, default=1.0,
                         help="loss weight for critical transitions (1.0 = uniform)")
+    parser.add_argument("--tempo-value-weighting", action="store_true",
+                        help="weight samples by the Q-value difference between true and "
+                             "reference-model next states (weights 0.75 to 1.25)")
+    parser.add_argument("--tempo-reference-variant", default="uniform_ce_all_e30",
+                        help="saved world-model variant used to compute TEMPO-inspired weights")
+    parser.add_argument("--tempo-q-agent-version", choices=["legacy", "v2"], default="legacy",
+                        help="Q-agent files to use for TEMPO-inspired weights")
     parser.add_argument("--seed", type=int, default=0,
                         help="torch seed set before building the model and before training")
     args = parser.parse_args()
+
+    if args.tempo_value_weighting and args.critical_weight != 1.0:
+        parser.error("--tempo-value-weighting cannot be combined with --critical-weight")
 
     out_path = weights_path(args.variant)
     if out_path.exists():
@@ -199,7 +216,42 @@ if __name__ == "__main__":
     n_critical = sum(bool(r["critical"]) for r in records)
     print(f"Critical training records: {n_critical} of {len(records)} "
           f"({n_critical / len(records) * 100:.2f}%)")
-    if args.critical_weight != 1.0:
+    value_weighting_info = None
+    if args.tempo_value_weighting:
+        from learning.q_learning import QAgent
+        from learning.tempo_value_weighting import build_tempo_value_weights
+
+        reference_variant = args.tempo_reference_variant
+        reference_path = weights_path(reference_variant)
+        if not reference_path.exists():
+            raise FileNotFoundError(f"reference world-model weights not found: {reference_path}")
+        reference_model = WorldModel(hidden_size=args.hidden_size)
+        reference_model.load_state_dict(torch.load(reference_path, map_location="cpu"))
+        q_agents = {}
+        q_version_prefix = "v2_" if args.tempo_q_agent_version == "v2" else ""
+        q_directory_name = "results_v2" if args.tempo_q_agent_version == "v2" else "results"
+        q_directories = (Path(__file__).resolve().parent / q_directory_name,
+                         Path(__file__).resolve().parent.parent / q_directory_name)
+        for level in sorted({record["level"] for record in records}):
+            name = f"q_learning_{q_version_prefix}level{level + 1}_best_agent.pkl"
+            q_path = next((folder / name for folder in q_directories
+                           if (folder / name).exists()), None)
+            if q_path is None:
+                raise FileNotFoundError(f"Q-learning agent not found: {name}")
+            agent = QAgent.load(str(q_path))
+            if agent.level_index != level:
+                raise ValueError(f"{q_path} contains a level-{agent.level_index + 1} agent, "
+                                 f"expected level {level + 1}")
+            q_agents[level] = agent
+        weights, value_weighting_info = build_tempo_value_weights(
+            records, X, reference_model, q_agents,
+            reference_model_variant=reference_variant,
+        )
+        print("TEMPO-inspired value-difference weights:",
+              f"mean={weights.mean().item():.4f}",
+              f"range=[{weights.min().item():.4f}, {weights.max().item():.4f}]",
+              f"reference={reference_variant}")
+    elif args.critical_weight != 1.0:
         # `weights` is built by iterating `records` in the same order that
         # build_dataset(records) used for X and Y, so weights[i] belongs to X[i], Y[i].
         weights = torch.tensor(
@@ -218,15 +270,26 @@ if __name__ == "__main__":
     torch.manual_seed(args.seed)
     model = WorldModel(hidden_size=args.hidden_size)
     torch.manual_seed(args.seed)
+    training_started = time.perf_counter()
     model, losses = train(model, X, Y, epochs=args.epochs, batch_size=args.batch_size,
                           lr=args.lr, weights=weights, loss_type=args.loss)
+    training_seconds = time.perf_counter() - training_started
 
     torch.save(model.state_dict(), out_path)
     print(f"Saved {out_path.name}")
 
+    if args.tempo_value_weighting:
+        sample_weights_description = "value-difference weights in [0.75, 1.25]"
+    elif weights is None:
+        sample_weights_description = "uniform"
+    else:
+        sample_weights_description = f"critical x{args.critical_weight}, others x1.0"
+
     update_result(
         args.variant,
         hyperparameters={
+            "model_type": f"WorldModel MLP (920 -> {args.hidden_size} -> "
+                          f"{args.hidden_size} -> 700)",
             "epochs": args.epochs,
             "learning_rate": args.lr,
             "batch_size": args.batch_size,
@@ -234,17 +297,23 @@ if __name__ == "__main__":
             "loss_type": args.loss,
             "torch_seed": args.seed,
             "critical_weight": args.critical_weight,
+            "tempo_value_weighting": bool(args.tempo_value_weighting),
+            "tempo_reference_variant": (
+                args.tempo_reference_variant if args.tempo_value_weighting else None
+            ),
+            "tempo_q_agent_version": (
+                args.tempo_q_agent_version if args.tempo_value_weighting else None
+            ),
+            "tempo_value_weighting_details": value_weighting_info,
             "weight_application": (
                 "loss = mean over the batch of (per_sample_loss * weight); "
                 "not normalised by the sum of the weights"
             ),
-            "sample_weights": (
-                "uniform" if weights is None
-                else f"critical x{args.critical_weight}, others x1.0"
-            ),
+            "sample_weights": sample_weights_description,
         },
         dataset={
             "file": args.data,
+            "data_meta": read_data_meta(args.data),     # game parameters etc., if a sidecar exists
             "train_transitions": len(records),
             "train_seed_range": seed_range(records),
             "critical_fraction": sum(r["critical"] for r in records) / len(records),
@@ -255,6 +324,7 @@ if __name__ == "__main__":
             "final_train_loss": losses[-1],
             "epoch_losses": losses,
             "weights_file": out_path.name,
+            "training_seconds": training_seconds,
         },
     )
     print(f"Saved results/{args.variant}.json")

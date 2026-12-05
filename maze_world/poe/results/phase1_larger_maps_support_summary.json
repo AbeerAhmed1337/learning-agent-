@@ -1,0 +1,280 @@
+{
+  "label": "map-adapted parameters, new seeds (not strict zero-shot)",
+  "planner_seeds_per_map": [
+    82000,
+    82059
+  ],
+  "transition_base_seed": 82500,
+  "episodes_per_map": 60,
+  "frozen_parameters": {
+    "alpha": 0.05,
+    "beta": 0.25,
+    "alpha_c": 0.05
+  },
+  "fit_reports": {
+    "local": "poe/results/batch03_plus_batch04_train_fit.json",
+    "walkable": "poe/results/phase1_batch03_plus_batch04_walkable_train_fit.json"
+  },
+  "outputs": {
+    "local": "poe/results/phase1_larger_maps_local.json",
+    "walkable": "poe/results/phase1_larger_maps_walkable.json"
+  },
+  "by_support": {
+    "local": {
+      "planner_success_by_map": {
+        "Big15": {
+          "poe": {
+            "success_rate": 0.9333333333333333,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.06666666666666667
+          },
+          "true_dynamics": {
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0
+          },
+          "astar": {
+            "success_rate": 0.85,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.15
+          }
+        },
+        "Big20": {
+          "poe": {
+            "success_rate": 0.9166666666666666,
+            "caught_rate": 0.016666666666666666,
+            "timeout_rate": 0.06666666666666667
+          },
+          "true_dynamics": {
+            "success_rate": 0.9166666666666666,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.08333333333333333
+          },
+          "astar": {
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0
+          }
+        },
+        "Big20x2": {
+          "poe": {
+            "success_rate": 0.9166666666666666,
+            "caught_rate": 0.016666666666666666,
+            "timeout_rate": 0.06666666666666667
+          },
+          "true_dynamics": {
+            "success_rate": 0.9,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.1
+          },
+          "astar": {
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0
+          }
+        }
+      },
+      "planner_overall": {
+        "poe": {
+          "success_rate": 0.9222222222222223,
+          "caught_rate": 0.011111111111111112,
+          "timeout_rate": 0.06666666666666667,
+          "mean_reward": 11.731444444444449
+        },
+        "true_dynamics": {
+          "success_rate": 0.9388888888888889,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.06111111111111111,
+          "mean_reward": 11.999333333333334
+        },
+        "astar": {
+          "success_rate": 0.95,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.05,
+          "mean_reward": 7.482888888888892
+        }
+      },
+      "one_step_by_map": {
+        "player": {
+          "Big15": {
+            "n": 7819,
+            "top1": 1.0,
+            "nll": 5.889202766700051e-07
+          },
+          "Big20": {
+            "n": 14558,
+            "top1": 1.0,
+            "nll": 6.121640378326231e-07
+          },
+          "Big20x2": {
+            "n": 12496,
+            "top1": 1.0,
+            "nll": 6.105361371797286e-07
+          }
+        },
+        "patrol": {
+          "Big15": {
+            "n": 7819,
+            "top1": 0.9499936053203735,
+            "nll": 0.151277445133896
+          },
+          "Big20": {
+            "n": 14558,
+            "top1": 0.9525690342079957,
+            "nll": 0.1435701371593946
+          },
+          "Big20x2": {
+            "n": 24992,
+            "top1": 0.9523447503201025,
+            "nll": 0.1472499255495547
+          }
+        },
+        "chaser": {
+          "Big15": {
+            "n": 7819,
+            "top1": 1.0,
+            "nll": 0.00024739025957414105
+          },
+          "Big20": {
+            "n": 14558,
+            "top1": 1.0,
+            "nll": 0.0001603055935532601
+          },
+          "Big20x2": {
+            "n": 12496,
+            "top1": 1.0,
+            "nll": 0.0001446266363057069
+          }
+        }
+      }
+    },
+    "walkable": {
+      "planner_success_by_map": {
+        "Big15": {
+          "poe": {
+            "success_rate": 0.9833333333333333,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.016666666666666666
+          },
+          "true_dynamics": {
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0
+          },
+          "astar": {
+            "success_rate": 0.85,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.15
+          }
+        },
+        "Big20": {
+          "poe": {
+            "success_rate": 0.9333333333333333,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.06666666666666667
+          },
+          "true_dynamics": {
+            "success_rate": 0.9166666666666666,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.08333333333333333
+          },
+          "astar": {
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0
+          }
+        },
+        "Big20x2": {
+          "poe": {
+            "success_rate": 0.8333333333333334,
+            "caught_rate": 0.016666666666666666,
+            "timeout_rate": 0.15
+          },
+          "true_dynamics": {
+            "success_rate": 0.9,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.1
+          },
+          "astar": {
+            "success_rate": 1.0,
+            "caught_rate": 0.0,
+            "timeout_rate": 0.0
+          }
+        }
+      },
+      "planner_overall": {
+        "poe": {
+          "success_rate": 0.9166666666666666,
+          "caught_rate": 0.005555555555555556,
+          "timeout_rate": 0.07777777777777778,
+          "mean_reward": 11.631500000000003
+        },
+        "true_dynamics": {
+          "success_rate": 0.9388888888888889,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.06111111111111111,
+          "mean_reward": 11.999333333333334
+        },
+        "astar": {
+          "success_rate": 0.95,
+          "caught_rate": 0.0,
+          "timeout_rate": 0.05,
+          "mean_reward": 7.482888888888892
+        }
+      },
+      "one_step_by_map": {
+        "player": {
+          "Big15": {
+            "n": 7819,
+            "top1": 1.0,
+            "nll": 1.3581352966696159e-06
+          },
+          "Big20": {
+            "n": 14558,
+            "top1": 1.0,
+            "nll": 2.6735601750260685e-06
+          },
+          "Big20x2": {
+            "n": 12496,
+            "top1": 1.0,
+            "nll": 2.6735601750260685e-06
+          }
+        },
+        "patrol": {
+          "Big15": {
+            "n": 7819,
+            "top1": 0.9499936053203735,
+            "nll": 0.2834927671974736
+          },
+          "Big20": {
+            "n": 14558,
+            "top1": 0.9525690342079957,
+            "nll": 0.3239302180265023
+          },
+          "Big20x2": {
+            "n": 24992,
+            "top1": 0.9523447503201025,
+            "nll": 0.33468265937554154
+          }
+        },
+        "chaser": {
+          "Big15": {
+            "n": 7819,
+            "top1": 1.0,
+            "nll": 0.0004893137101467578
+          },
+          "Big20": {
+            "n": 14558,
+            "top1": 1.0,
+            "nll": 0.0005055631326963574
+          },
+          "Big20x2": {
+            "n": 12496,
+            "top1": 1.0,
+            "nll": 0.00027482046873401227
+          }
+        }
+      }
+    }
+  }
+}
